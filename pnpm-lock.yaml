@@ -18,6 +18,15 @@ importers:
         specifier: 6.0.3
         version: 6.0.3
 
+  packages/cli:
+    dependencies:
+      '@spec-ui/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+      prettier:
+        specifier: 3.6.2
+        version: 3.6.2
+
   packages/compiler:
     dependencies:
       ajv:

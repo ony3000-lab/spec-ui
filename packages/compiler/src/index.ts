@@ -53,3 +53,5 @@ export function compile(dir: string): LibraryIR {
   check(components.length, 'No components in components/')
   return { theme, components }
 }
+
+export * from './output.ts'
