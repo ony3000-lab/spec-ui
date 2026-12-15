@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=../schemas/component.json
+version: 1
+name: Switch
+description: 설정을 켜거나 끄는 스위치
+props:
+  label: { type: string, required: true }
+  disabled: { type: boolean, default: false }
+  checked: { type: boolean }
+  defaultChecked: { type: boolean, default: false }
+events:
+  checkedChange: { payload: boolean }
+behavior:
+  type: toggle
+  checked: $props.checked
+  defaultChecked: $props.defaultChecked
+  disabled: $props.disabled
+  emit: checkedChange
+accessibility:
+  role: switch
+  label: $props.label
+structure:
+  type: Toggle
+  id: track
+  layout: { direction: row, align: center }
+  styles:
+    width: $tokens.switch.width
+    height: $tokens.switch.height
+    padding: $tokens.switch.inset
+    radius: $tokens.radius.round
+    background: $tokens.switch.off
+  children:
+    - type: ToggleThumb
+      id: thumb
+      styles:
+        width: $tokens.switch.diameter
+        height: $tokens.switch.diameter
+        radius: $tokens.radius.round
+        background: $tokens.switch.thumb
+states:
+  checked:
+    track: { background: $tokens.switch.on }
+    thumb: { translateX: $tokens.switch.travel }
+  disabled:
+    track: { opacity: $tokens.opacity.disabled }
+examples:
+  - name: 꺼짐
+    props: { label: 알림 받기 }
+  - name: 켜짐
+    props: { label: 알림 받기, defaultChecked: true }
+  - name: 제어형
+    props: { label: 알림 받기, checked: false }
+  - name: 비활성
+    props: { label: 알림 받기, checked: true, disabled: true }

@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../schemas/component.json
+version: 1
+name: Button
+description: 누르면 한 번 실행되는 동작
+props:
+  label: { type: string, required: true }
+  disabled: { type: boolean, default: false }
+  size: { type: enum, values: [sm, md, lg], default: md }
+events:
+  press: { payload: void }
+behavior:
+  type: action
+  disabled: $props.disabled
+  emit: press
+accessibility:
+  role: button
+  label: $props.label
+structure:
+  type: Action
+  id: root
+  layout: { direction: row, align: center, justify: center }
+  styles:
+    background: $tokens.action.primary
+    paddingInline: $tokens.spacing.md
+    radius: $tokens.radius.md
+  children:
+    - type: Text
+      id: label
+      content: $props.label
+      styles:
+        color: $tokens.action.label
+        fontSize: $tokens.text.size
+        lineHeight: $tokens.text.height
+variants:
+  size:
+    sm:
+      root: { minHeight: $tokens.control.sm }
+    md:
+      root: { minHeight: $tokens.control.md }
+    lg:
+      root: { minHeight: $tokens.control.lg }
+states:
+  pressed:
+    root: { background: $tokens.action.pressed }
+  disabled:
+    root: { opacity: $tokens.opacity.disabled }
+examples:
+  - name: 기본
+    props: { label: 저장 }
+  - name: 작게
+    props: { label: 저장, size: sm }
+  - name: 크게
+    props: { label: 저장, size: lg }
+  - name: 비활성
+    props: { label: 저장, disabled: true }
