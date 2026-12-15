@@ -9,7 +9,9 @@
   "scripts": {
     "spec": "node packages/cli/src/index.ts",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write packages/*/src tests apps"
+    "format": "prettier --write packages/*/src tests apps",
+    "build": "pnpm spec generate && pnpm --filter @spec-ui/react --filter @spec-ui/react-native run build",
+    "test": "pnpm typecheck && pnpm build && pnpm spec check && node --test packages/compiler/src/*.test.ts tests/contracts/*.test.ts && pnpm --filter @spec-ui/contracts test"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
