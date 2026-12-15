@@ -1,0 +1,4 @@
+**/generated/
+**/dist/
+pnpm-lock.yaml
+**/.expo/
