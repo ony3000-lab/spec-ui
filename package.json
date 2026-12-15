@@ -13,7 +13,9 @@
     "build": "pnpm spec generate && pnpm --filter @spec-ui/react --filter @spec-ui/react-native run build",
     "test": "pnpm typecheck && pnpm build && pnpm spec check && node --test packages/compiler/src/*.test.ts tests/contracts/*.test.ts && pnpm --filter @spec-ui/contracts test",
     "web": "pnpm build && pnpm --filter @spec-ui/playground-web dev",
-    "native": "pnpm build && pnpm --filter @spec-ui/playground-native dev"
+    "native": "pnpm build && pnpm --filter @spec-ui/playground-native dev",
+    "pack:ui": "pnpm build && pnpm --filter @spec-ui/react --filter @spec-ui/react-native pack --pack-destination dist",
+    "verify:packages": "pnpm pack:ui && node tests/packages.mjs"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
