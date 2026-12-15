@@ -1,0 +1,319 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Spec UI component v1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Z][a-zA-Z0-9]*$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "props": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-zA-Z0-9]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": ["string", "boolean", "enum"]
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "default": {
+            "type": ["string", "boolean"]
+          }
+        },
+        "required": ["type"],
+        "additionalProperties": false
+      },
+      "minProperties": 1
+    },
+    "events": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-zA-Z0-9]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "payload": {
+            "enum": ["void", "boolean"]
+          }
+        },
+        "required": ["payload"],
+        "additionalProperties": false
+      },
+      "minProperties": 1
+    },
+    "behavior": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "action"
+            },
+            "disabled": {
+              "type": "string",
+              "pattern": "^\\$props\\.[a-z][a-zA-Z0-9]*$"
+            },
+            "emit": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$"
+            }
+          },
+          "required": ["type", "disabled", "emit"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "toggle"
+            },
+            "disabled": {
+              "type": "string",
+              "pattern": "^\\$props\\.[a-z][a-zA-Z0-9]*$"
+            },
+            "checked": {
+              "type": "string",
+              "pattern": "^\\$props\\.[a-z][a-zA-Z0-9]*$"
+            },
+            "defaultChecked": {
+              "type": "string",
+              "pattern": "^\\$props\\.[a-z][a-zA-Z0-9]*$"
+            },
+            "emit": {
+              "type": "string",
+              "pattern": "^[a-z][a-zA-Z0-9]*$"
+            }
+          },
+          "required": ["type", "disabled", "checked", "defaultChecked", "emit"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "accessibility": {
+      "type": "object",
+      "properties": {
+        "role": {
+          "enum": ["button", "switch"]
+        },
+        "label": {
+          "type": "string",
+          "pattern": "^\\$props\\.[a-z][a-zA-Z0-9]*$"
+        }
+      },
+      "required": ["role", "label"],
+      "additionalProperties": false
+    },
+    "structure": {
+      "$ref": "#/definitions/node"
+    },
+    "variants": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-zA-Z0-9]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": {
+          "pattern": "^[a-z][a-zA-Z0-9]*$"
+        },
+        "additionalProperties": {
+          "$ref": "#/definitions/overrides"
+        },
+        "minProperties": 1
+      },
+      "minProperties": 1
+    },
+    "states": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^(checked|pressed|disabled)$"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/overrides"
+      },
+      "minProperties": 1
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "props": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[a-z][a-zA-Z0-9]*$"
+            },
+            "additionalProperties": {
+              "type": ["string", "boolean"]
+            },
+            "minProperties": 1
+          }
+        },
+        "required": ["name", "props"],
+        "additionalProperties": false
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "version",
+    "name",
+    "props",
+    "events",
+    "behavior",
+    "accessibility",
+    "structure",
+    "examples"
+  ],
+  "additionalProperties": false,
+  "definitions": {
+    "style": {
+      "type": "object",
+      "properties": {
+        "background": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "radius": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "width": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "height": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "minWidth": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "minHeight": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "padding": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "paddingInline": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "paddingBlock": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "gap": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "fontSize": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "lineHeight": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "opacity": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
+        "translateX": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false,
+      "minProperties": 1
+    },
+    "overrides": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-zA-Z0-9]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/style"
+      },
+      "minProperties": 1
+    },
+    "node": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": ["Box", "Text", "Action", "Toggle", "ToggleThumb"]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-zA-Z0-9]*$"
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1
+        },
+        "layout": {
+          "type": "object",
+          "properties": {
+            "direction": {
+              "enum": ["row", "column"]
+            },
+            "align": {
+              "enum": ["start", "center", "end", "stretch"]
+            },
+            "justify": {
+              "enum": ["start", "center", "end", "space-between"]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "styles": {
+          "$ref": "#/definitions/style"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/node"
+          },
+          "minItems": 1
+        }
+      },
+      "required": ["type", "id"],
+      "additionalProperties": false
+    }
+  }
+}

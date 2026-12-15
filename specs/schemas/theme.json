@@ -1,0 +1,48 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Spec UI theme v1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-zA-Z0-9]*$"
+    },
+    "tokens": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": ["color", "dimension", "opacity"]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              }
+            ]
+          }
+        },
+        "required": ["type", "value"],
+        "additionalProperties": false
+      },
+      "minProperties": 1
+    }
+  },
+  "required": ["version", "name", "tokens"],
+  "additionalProperties": false
+}
