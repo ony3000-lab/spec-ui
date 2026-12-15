@@ -12,7 +12,8 @@
     "format": "prettier --write packages/*/src tests apps",
     "build": "pnpm spec generate && pnpm --filter @spec-ui/react --filter @spec-ui/react-native run build",
     "test": "pnpm typecheck && pnpm build && pnpm spec check && node --test packages/compiler/src/*.test.ts tests/contracts/*.test.ts && pnpm --filter @spec-ui/contracts test",
-    "web": "pnpm build && pnpm --filter @spec-ui/playground-web dev"
+    "web": "pnpm build && pnpm --filter @spec-ui/playground-web dev",
+    "native": "pnpm build && pnpm --filter @spec-ui/playground-native dev"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

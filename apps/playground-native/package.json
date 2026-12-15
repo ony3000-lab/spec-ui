@@ -1,0 +1,22 @@
+{
+  "name": "@spec-ui/playground-native",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.tsx",
+  "scripts": {
+    "dev": "expo start",
+    "build": "tsc --noEmit && expo export --platform all --max-workers 3"
+  },
+  "dependencies": {
+    "@spec-ui/react-native": "workspace:*",
+    "expo": "58.1.3",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-gesture-handler": "3.3.0",
+    "react-native-safe-area-context": "5.11.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "6.0.3"
+  }
+}

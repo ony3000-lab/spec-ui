@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "Spec UI",
+    "slug": "spec-ui-playground",
+    "version": "0.1.0",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "light"
+  }
+}
