@@ -18,7 +18,8 @@
     "**/*.css"
   ],
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json && cp generated/styles.css dist/styles.css"
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && pnpm run compile",
+    "compile": "tsc --noEmitOnError -p tsconfig.json && cp generated/styles.css dist/styles.css"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0"

@@ -15,7 +15,8 @@
   },
   "sideEffects": false,
   "scripts": {
-    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.json"
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && pnpm run compile",
+    "compile": "tsc --noEmitOnError -p tsconfig.json"
   },
   "dependencies": {
     "@limonify/zest-ui": "0.12.8"

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import {
   existsSync,
   mkdirSync,
@@ -50,7 +51,8 @@ async function run() {
   const library = compile(resolve('specs'))
   if (command !== 'validate') {
     const outputs: Record<string, Output> = { generated: catalog(library) }
-    for (const name of target ? [target] : targets) {
+    const selected = target ? [target] : targets
+    for (const name of selected) {
       const { default: generator }: { default: Generator } = await import(
         `../../generator-${name}/src/index.ts`
       )
@@ -66,6 +68,11 @@ async function run() {
       outputs[`packages/${name}/generated`] = files
     }
     for (const [dir, files] of Object.entries(outputs)) sync(dir, files)
+    // Running playgrounds consume dist. Keep it in place while the dev servers are watching.
+    if (command === 'watch') {
+      const filters = selected.flatMap((name) => ['--filter', '@spec-ui/' + name])
+      execFileSync('pnpm', [...filters, 'run', 'compile'], { stdio: 'inherit' })
+    }
   }
   console.log(
     `${command}: ${library.components.map((c) => c.name).join(', ')} (${library.theme.name})`,
