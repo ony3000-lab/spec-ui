@@ -2,7 +2,7 @@
 
 YAML로 작성한 컴포넌트 사양에서 React 웹과 React Native용 TypeScript 컴포넌트, 스타일, API 문서, 테스트 사례를 생성합니다. 애플리케이션은 해당 플랫폼의 패키지만 설치합니다.
 
-| 패키지                  | 기반 라이브러리                                           | 스타일                   | 플랫폼별 추가 속성       |
+| 패키지                  | 기반 라이브러리                                           | 스타일                   | 컨트롤 전용 추가 속성    |
 | ----------------------- | --------------------------------------------------------- | ------------------------ | ------------------------ |
 | `@spec-ui/react`        | [Base UI](https://base-ui.com/react/handbook/composition) | CSS 변수와 상태 선택자   | `className`, `id`, `ref` |
 | `@spec-ui/react-native` | [Zest UI](https://github.com/limonify/zest-ui) 0.12.8     | `StyleSheet`와 상태 함수 | `style`, `testID`, `ref` |
@@ -18,7 +18,7 @@ pnpm build
 pnpm web
 ```
 
-별도 터미널에서 `pnpm native`를 실행하면 Expo가 시작됩니다. SDK 58과 호환되는 Expo Go 또는 개발 빌드를 사용하세요. 두 예제에서 버튼 크기와 스위치 제어 방식에 따른 결과, 발생한 이벤트 수, JSX를 확인할 수 있습니다.
+별도 터미널에서 `pnpm native`를 실행하면 Expo가 시작됩니다. SDK 58과 호환되는 Expo Go 또는 개발 빌드를 사용하세요. 두 예제의 갤러리에서 아이콘 크기와 색상을 바꾸고 선택된 SVG 파일명을 확인할 수 있습니다. 버튼의 아이콘 배치와 크기, 스위치 제어 방식에 따른 결과, 발생한 이벤트 수, JSX를 확인할 수 있습니다.
 
 | 명령                                       | 동작                                                                                        |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
@@ -26,7 +26,7 @@ pnpm web
 | `pnpm spec generate`                       | 양쪽 패키지 소스, 문서, 테스트 사례 생성                                                    |
 | `pnpm spec generate --target react-native` | 공통 문서·사례와 네이티브 소스만 생성                                                       |
 | `pnpm spec check`                          | 재생성 결과와 현재 생성 파일 비교. 차이가 있으면 수정 없이 실패                             |
-| `pnpm spec watch`                          | 사양 저장 시 재생성 및 예제용 패키지 컴파일                                                 |
+| `pnpm spec watch`                          | 사양 및 SVG 변경 시 재생성 및 예제용 패키지 컴파일                                          |
 | `pnpm build`                               | 생성 후 두 패키지의 JS·타입 선언·웹 CSS 빌드                                                |
 | `pnpm test`                                | 타입 검사와 빌드, 컴파일러·CLI·브라우저·네이티브 동작 검증                                  |
 | `pnpm pack:ui`                             | 두 설치 파일을 루트 `dist/`에 생성                                                          |
@@ -43,21 +43,21 @@ pnpm web
 React 19 및 React DOM 19 프로젝트에서 `pnpm add ./spec-ui-react-0.1.0.tgz`를 실행합니다. 스타일을 앱 진입점에서 한 번 가져옵니다.
 
 ```tsx
-import { Button, Switch } from '@spec-ui/react'
+import { Button, Icon, IconButton, Switch } from '@spec-ui/react'
 import '@spec-ui/react/styles.css'
 ```
 
 ### React Native
 
-React 19, React Native 0.79 이상, Gesture Handler 2.32 이상이 필요합니다. 예제는 React Native 0.88.2, React 19.3.0, Gesture Handler 3.3.0으로 검증합니다. Expo에서는 SDK에 맞는 Gesture Handler를 설치하세요.
+React 19, React Native 0.79 이상, Gesture Handler 2.32 이상, `react-native-svg` 15.16.0 이상이 필요합니다. 예제는 React Native 0.88.2, React 19.3.0, Gesture Handler 3.3.0, `react-native-svg` 15.16.0으로 검증합니다. Expo에서는 SDK에 맞는 네이티브 의존성을 설치하세요.
 
 ```sh
-npx expo install react-native-gesture-handler
+npx expo install react-native-gesture-handler react-native-svg
 pnpm add ./spec-ui-react-native-0.1.0.tgz
 ```
 
 ```tsx
-import { Button, Switch } from '@spec-ui/react-native'
+import { Button, Icon, IconButton, Switch } from '@spec-ui/react-native'
 ```
 
 ### 공통 API
@@ -81,7 +81,83 @@ export function Notifications({ save }: { save: () => void }) {
 - Button은 `sm`, `md`(기본), `lg`를 지원합니다. `onPress()`는 인자를 받지 않습니다.
 - Switch의 `label`은 접근 가능한 이름입니다. 화면에 보이는 설명은 예제 앱처럼 컨트롤 옆에 배치합니다.
 - 제어형은 `checked`를 넘기고 `onCheckedChange(next)`에서 부모 값을 갱신합니다. 비제어형은 `defaultChecked`로 초기값을 지정합니다. 기본값은 꺼짐입니다.
-- 두 컴포넌트 모두 `disabled`일 때 콜백을 호출하지 않습니다. 플랫폼별 이벤트 객체는 공통 콜백에 전달하지 않습니다.
+- Button, IconButton, Switch 모두 `disabled`일 때 콜백을 호출하지 않습니다. 플랫폼별 이벤트 객체는 공통 콜백에 전달하지 않습니다.
+
+## 아이콘과 슬롯
+
+두 패키지 모두 `Icon`, `IconButton`, `IconName`, `IconSize`, `IconColor`, `IconProps`를 내보냅니다.
+
+```tsx
+<Icon name="search" size={16} color="primary" label="검색" />
+
+<Button
+  label="다운로드"
+  startIcon={<Icon name="download" />}
+  endIcon={<Icon name="arrow-right" />}
+  onPress={download}
+/>
+
+<IconButton icon="close" label="닫기" onPress={close} />
+```
+
+- `Icon.name`은 SVG 목록에서 생성한 `IconName`입니다. `size`는 숫자 `12 | 16 | 20 | 24 | 32` 중 하나이며 기본값은 `20`입니다. 문자열 `"16"`은 허용하지 않습니다.
+- 독립된 아이콘에 의미가 있다면 `label`을 지정합니다. 레이블이 없으면 접근성 트리에서 숨깁니다. `IconButton`은 `icon`에 이름을 받아 크기 20의 아이콘만 표시합니다. 스크린 리더에서 동작을 알 수 있도록 `label`은 필수입니다.
+- `Button`은 항상 `label`을 표시합니다. `startIcon`과 `endIcon`에 같은 패키지의 `<Icon />`을 직접 전달합니다. 비어 있는 슬롯은 자리와 간격을 차지하지 않습니다. 행의 시작과 끝은 쓰기 방향을 따릅니다. 오른쪽에서 왼쪽으로 읽는 환경에서는 시작 아이콘이 오른쪽에 옵니다.
+- 버튼 안의 아이콘은 `label`이 지정돼도 장식으로 처리합니다. 버튼의 접근 가능한 이름은 버튼 자체의 `label`입니다.
+
+### SVG 원본 추가
+
+[아이콘 디렉토리](specs/assets/icons)에 파일을 추가한 뒤 `pnpm build`를 실행합니다. `pnpm spec watch` 실행 중에는 SVG 추가·변경·삭제도 감지합니다. 파일 목록에서 두 패키지의 이름 타입과 두 갤러리가 함께 생성됩니다.
+
+| 파일            | 선택 기준                                                             |
+| --------------- | --------------------------------------------------------------------- |
+| `search.svg`    | 필수 기본 원본입니다. 전용 원본이 없는 모든 크기에 사용합니다.        |
+| `search.16.svg` | 선택 원본입니다. `<Icon name="search" size={16} />`에서만 사용합니다. |
+
+예를 들어 `size={12}`이면 `search.svg`의 `viewBox`를 12에 맞춰 그립니다. 작은 크기에서 선이 가늘어 보이면 `search.12.svg`를 추가해 선 두께와 경로를 직접 조정합니다. 생성기는 선택한 원본의 `stroke-width`와 경로를 보존합니다.
+
+- 이름은 영문 소문자로 시작하며 소문자, 숫자, 단어 사이 하이픈을 사용합니다. 크기 접미사는 [Icon 사양](specs/components/icon.yaml)의 `size.values`에 있는 숫자만 허용합니다. `search.16`은 별도의 아이콘 이름으로 등록되지 않습니다.
+- 루트 `svg`에 너비와 높이가 양수인 `viewBox`가 필요합니다. 표시할 크기는 `size`로 정합니다. 좌표와 선 두께에는 단위를 붙이지 않습니다.
+- `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`을 지원합니다. `fill`과 `stroke`에는 `currentColor` 또는 `none`을 권장합니다. 단일 HEX 색상(3자리 또는 6자리), `black`, `white`도 전경색으로 변환합니다. 선 아이콘의 내부를 비워 두려면 `fill="none"`을 명시합니다.
+- 한 파일에는 `none`을 제외하고 한 가지 색만 씁니다. 다색, 그라디언트, 마스크, `style`, 외부 참조, 스크립트는 지원하지 않습니다. 벡터 파서는 지원하지 않는 요소나 속성을 발견하면 파일 이름과 함께 오류를 냅니다.
+
+### 사양에서 슬롯과 색상 지정
+
+[Button 사양](specs/components/button.yaml)의 일부를 줄인 예입니다. `slot`의 `accepts`에 허용할 컴포넌트를 지정하고 `Slot.source`에 해당 속성을 연결합니다. 예제의 `component`와 `props`는 컴파일할 때 대상 사양과 자산 목록에 맞춰 검증합니다.
+
+```yaml
+props:
+  label: { type: string, required: true }
+  endIcon: { type: slot, accepts: Icon }
+structure:
+  type: Action
+  id: root
+  layout: { direction: row, align: center }
+  styles: { color: $tokens.action.label, gap: $tokens.spacing.sm }
+  children:
+    - { type: Text, id: label, content: $props.label }
+    - { type: Slot, id: endIcon, source: $props.endIcon }
+states:
+  pressed:
+    root: { color: $tokens.action.labelPressed }
+    endIcon: { color: $tokens.action.accentPressed }
+examples:
+  - name: 저장
+    props:
+      label: 저장
+      endIcon: { component: Icon, props: { name: check, size: 16 } }
+```
+
+아이콘 색상은 다음 순서로 결정합니다.
+
+1. `Icon`에 명시한 `default`, `muted`, `primary`, `inverse` 중 하나를 적용합니다. 기본값인 `inherit` 또는 생략은 다음 단계로 넘어갑니다.
+2. 해당 `Slot`이나 사양 안의 `Icon` 요소에 지정한 `color`를 적용합니다.
+3. 가장 가까운 부모의 최종 전경색을 상속합니다. `Text`도 자신에게 지정한 색상이 없으면 같은 전경색을 사용합니다.
+4. 상속할 색상이 없으면 `$tokens.icon.color.default`를 사용합니다.
+
+각 요소에서 기본 스타일, `variants`, 현재 상태의 순서로 전경색을 계산합니다. 예를 들어 기본 테마에서 버튼을 누르면 레이블과 시작 아이콘은 민트색, 끝 아이콘은 노란색이 됩니다. 끝 아이콘에 `color="inverse"`를 지정하면 누르는 동안에도 흰색을 유지합니다. `disabled`일 때는 눌림 스타일을 적용하지 않습니다. 토글은 `checked`와 `disabled`를 지원합니다.
+
+웹은 CSS 변수 `--sui-foreground`를 상속하고 인라인 SVG의 `currentColor`에 반영합니다. 네이티브는 상태별 색상을 텍스트 스타일과 내부 Context에 전달하고 `react-native-svg`로 그립니다.
 
 ## 새 컴포넌트 만들기
 
@@ -125,14 +201,14 @@ examples:
     props: { title: 보내기 }
 ```
 
-`<Send title="보내기" onSubmit={send} />`로 사용할 수 있습니다. 데모 화면은 Button과 Switch에 맞춰 구성되어 있으므로 새 컴포넌트를 화면에 전시하려면 앱에도 추가하세요.
+`<Send title="보내기" onSubmit={send} />`로 사용할 수 있습니다. 새 컴포넌트를 플레이그라운드에 전시하려면 해당 앱에도 추가하세요.
 
 ### 작성 규칙
 
 - 파일 하나에 컴포넌트 하나를 작성합니다. 이름은 영문 대문자로 시작하고 속성, 이벤트, 요소 ID는 영문 소문자로 시작합니다. 전체 필드 목록은 [JSON Schema](specs/schemas/component.json)에 있습니다.
-- 속성 타입은 `string`, `boolean`, `enum`입니다. `variants`는 enum 값별로 요소 ID에 스타일을 연결합니다. 기본 스타일 → 선언 순서의 변형 → pressed 또는 checked → disabled 순서로 적용합니다.
-- v1은 루트가 `Action`인 `action`과 `Toggle`인 `toggle`을 지원합니다. 전자는 `void`, 후자는 `boolean` 이벤트 하나를 선언합니다. `emit: submit`은 `onSubmit`이 됩니다.
-- `Box`, `Text`를 하위 요소로 조합합니다. Toggle에는 `ToggleThumb`이 하나 필요합니다. 루트 안에 다른 동작 요소를 중첩할 수 없습니다. Text에는 고정 문자열이나 `$props.title` 같은 문자열 바인딩을 사용합니다.
+- 속성 타입은 `string`, `boolean`, `enum`, `asset`, `slot`입니다. 한 enum에는 문자열 또는 숫자 한 종류만 사용합니다. `variants`는 enum 값별로 요소 ID에 스타일을 연결합니다. 기본 스타일 → 선언 순서의 변형 → pressed 또는 checked → disabled 순서로 적용합니다.
+- 동작이 있는 컴포넌트는 루트가 `Action`인 `action`과 `Toggle`인 `toggle`을 지원합니다. 전자는 `void`, 후자는 `boolean` 이벤트 하나를 선언합니다. `emit: submit`은 `onSubmit`이 됩니다.
+- `static`은 이벤트와 상태가 없는 Icon에 사용합니다. `Box`, `Text`, `Icon`, `Slot`을 하위 요소로 조합합니다. [IconButton](specs/components/icon-button.yaml)처럼 아이콘 이름만 받으려면 `type: asset`과 `collection: icons`를 선언하고 `Icon.source`에 연결합니다. Toggle에는 `ToggleThumb`이 하나 필요합니다. 루트 안에 다른 동작 요소를 중첩할 수 없습니다. Text에는 고정 문자열이나 `$props.title` 같은 문자열 바인딩을 사용합니다.
 - [기본 테마](specs/tokens/light.yaml)를 수정하거나 [테마 스키마](specs/schemas/theme.json)에 맞는 파일 하나로 교체합니다. 색상은 6자리 HEX, 치수는 0 이상의 숫자, 투명도는 0~1입니다. 같은 타입의 토큰끼리 참조할 수 있습니다. 예를 들어 `color.teal`을 변경하면 생성 시 버튼과 켜진 스위치가 함께 변경됩니다.
 - 치수는 CSS px와 네이티브 논리 단위로 변환합니다. 스위치 손잡이 이동 거리는 트랙 너비에서 손잡이 지름과 양쪽 여백을 뺀 값입니다. 운영체제별 글꼴과 터치 피드백에는 차이가 있습니다.
 
@@ -142,7 +218,8 @@ examples:
 
 - `packages/generator-react`는 Base UI의 Button과 Switch를 조합하고 키보드와 포커스 처리를 유지합니다.
 - `packages/generator-react-native`는 Zest UI 하위 경로에서 두 컨트롤을 가져옵니다. 스위치가 꺼져도 손잡이가 보이도록 어댑터에서 `keepMounted`를 설정합니다.
-- `generated/`에는 컴포넌트별 Markdown, `contracts.json`, 해석된 `tokens.json`이 생성됩니다. 패키지의 `generated/`에는 소스가, `dist/`에는 배포 파일이 생성됩니다. 생성 전용 디렉토리는 다시 생성할 때 덮어쓰거나 정리되므로 직접 수정하지 않습니다.
+- `packages/generator-shared`가 두 React 생성기에 공통으로 필요한 속성 타입과 벡터 JSX를 생성합니다. SVG 파서와 원본 파일은 앱에 필요하지 않습니다.
+- `generated/`에는 컴포넌트별 Markdown, `contracts.json`, 갤러리용 `icons.json`, 해석된 `tokens.json`이 생성됩니다. 패키지의 `generated/`에는 소스가, `dist/`에는 배포 파일이 생성됩니다. 생성 전용 디렉토리는 다시 생성할 때 덮어쓰거나 정리되므로 직접 수정하지 않습니다.
 - 새 동작이나 요소를 추가할 때는 스키마와 IR, 검증기, 두 어댑터, 공통 테스트를 같이 확장합니다. 새 플랫폼을 연결할 때는 `Generator` 타입, CLI의 대상 목록, 생성기와 출력 패키지, 빌드·검증 명령을 확장합니다.
 
 Chromium을 처음 설치할 때는 `pnpm --filter @spec-ui/contracts exec playwright install chromium`을 실행합니다. 로컬 Chrome을 사용하려면 `CHROME_CHANNEL=chrome pnpm test`로 실행할 수 있습니다.
