@@ -1,4 +1,5 @@
-import { indexSource, type Generator } from '@spec-ui/compiler'
+import type { Generator } from '@spec-ui/compiler'
+import { indexSource } from '@spec-ui/generator-shared'
 import { component, stylesheet } from './adapters/base-ui/index.ts'
 
 export default {

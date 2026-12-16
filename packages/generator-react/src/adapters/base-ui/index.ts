@@ -1,9 +1,8 @@
-import { iconChild, iconImports, iconSource } from '@spec-ui/generator-shared'
-import type { IconAsset } from '@spec-ui/compiler'
+import { iconChild, iconImports, iconSource, publicProps } from '@spec-ui/generator-shared'
 import {
   content,
   eventName,
-  publicProps,
+  type IconAsset,
   value,
   type ComponentIR,
   type Part,

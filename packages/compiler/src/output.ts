@@ -1,4 +1,4 @@
-import { propName, eventName } from './validate.ts'
+import { propName } from './validate.ts'
 import type { ComponentIR, LibraryIR, Part, Styles } from './types.ts'
 
 export type Output = Record<string, string>
@@ -11,35 +11,6 @@ export function value(c: ComponentIR, ref: string) {
   const name = propName(ref)
   const fallback = c.props[name].default
   return fallback === undefined ? `props.${name}` : `(props.${name} ?? ${JSON.stringify(fallback)})`
-}
-
-export function publicProps(c: ComponentIR) {
-  const b = c.behavior
-  const fields = Object.entries(c.props).map(([name, p]) => {
-    const type =
-      p.type === 'asset'
-        ? 'IconName'
-        : p.type === 'slot'
-          ? 'ReactElement<IconProps, typeof Icon>'
-          : c.name === 'Icon' && name === 'size'
-            ? 'IconSize'
-            : c.name === 'Icon' && name === 'color'
-              ? 'IconColor'
-              : (p.values?.map((v) => JSON.stringify(v)).join(' | ') ?? p.type)
-    return `${name}${p.required ? '' : '?'}: ${type}`
-  })
-  if (b.type !== 'static')
-    fields.push(`${eventName(b.emit)}?: (${b.type === 'toggle' ? 'checked: boolean' : ''}) => void`)
-  return fields.join('\n')
-}
-
-export function indexSource(library: LibraryIR) {
-  return library.components
-    .map(
-      ({ name }) =>
-        `export { ${name}, type ${name}Props${name === 'Icon' ? ', type IconName, type IconSize, type IconColor' : ''} } from './${name}.js'`,
-    )
-    .join('\n')
 }
 
 export function content(c: ComponentIR, part: Part) {
