@@ -1,3 +1,4 @@
+import { previewContracts } from './preview.mjs'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { ThemeProvider } from '@spec-ui/react'
@@ -8,7 +9,8 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import themes from '../../generated/themes.json' with { type: 'json' }
 import contracts from '../../generated/contracts.json' with { type: 'json' }
-const cases = contracts.filter((c) => c.platforms.includes('web'))
+const webCases = contracts.filter((c) => c.platforms.includes('web'))
+const cases = webCases.filter((c) => c.behavior !== 'preview')
 
 const rgb = (hex) =>
   'rgb(' +
@@ -134,6 +136,12 @@ try {
     }
     console.log('Chromium:', mode, cases.length, 'contracts passed')
   }
+  await previewContracts(
+    page,
+    webCases.filter((c) => c.behavior === 'preview'),
+    themes,
+    rgb,
+  )
   await page.emulateMedia({ colorScheme: 'dark' })
   const html = renderToString(
     createElement(ThemeProvider, { defaultMode: 'system' }, createElement(ThemeProbe)),

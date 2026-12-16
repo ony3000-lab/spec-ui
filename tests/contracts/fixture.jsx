@@ -52,3 +52,30 @@ window.hydrateTheme = (html) => {
       ),
     )
 }
+
+// Separate root so preview hydration can be checked without disturbing the other probes.
+window.hydratePreview = (html) => {
+  const target = document.createElement('div')
+  document.body.append(target)
+  target.innerHTML = html
+  const link = React.createRef()
+  const view = (mode) => (
+    <controls.ThemeProvider mode={mode}>
+      <section id="scope">
+        <controls.HoverCard label="Profile" href="#profile" ref={link} openDelay={0} closeDelay={0}>
+          Preview
+        </controls.HoverCard>
+      </section>
+    </controls.ThemeProvider>
+  )
+  window.previewErrors = []
+  const app = hydrateRoot(target, view('light'), {
+    onRecoverableError: (e) => window.previewErrors.push(e.message),
+  })
+  window.previewLink = () => link.current
+  window.setPreviewTheme = (mode) => flushSync(() => app.render(view(mode)))
+  window.removePreview = () => {
+    app.unmount()
+    target.remove()
+  }
+}

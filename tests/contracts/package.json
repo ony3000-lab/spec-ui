@@ -30,8 +30,15 @@
       "**/native.test.js"
     ],
     "transformIgnorePatterns": [
-      "node_modules/(?!\\.pnpm/|((jest-)?react-native|@react-native|@spec-ui|@limonify|react-native-svg|test-renderer)/)"
-    ]
+      "node_modules/(?!\\.pnpm/|((jest-)?react-native|@react-native|@spec-ui|@limonify|react-native-svg|react-native-gesture-handler|react-native-safe-area-context|test-renderer)/)"
+    ],
+    "setupFiles": [
+      "react-native-gesture-handler/jestSetup.js"
+    ],
+    "moduleNameMapper": {
+      "^react-native-gesture-handler$": "<rootDir>/node_modules/react-native-gesture-handler/lib/module/index.js",
+      "^react-native-safe-area-context$": "<rootDir>/node_modules/react-native-safe-area-context/lib/commonjs/index.js"
+    }
   },
   "type": "module"
 }

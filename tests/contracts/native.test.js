@@ -3,14 +3,29 @@ import { StyleSheet } from 'react-native'
 import React from 'react'
 import { act, render, screen, fireEvent } from '@testing-library/react-native'
 import * as UI from '@spec-ui/react-native'
+import {
+  createGestureController,
+  fireGestureHandler,
+  getByGestureTestId,
+} from 'react-native-gesture-handler/jest-utils'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import themes from '../../generated/themes.json'
 import contracts from '../../generated/contracts.json'
 const cases = contracts.filter((c) => c.platforms.includes('native'))
 
+jest.mock(
+  'react-native-safe-area-context',
+  () => require('react-native-safe-area-context/jest/mock').default,
+)
+
 beforeEach(() => {
   jest.useFakeTimers()
 })
-afterEach(() => {
+afterEach(async () => {
+  // Flush the shared Zest frame scheduler before discarding this test's fake clock.
+  await act(async () => {
+    jest.advanceTimersByTime(64)
+  })
   jest.useRealTimers()
 })
 
@@ -21,6 +36,29 @@ test.each(themedCases)('$theme $component $name', async (c) => {
     c.theme === 'light' ? element : <UI.ThemeProvider mode={c.theme}>{element}</UI.ThemeProvider>
   const callback = jest.fn()
   const Component = UI[c.component]
+  if (c.behavior === 'sheet') {
+    const tree = (open) =>
+      wrap(<UI.BottomSheet {...c.props} open={open} onOpenChange={callback} testID="sheet" />)
+    await render(tree(c.props.open))
+    if (c.props.triggerLabel)
+      await fireEvent.press(screen.getByRole('button', { name: c.props.triggerLabel }))
+    else await screen.rerender(tree(true))
+    const panel = screen.getByTestId('sheet')
+    expect(panel).toHaveStyle({ backgroundColor: tokens['surface.raised'] ?? '#FFFFFF' })
+    expect(panel.props.accessibilityViewIsModal).toBe(true)
+    const heading = screen.getByText(c.label)
+    expect(panel.props.accessibilityLabelledBy).toBe(heading.props.nativeID)
+    expect(heading.props.nativeID).toBeTruthy()
+    expect(screen.getByText(c.props.children)).toBeTruthy()
+    await fireEvent.press(screen.getByRole('button', { name: c.props.closeLabel ?? '닫기' }))
+    expect(callback.mock.calls).toEqual(c.controlled ? [[false]] : [[true], [false]])
+    if (c.controlled) {
+      expect(screen.getByTestId('sheet')).toBeTruthy()
+      await screen.rerender(tree(false))
+    }
+    expect(screen.queryByTestId('sheet')).toBeNull()
+    return
+  }
   if (c.component === 'Icon') {
     await render(wrap(<UI.Icon {...c.props} />))
     const { name, size = 20, color = 'inherit' } = c.props
@@ -161,5 +199,93 @@ test('system changes, light fallback, nested and controlled requests preserve Sw
     expect(control().props.accessibilityState.checked).toBe(true)
   } finally {
     system.mockRestore()
+  }
+})
+
+test.each(['back', 'outside', 'swipe'])(
+  'sheet %s dismisses once and inner controls do not dismiss',
+  async (method) => {
+    expect(UI.HoverCard).toBeUndefined()
+    const change = jest.fn()
+    const action = jest.fn()
+    const tree = (mode) => (
+      <UI.ThemeProvider mode={mode}>
+        <UI.BottomSheet
+          defaultOpen
+          title="Menu"
+          closeLabel="Done"
+          testID="sheet"
+          onOpenChange={change}
+        >
+          <UI.Switch label="Inside" onCheckedChange={action} />
+        </UI.BottomSheet>
+      </UI.ThemeProvider>
+    )
+    await render(tree('light'))
+    await fireEvent.press(screen.getByRole('switch'), {})
+    expect(action).toHaveBeenCalledWith(true)
+    await screen.rerender(tree('dark'))
+    expect(screen.getByRole('switch').props.accessibilityState.checked).toBe(true)
+    expect(screen.getByTestId('sheet')).toHaveStyle({
+      backgroundColor: (themes.dark ?? themes.light)['surface.raised'] ?? '#FFFFFF',
+    })
+    expect(change).not.toHaveBeenCalled()
+    if (method === 'back') {
+      let modal = screen.getByTestId('sheet')
+      while (modal && !modal.props.onRequestClose) modal = modal.parent
+      await fireEvent(modal, 'requestClose', {})
+    }
+    if (method === 'outside') await fireEvent.press(screen.getByTestId('sheet-viewport'), {})
+    if (method === 'swipe') {
+      const drag = async (translationY) =>
+        act(async () => {
+          fireGestureHandler(getByGestureTestId('sheet'), [
+            { translationY: 0, translationX: 0 },
+            { translationY, translationX: 0 },
+          ])
+        })
+      const pan = createGestureController(getByGestureTestId('sheet'))
+      await act(async () => {
+        pan.begin()
+        pan.activate({ translationY: 2, translationX: 0 })
+        pan.update({ translationY: 12, translationX: 0 })
+      })
+      await act(async () => {
+        jest.advanceTimersByTime(40)
+      })
+      expect(screen.getByTestId('sheet')).toHaveStyle({ transform: [{ translateY: 12 }] })
+      await act(async () => {
+        pan.end({ translationY: 12, translationX: 0 })
+      })
+      expect(change).not.toHaveBeenCalled()
+      expect(screen.getByTestId('sheet')).toHaveStyle({ transform: [{ translateY: 0 }] })
+      await drag(100)
+    }
+    expect(change.mock.calls).toEqual([[false]])
+    expect(screen.queryByTestId('sheet')).toBeNull()
+  },
+)
+test('sheet uses modal safe area, caps its height and scrolls content', async () => {
+  useSafeAreaInsets.mockReturnValue({ top: 20, bottom: 30, left: 6, right: 10 })
+  try {
+    await render(
+      <UI.BottomSheet title="Long" open testID="sheet" style={{ borderWidth: 2 }}>
+        {'text '.repeat(400)}
+      </UI.BottomSheet>,
+    )
+    expect(screen.getByTestId('sheet')).toHaveStyle({
+      maxHeight: (640 - 20 - 30) * 0.9,
+      borderWidth: 2,
+    })
+    const body = screen.getByText('text '.repeat(400))
+    let scroll = body.parent
+    while (scroll && !scroll.props.contentContainerStyle) scroll = scroll.parent
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({
+      paddingBottom: 30,
+      paddingLeft: 6,
+      paddingRight: 10,
+    })
+  } finally {
+    useSafeAreaInsets.mockReturnValue({ top: 0, bottom: 0, left: 0, right: 0 })
   }
 })
