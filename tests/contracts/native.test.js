@@ -235,7 +235,13 @@ test.each(['back', 'outside', 'swipe'])(
       while (modal && !modal.props.onRequestClose) modal = modal.parent
       await fireEvent(modal, 'requestClose', {})
     }
-    if (method === 'outside') await fireEvent.press(screen.getByTestId('sheet-viewport'), {})
+    if (method === 'outside') {
+      // The outside press target is behind the modal and hidden from screen readers.
+      await fireEvent.press(
+        screen.getByTestId('sheet-viewport', { includeHiddenElements: true }),
+        {},
+      )
+    }
     if (method === 'swipe') {
       const drag = async (translationY) =>
         act(async () => {
