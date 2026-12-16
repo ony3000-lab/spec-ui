@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { compile, resolveTheme, type Theme } from '../../packages/compiler/src/index.ts'
-import { mapTheme } from '../../packages/generator-tailwind/src/mapping.ts'
+import tailwind from '../../packages/generator-tailwind/src/index.ts'
+import { namespaces, mapTheme } from '../../packages/generator-tailwind/src/mapping.ts'
 
 test('Tailwind maps the complete theme and preserves semantic aliases', () => {
   const { theme } = compile('specs')
@@ -73,4 +74,25 @@ test('Tailwind rejects duplicate utilities after namespace, case and path conver
   check('action.labelPressed', 'action.label.pressed', 'text-sui-action-label-pressed')
   check('color.teal', 'teal', 'text-sui-teal')
   check('color.base', 'text.size', 'text-sui-base')
+})
+
+test('both Tailwind entry points carry every token with stable, dependency-free output', () => {
+  const ir = compile('specs')
+  const files = tailwind.generate(ir)
+  const tokens = Object.fromEntries(Object.entries(ir.theme.tokens).reverse())
+  assert.deepEqual(files, tailwind.generate({ ...ir, theme: { ...ir.theme, tokens } }))
+  const config = JSON.parse(files['v3.cjs'].slice('module.exports = '.length))
+  assert.deepEqual(Object.keys(config), ['theme'])
+  assert.deepEqual(Object.keys(config.theme), ['extend'])
+  const theme = config.theme.extend
+  assert.deepEqual(Object.keys(theme).sort(), Object.keys(namespaces).sort())
+  const css = files['v4.css']
+  assert.match(css, /^@theme \{/)
+  assert.doesNotMatch(css, /initial|@import|:root|var\(/)
+  for (const { section, name, value } of mapTheme(ir.theme)) {
+    assert.equal(theme[section][name], value)
+    assert(css.includes(`--${namespaces[section]}-${name}: ${value};`))
+    assert(files['v3.d.cts'].includes(JSON.stringify(name)))
+  }
+  assert.doesNotMatch(JSON.stringify(files), /@spec-ui|\$tokens\.|require\(/)
 })

@@ -3,7 +3,8 @@ import type { ComponentIR, LibraryIR, Part, Styles } from './types.ts'
 
 export type Output = Record<string, string>
 export interface Generator {
-  target: 'react' | 'react-native'
+  target: 'react' | 'react-native' | 'tailwind'
+  validate?(library: LibraryIR): void
   generate(library: LibraryIR): Output
 }
 
