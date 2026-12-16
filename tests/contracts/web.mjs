@@ -1,9 +1,18 @@
+import { buttonColors } from './samples.js'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import tokens from '../../generated/tokens.json' with { type: 'json' }
 import cases from '../../generated/contracts.json' with { type: 'json' }
 
+const rgb = (hex) =>
+  'rgb(' +
+  hex
+    .slice(1)
+    .match(/../g)
+    .map((n) => parseInt(n, 16))
+    .join(', ') +
+  ')'
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL })
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 try {
@@ -15,6 +24,26 @@ try {
   await page.waitForFunction(() => window.mount !== undefined)
   for (const [index, c] of cases.entries()) {
     await page.evaluate(([item, key]) => window.mount(item, key), [c, index])
+    if (c.component === 'Icon') {
+      const svg = page.locator('.sui-Icon svg')
+      const { size = 20, name, color = 'inherit' } = c.props
+      const bounds = await svg.boundingBox()
+      assert.deepEqual([bounds.width, bounds.height], [size, size])
+      assert.equal(await page.getByRole('img').count(), c.label ? 1 : 0)
+      if (c.label) assert.equal(await page.getByRole('img', { name: c.label }).count(), 1)
+      const expected = rgb(tokens['icon.color.' + (color === 'inherit' ? 'default' : color)])
+      assert.equal(await svg.evaluate((e) => getComputedStyle(e).color), expected)
+      if (name === 'search') {
+        assert.equal(await svg.getAttribute('viewBox'), size === 16 ? '0 0 16 16' : '0 0 24 24')
+        assert.equal(
+          await svg.locator('circle').evaluate((e) => getComputedStyle(e).stroke),
+          expected,
+        )
+      }
+      if (name === 'heart')
+        assert.equal(await svg.locator('path').evaluate((e) => getComputedStyle(e).fill), expected)
+      continue
+    }
     const control = page.getByRole(c.role, { name: c.label, exact: true })
     assert.equal(await control.getAttribute('id'), 'target')
     assert.match(await control.getAttribute('class'), /extra/)
@@ -23,6 +52,37 @@ try {
     const bounds = await control.boundingBox()
     if (c.component === 'Button')
       assert.equal(bounds.height, tokens['control.' + (c.props.size ?? 'md')])
+    const colors = () =>
+      control
+        .locator('svg,.sui-Button__label')
+        .evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).color))
+    assert.equal(await control.getByRole('img').count(), 0)
+    if (c.component === 'Button') {
+      assert.deepEqual(await colors(), buttonColors(c.props, false, tokens).map(rgb))
+      const nodes = await control
+        .locator(':scope > *')
+        .evaluateAll((nodes) => nodes.map((n) => n.className))
+      assert.deepEqual(
+        nodes,
+        [
+          c.props.startIcon && 'sui-Button__startIcon',
+          'sui-Button__label',
+          c.props.endIcon && 'sui-Button__endIcon',
+        ].filter(Boolean),
+      )
+      if (c.props.startIcon && c.props.endIcon) {
+        const first = control.locator('.sui-Button__startIcon')
+        const last = control.locator('.sui-Button__endIcon')
+        assert((await first.boundingBox()).x < (await last.boundingBox()).x)
+        await control.evaluate((e) => (e.dir = 'rtl'))
+        assert((await first.boundingBox()).x > (await last.boundingBox()).x)
+        await control.evaluate((e) => (e.dir = 'ltr'))
+      }
+    }
+    if (c.component === 'IconButton')
+      assert.deepEqual(await colors(), [
+        rgb(tokens[c.disabled ? 'action.labelDisabled' : 'action.label']),
+      ])
     if (c.disabled) {
       await page.mouse.click(bounds.x + 5, bounds.y + 5)
       assert.deepEqual(await page.evaluate(() => window.calls), [])
@@ -49,6 +109,10 @@ try {
       await control.hover()
       await page.mouse.down()
       if (c.component === 'Button') assert.notEqual(await background(), before)
+      if (c.component === 'Button')
+        assert.deepEqual(await colors(), buttonColors(c.props, true, tokens).map(rgb))
+      if (c.component === 'IconButton')
+        assert.deepEqual(await colors(), [rgb(tokens['action.labelPressed'])])
       await page.mouse.up()
       assert.deepEqual(await page.evaluate(() => window.calls), [[], []])
     }

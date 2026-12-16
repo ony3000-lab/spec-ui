@@ -16,7 +16,11 @@ function vector(node: VectorNode, tagFor: (name: string) => string): string {
   const attrs = Object.entries(node.attrs)
     .map(([key, v]) => `${key}={${JSON.stringify(v)}}`)
     .join(' ')
-  const host = node.tag === 'svg' ? 'width={size} height={size} color={color}' : ''
+  const host =
+    node.tag === 'svg'
+      ? 'width={size} height={size} color={color} ' +
+        (tag === 'svg' ? 'aria-hidden="true" focusable="false"' : 'accessible={false}')
+      : ''
   const children = node.children.map((item) => vector(item, tagFor)).join('')
   return `<${tag} ${attrs} ${host}>${children}</${tag}>`
 }

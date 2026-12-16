@@ -1,3 +1,4 @@
+import { withSlots } from './samples.js'
 import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
@@ -14,8 +15,8 @@ window.mount = ({ component, props, callback }, key) => {
         key={key}
         id="target"
         className="extra"
-        {...props}
-        {...{ [callback]: (...args) => window.calls.push(args) }}
+        {...withSlots(props, (icon) => <controls.Icon {...icon} />)}
+        {...(callback ? { [callback]: (...args) => window.calls.push(args) } : {})}
       />,
     ),
   )

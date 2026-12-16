@@ -4,6 +4,8 @@ name: Button
 description: 누르면 한 번 실행되는 동작
 props:
   label: { type: string, required: true }
+  startIcon: { type: slot, accepts: Icon }
+  endIcon: { type: slot, accepts: Icon }
   disabled: { type: boolean, default: false }
   size: { type: enum, values: [sm, md, lg], default: md }
 events:
@@ -22,15 +24,18 @@ structure:
   styles:
     background: $tokens.action.primary
     paddingInline: $tokens.spacing.md
+    gap: $tokens.spacing.sm
+    color: $tokens.action.label
     radius: $tokens.radius.md
   children:
+    - { type: Slot, id: startIcon, source: $props.startIcon }
     - type: Text
       id: label
       content: $props.label
       styles:
-        color: $tokens.action.label
         fontSize: $tokens.text.size
         lineHeight: $tokens.text.height
+    - { type: Slot, id: endIcon, source: $props.endIcon }
 variants:
   size:
     sm:
@@ -41,9 +46,10 @@ variants:
       root: { minHeight: $tokens.control.lg }
 states:
   pressed:
-    root: { background: $tokens.action.pressed }
+    root: { background: $tokens.action.pressed, color: $tokens.action.labelPressed }
+    endIcon: { color: $tokens.action.accentPressed }
   disabled:
-    root: { opacity: $tokens.opacity.disabled }
+    root: { background: $tokens.action.disabled, color: $tokens.action.labelDisabled }
 examples:
   - name: 기본
     props: { label: 저장 }
@@ -53,3 +59,26 @@ examples:
     props: { label: 저장, size: lg }
   - name: 비활성
     props: { label: 저장, disabled: true }
+  - name: 앞쪽
+    props:
+      label: 저장
+      startIcon: { component: Icon, props: { name: check, size: 16 } }
+  - name: 뒤쪽
+    props:
+      label: 다음
+      endIcon: { component: Icon, props: { name: arrow-right } }
+  - name: 양쪽
+    props:
+      label: 다운로드
+      startIcon: { component: Icon, props: { name: download } }
+      endIcon: { component: Icon, props: { name: arrow-right } }
+  - name: 색상 지정
+    props:
+      label: 즐겨찾기
+      startIcon: { component: Icon, props: { name: heart, color: inverse, label: 즐겨찾기 표시 } }
+      endIcon: { component: Icon, props: { name: arrow-right, color: inverse } }
+  - name: 아이콘 비활성
+    props:
+      label: 저장
+      disabled: true
+      startIcon: { component: Icon, props: { name: check } }

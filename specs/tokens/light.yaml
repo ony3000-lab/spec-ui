@@ -26,3 +26,12 @@ tokens:
   text.size: { type: dimension, value: 16 }
   text.height: { type: dimension, value: 22 }
   opacity.disabled: { type: opacity, value: 0.45 }
+  spacing.sm: { type: dimension, value: 8 }
+  action.labelPressed: { type: color, value: '#BDF5E2' }
+  action.accentPressed: { type: color, value: '#FDE58C' }
+  action.disabled: { type: color, value: '#E3EBE9' }
+  action.labelDisabled: { type: color, value: '#506561' }
+  icon.color.default: { type: color, value: '#162E2B' }
+  icon.color.muted: { type: color, value: $tokens.color.slate }
+  icon.color.primary: { type: color, value: $tokens.color.teal }
+  icon.color.inverse: { type: color, value: $tokens.color.white }

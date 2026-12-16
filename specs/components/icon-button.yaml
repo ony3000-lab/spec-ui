@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../schemas/component.json
+version: 1
+name: IconButton
+description: 접근 가능한 이름을 가진 아이콘 전용 버튼
+props:
+  icon: { type: asset, collection: icons, required: true }
+  label: { type: string, required: true }
+  disabled: { type: boolean, default: false }
+events:
+  press: { payload: void }
+behavior: { type: action, disabled: $props.disabled, emit: press }
+accessibility: { role: button, label: $props.label }
+structure:
+  type: Action
+  id: root
+  layout: { direction: row, align: center, justify: center }
+  styles:
+    width: $tokens.control.md
+    height: $tokens.control.md
+    radius: $tokens.radius.md
+    background: $tokens.action.primary
+    color: $tokens.action.label
+  children:
+    - { type: Icon, id: glyph, source: $props.icon, size: 20 }
+states:
+  pressed:
+    root: { background: $tokens.action.pressed, color: $tokens.action.labelPressed }
+  disabled:
+    root: { background: $tokens.action.disabled, color: $tokens.action.labelDisabled }
+examples:
+  - name: 닫기
+    props: { icon: close, label: 닫기 }
+  - name: 비활성
+    props: { icon: heart, label: 좋아요, disabled: true }

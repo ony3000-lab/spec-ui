@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../schemas/component.json
+version: 1
+name: Icon
+description: SVG 원본에서 생성한 단색 아이콘
+props:
+  name: { type: asset, collection: icons, required: true }
+  size: { type: enum, values: [12, 16, 20, 24, 32], default: 20 }
+  color: { type: enum, values: [inherit, default, muted, primary, inverse], default: inherit }
+  label: { type: string }
+behavior: { type: static }
+accessibility:
+  role: image
+  label: $props.label
+  decorativeWhenUnlabeled: true
+structure:
+  type: Icon
+  id: root
+  source: $props.name
+  size: $props.size
+variants:
+  color:
+    default:
+      root: { color: $tokens.icon.color.default }
+    muted:
+      root: { color: $tokens.icon.color.muted }
+    primary:
+      root: { color: $tokens.icon.color.primary }
+    inverse:
+      root: { color: $tokens.icon.color.inverse }
+examples:
+  - name: 장식
+    props: { name: check }
+  - name: 크기별 원본
+    props: { name: search, size: 16, color: primary, label: 검색 }
+  - name: 기본 원본
+    props: { name: search, size: 24, color: muted, label: 검색 }
+  - name: 채움
+    props: { name: heart, size: 32, label: 좋아요 }
