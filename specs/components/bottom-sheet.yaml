@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../schemas/component.json
 version: 1
 name: BottomSheet
-description: 화면 아래에서 열리는 모달 시트입니다. 닫기 버튼이나 배경 터치, 아래로 쓸기, Android 뒤로가기로 닫습니다.
+description: 화면 아래에서 열리는 모달 시트입니다. 손잡이나 제목을 아래로 끌면 닫힙니다. 본문을 스크롤해도 시트는 열린 상태를 유지합니다. 닫기 버튼, 배경 터치, Android 뒤로가기로도 닫을 수 있습니다.
 platforms: [native]
 props:
   title: { type: string, required: true }
@@ -64,4 +64,6 @@ examples:
     props: { title: 알림 설정, children: 받을 알림을 선택하세요., open: false }
   - name: 긴 본문
     props:
-      { triggerLabel: 전체 보기, title: 아이콘 목록, children: 사용 가능한 아이콘을 살펴보세요. }
+      triggerLabel: 전체 보기
+      title: 아이콘 목록
+      children: 목록을 위아래로 스크롤해 보세요. 시트를 닫으려면 손잡이나 제목을 아래로 끌어 주세요.
