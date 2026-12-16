@@ -1,0 +1,16 @@
+{
+  "name": "@spec-ui/test-tailwind",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node web.mjs"
+  },
+  "devDependencies": {
+    "@spec-ui/tailwind": "workspace:*",
+    "tailwindcss": "4.1.12",
+    "@tailwindcss/postcss": "4.1.12",
+    "tailwindcss-v3": "npm:tailwindcss@3.4.17",
+    "postcss": "8.5.6",
+    "playwright": "1.56.1"
+  }
+}
