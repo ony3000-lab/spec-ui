@@ -1,0 +1,57 @@
+import type { Theme, Token } from '@spec-ui/compiler'
+
+// Tailwind v3 theme keys and their v4 CSS variable namespaces.
+export const namespaces = {
+  colors: 'color',
+  spacing: 'spacing',
+  borderRadius: 'radius',
+  fontSize: 'text',
+  lineHeight: 'leading',
+  opacity: 'opacity',
+} as const
+
+type Section = keyof typeof namespaces
+export type Entry = { source: string; section: Section; name: string; value: string }
+
+function classify(key: string, type: Token['type']): [Section, string] {
+  if (type === 'color') return ['colors', key.replace(/^color\./, '')]
+  if (type === 'opacity') return ['opacity', key.replace(/^opacity\./, '')]
+  if (key === 'text.size') return ['fontSize', 'base']
+  if (key === 'text.height') return ['lineHeight', 'base']
+  if (key.startsWith('radius.')) return ['borderRadius', key.slice('radius.'.length)]
+  return ['spacing', key.replace(/^spacing\./, '')]
+}
+
+function kebab(path: string) {
+  return path
+    .replaceAll('.', '-')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
+    .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+    .toLowerCase()
+}
+
+export function mapTheme(theme: Theme): Entry[] {
+  const sources = new Map<string, string>()
+  return Object.keys(theme.tokens)
+    .sort()
+    .map((source) => {
+      const token = theme.tokens[source]
+      const [section, key] = classify(source, token.type)
+      const name = 'sui-' + kebab(key)
+      // Text color and font size share the same text-* utility.
+      const prefix = {
+        colors: 'text',
+        fontSize: 'text',
+        spacing: 'p',
+        borderRadius: 'rounded',
+        lineHeight: 'leading',
+        opacity: 'opacity',
+      }[section]
+      const utility = prefix + '-' + name
+      const previous = sources.get(utility)
+      if (previous) throw Error(`Tailwind utility collision: ${utility} (${previous}, ${source})`)
+      sources.set(utility, source)
+      const value = String(token.value) + (token.type === 'dimension' ? 'px' : '')
+      return { source, section, name, value }
+    })
+}

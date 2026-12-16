@@ -119,6 +119,12 @@ importers:
         specifier: workspace:*
         version: link:../compiler
 
+  packages/generator-tailwind:
+    dependencies:
+      '@spec-ui/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+
   packages/react:
     dependencies:
       '@base-ui/react':

@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { compile, resolveTheme, type Theme } from '../../packages/compiler/src/index.ts'
+import { mapTheme } from '../../packages/generator-tailwind/src/mapping.ts'
+
+test('Tailwind maps the complete theme and preserves semantic aliases', () => {
+  const { theme } = compile('specs')
+  const entries = mapTheme(theme)
+  assert.deepEqual(
+    entries.map((e) => e.source),
+    Object.keys(theme.tokens).sort(),
+  )
+  const byKey = Object.fromEntries(
+    entries.map(({ source, section, name, value }) => [source, [section, name, value]]),
+  )
+  const examples = {
+    'color.teal': ['colors', 'sui-teal'],
+    'color.tealDark': ['colors', 'sui-teal-dark'],
+    'action.primary': ['colors', 'sui-action-primary'],
+    'action.labelPressed': ['colors', 'sui-action-label-pressed'],
+    'focus.ring': ['colors', 'sui-focus-ring'],
+    'icon.color.muted': ['colors', 'sui-icon-color-muted'],
+    'spacing.sm': ['spacing', 'sui-sm'],
+    'spacing.md': ['spacing', 'sui-md'],
+    'control.md': ['spacing', 'sui-control-md'],
+    'switch.width': ['spacing', 'sui-switch-width'],
+    'radius.md': ['borderRadius', 'sui-md'],
+    'radius.round': ['borderRadius', 'sui-round'],
+    'text.size': ['fontSize', 'sui-base'],
+    'text.height': ['lineHeight', 'sui-base'],
+    'opacity.disabled': ['opacity', 'sui-disabled'],
+  }
+  for (const [source, expected] of Object.entries(examples))
+    assert.deepEqual(byKey[source].slice(0, 2), expected)
+  for (const { source, value } of entries) {
+    const token = theme.tokens[source]
+    assert.equal(value, token.type === 'dimension' ? token.value + 'px' : String(token.value))
+  }
+  const tokens: Theme['tokens'] = {
+    'color.main': { type: 'color', value: '#123456' },
+    'action.save': { type: 'color', value: '$tokens.color.main' },
+    'spacing.xs': { type: 'dimension', value: 0.5 },
+    'opacity.noFill': { type: 'opacity', value: 0 },
+  }
+  const sample = mapTheme(resolveTheme({ ...theme, tokens }))
+  assert.deepEqual(
+    sample.map((e) => [e.name, e.value]),
+    [
+      ['sui-action-save', '#123456'],
+      ['sui-main', '#123456'],
+      ['sui-no-fill', '0'],
+      ['sui-xs', '0.5px'],
+    ],
+  )
+})
+
+test('Tailwind rejects duplicate utilities after namespace, case and path conversion', () => {
+  function check(first: string, second: string, utility: string) {
+    const color = { type: 'color', value: '#102030' } as const
+    const theme: Theme = {
+      version: 1,
+      name: 'test',
+      tokens: {
+        [first]: color,
+        [second]: second === 'text.size' ? { type: 'dimension', value: 14 } : color,
+      },
+    }
+    assert.throws(
+      () => mapTheme(theme),
+      (error: Error) => [first, second, utility].every((s) => error.message.includes(s)),
+    )
+  }
+  check('action.labelPressed', 'action.label.pressed', 'text-sui-action-label-pressed')
+  check('color.teal', 'teal', 'text-sui-teal')
+  check('color.base', 'text.size', 'text-sui-base')
+})
