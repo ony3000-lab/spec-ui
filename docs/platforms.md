@@ -1,0 +1,155 @@
+# 플랫폼 전용 컴포넌트 작성하기
+
+같은 디자인 시스템에서 관리하는 UI라도 플랫폼마다 제공할 컴포넌트를 선택할 수 있습니다. [HoverCard 사양](../specs/components/hover-card.yaml)과 [BottomSheet 사양](../specs/components/bottom-sheet.yaml)은 서로 다른 플랫폼에서 열림 상태와 본문을 다루는 예입니다.
+
+## 지원 플랫폼 선택
+
+| YAML                       | `@spec-ui/react` | `@spec-ui/react-native` |
+| -------------------------- | ---------------- | ----------------------- |
+| `platforms` 생략           | 포함             | 포함                    |
+| `platforms: [web]`         | 포함             | 제외                    |
+| `platforms: [native]`      | 제외             | 포함                    |
+| `platforms: [web, native]` | 포함             | 포함                    |
+
+기존 동작을 조합한 컴포넌트에도 같은 규칙을 적용합니다. 예를 들어 아래 사양을 `specs/components/open-settings.yaml`에 저장하면 네이티브 패키지에서만 `OpenSettings`와 `OpenSettingsProps`를 내보냅니다.
+
+```yaml
+version: 1
+name: OpenSettings
+platforms: [native]
+props:
+  label: { type: string, required: true }
+  disabled: { type: boolean, default: false }
+events:
+  press: { payload: void }
+behavior: { type: action, emit: press, disabled: $props.disabled }
+accessibility: { role: button, label: $props.label }
+structure:
+  type: Action
+  id: root
+  styles:
+    background: $tokens.action.primary
+    color: $tokens.action.label
+    padding: $tokens.spacing.md
+    radius: $tokens.radius.md
+  children:
+    - { type: Text, id: label, content: $props.label }
+examples:
+  - name: 기본
+    props: { label: 설정 열기 }
+```
+
+플랫폼 이름은 `web`과 `native`를 허용합니다. 빈 목록이나 중복된 값은 검증에 실패합니다. Icon을 슬롯이나 자산으로 사용하는 컴포넌트라면 Icon이 같은 플랫폼에서 제공되어야 합니다.
+
+`pnpm spec generate --target react-native`는 네이티브 생성기와 공통 카탈로그만 실행합니다. 어떤 생성기를 선택해도 컴파일러는 전체 사양을 검증합니다. 지원 플랫폼을 변경한 뒤에는 `pnpm build`로 모든 패키지를 새로 만들어 이전 플랫폼의 소스와 배포 파일까지 정리하세요.
+
+## 본문과 열림 상태
+
+`preview`와 `sheet`는 다음 선언을 공유합니다. 실제 동작에는 각각 `type: preview` 또는 `type: sheet`를 지정하세요.
+
+```yaml
+props:
+  children: { type: content, required: true }
+  open: { type: boolean }
+  defaultOpen: { type: boolean, default: false }
+events:
+  openChange: { payload: boolean }
+behavior:
+  type: preview
+  open: $props.open
+  defaultOpen: $props.defaultOpen
+  emit: openChange
+```
+
+- 본문이 들어갈 위치에 `{ type: Content, id: body, source: $props.children }`을 배치합니다. 사양 예제에는 문자열을, 앱에서는 `ReactNode`를 전달합니다. 네이티브 시트는 문자열과 숫자를 `Text`로 감쌉니다.
+- `open`을 넘기면 앱이 열림 상태를 제어합니다. `onOpenChange(next)`에서 앱 상태를 갱신해야 화면이 바뀝니다. 콜백은 boolean 값 하나를 받습니다.
+- `open`을 생략하면 컴포넌트가 열림 상태를 관리합니다. `defaultOpen`은 초기값이며 기본값은 `false`입니다. YAML 예제에 `open`과 `defaultOpen`을 함께 지정할 수 없습니다.
+- `content`는 본문용입니다. Button의 `startIcon`과 `endIcon`에는 계속 Icon 요소를 전달합니다.
+
+## HoverCard 사용하기
+
+```tsx
+import { useState } from 'react'
+import { HoverCard } from '@spec-ui/react'
+import '@spec-ui/react/styles.css'
+
+export function ProfileLink() {
+  const [open, setOpen] = useState(false)
+  return (
+    <HoverCard
+      label="홍길동"
+      href="/users/gildong"
+      open={open}
+      onOpenChange={setOpen}
+      side="bottom"
+      align="center"
+    >
+      <strong>홍길동</strong>
+      <p>프로덕트 디자이너</p>
+    </HoverCard>
+  )
+}
+```
+
+`Preview` 아래에 `PreviewTrigger`와 `PreviewPopup`을 순서대로 두고 팝업 안에 `Content`를 넣습니다. `PreviewTrigger.source`와 접근성 이름은 `$props.label`에 연결합니다. `href`는 실제 이동할 주소입니다. `className`, `id`, `ref`는 링크에 적용됩니다.
+
+| 속성         | 허용값                           | 기본값   |
+| ------------ | -------------------------------- | -------- |
+| `side`       | `top`, `right`, `bottom`, `left` | `bottom` |
+| `align`      | `start`, `center`, `end`         | `center` |
+| `openDelay`  | 0 이상, 밀리초                   | 600      |
+| `closeDelay` | 0 이상, 밀리초                   | 300      |
+
+화면 가장자리에서는 위치가 자동으로 달라질 수 있습니다. 마우스를 링크에서 카드로 옮기는 동안 유지되며 Escape로 닫을 수 있습니다. 링크는 클릭과 Enter 키로 이동합니다. 포털은 링크에 가장 가까운 `data-theme`를 따릅니다.
+
+[Base UI Preview Card 사용 지침](https://base-ui.com/react/components/preview-card#usage-guidelines)에 따라 보조 정보만 미리 보여 주세요. 본문은 포커스와 스크린 리더 탐색에서 제외합니다. 링크 목적지에서도 모든 정보를 볼 수 있어야 하며 카드 안에 버튼이나 입력창을 두지 마세요.
+
+## BottomSheet 사용하기
+
+기존 앱도 `react-native-safe-area-context` 5.x를 설치해야 합니다. Expo 예제는 5.11.1을 사용합니다. 앱 루트를 `GestureHandlerRootView`로 감싸세요. 패키지 설치 후 필요한 경우 네이티브 개발 빌드를 다시 만드세요.
+
+```sh
+npx expo install react-native-gesture-handler react-native-safe-area-context react-native-svg
+```
+
+```tsx
+import { useState } from 'react'
+import { BottomSheet, Button, Switch } from '@spec-ui/react-native'
+
+export function Settings() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button label="설정 열기" onPress={() => setOpen(true)} />
+      <BottomSheet title="알림 설정" open={open} onOpenChange={setOpen}>
+        <Switch label="알림 받기" />
+      </BottomSheet>
+    </>
+  )
+}
+```
+
+기본 버튼으로 열려면 `<BottomSheet title="공유 방법" triggerLabel="공유하기">공유할 방법을 선택하세요.</BottomSheet>`처럼 사용합니다. `triggerLabel`을 생략할 때는 외부 버튼에서 `open`을 제어합니다.
+
+`Sheet`에는 `SheetTrigger`, `SheetBackdrop`, `SheetPanel`을 순서대로 선언합니다. 패널에는 `SheetTitle`, `Content`, `SheetClose`를 두고 각각 `title`, `children`, `closeLabel`에 연결합니다. 어댑터가 제목과 닫기 버튼을 헤더에 배치합니다. `title`은 필수이며 `closeLabel`의 기본값은 `닫기`입니다.
+
+- `style`, `testID`와 `ref`는 패널의 View에 적용합니다. 패널 이동과 높이 제한은 어댑터가 관리합니다.
+- 모달에서 측정한 안전 영역을 적용합니다. 시트는 콘텐츠에 맞춰 열리고 가용 높이의 90%를 넘는 본문은 스크롤됩니다.
+- 닫기 버튼, 배경 터치, 아래로 스와이프, Android 뒤로가기를 지원합니다. 짧은 드래그는 원위치로 돌아옵니다. 여러 높이에서 멈추는 동작은 제공하지 않습니다.
+
+## 검증과 배포
+
+```sh
+pnpm spec validate
+pnpm build
+pnpm spec check
+pnpm test
+pnpm verify:packages
+pnpm verify:light
+```
+
+`generated/HoverCard.md`와 `generated/BottomSheet.md`에는 지원 플랫폼, 속성, 열림 상태와 접근성 안내가 있습니다. `generated/contracts.json`의 `platforms`와 `behavior`를 사용해 테스트와 예제를 선택합니다. 패키지 검증은 반대 플랫폼의 컴포넌트와 타입을 가져올 수 없는지 확인합니다.
+
+웹에서는 포인터 이동, Tab, Escape, 링크 이동과 테마 전환을 확인하세요. 네이티브 실기기에서는 긴 본문 스크롤과 드래그를 구분하고, 회전 시 여백, VoiceOver·TalkBack의 제목 안내와 닫기 버튼 접근, Android 뒤로가기를 확인하세요.
+
+[사용법](../README.md) · [아키텍처](architecture.md) · [테마 작성](themes.md)

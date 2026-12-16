@@ -9,6 +9,8 @@ YAML로 작성한 컴포넌트 사양에서 React 웹과 React Native용 TypeScr
 | `@spec-ui/react`        | [Base UI](https://base-ui.com/react/handbook/composition) | CSS 변수와 상태 선택자   | `className`, `id`, `ref` |
 | `@spec-ui/react-native` | [Zest UI](https://github.com/limonify/zest-ui) 0.12.8     | `StyleSheet`와 상태 함수 | `style`, `testID`, `ref` |
 
+두 패키지는 Button, IconButton, Switch, Icon을 공유합니다. **HoverCard는 웹**, **BottomSheet는 네이티브** 패키지에서만 제공합니다. [플랫폼별 사양 작성 가이드](docs/platforms.md)에서 `platforms`, `children`과 제어 방식의 예제를 확인하세요.
+
 앱의 일반 요소에도 같은 디자인 토큰을 적용하려면 독립 패키지 `@spec-ui/tailwind`를 사용하세요. [Tailwind CSS v3·v4 및 NativeWind v2 연동 가이드](docs/tailwind.md)에서 설정과 클래스 이름을 확인할 수 있습니다.
 
 기본 테마는 라이트입니다. [테마 작성과 전환](docs/themes.md)에서 선택 파일 `dark.yaml`, 두 플랫폼의 `ThemeProvider`와 `useTheme`, 시스템 모드의 동작을 확인할 수 있습니다.
@@ -24,7 +26,7 @@ pnpm build
 pnpm web
 ```
 
-별도 터미널에서 `pnpm native`를 실행하면 Expo가 시작됩니다. SDK 58과 호환되는 Expo Go 또는 개발 빌드를 사용하세요. 다크 사양이 있으면 두 예제에서 Light, Dark, System을 선택할 수 있습니다. 갤러리에서 아이콘 크기와 색상을 바꾸고 선택된 SVG 파일명을 확인할 수 있습니다. 버튼의 아이콘 배치와 크기, 스위치 제어 방식에 따른 결과, 발생한 이벤트 수, JSX를 확인할 수 있습니다.
+별도 터미널에서 `pnpm native`를 실행하면 Expo가 시작됩니다. SDK 58과 호환되는 Expo Go 또는 개발 빌드를 사용하세요. 다크 사양이 있으면 두 예제에서 Light, Dark, System을 선택할 수 있습니다. 웹에서 HoverCard의 위치와 정렬을 바꾸고 Expo에서 BottomSheet의 기본 버튼, 외부 제어와 긴 본문을 비교하세요. 갤러리에서 아이콘 크기와 색상을 바꾸고 선택된 SVG 파일명을 확인할 수 있습니다. 버튼의 아이콘 배치와 크기, 스위치 제어 방식에 따른 결과, 발생한 이벤트 수, JSX를 확인할 수 있습니다.
 
 | 명령                                       | 동작                                                                                |
 | ------------------------------------------ | ----------------------------------------------------------------------------------- |
@@ -56,16 +58,50 @@ import '@spec-ui/react/styles.css'
 
 ### React Native
 
-React 19, React Native 0.79 이상, Gesture Handler 2.32 이상, `react-native-svg` 15.16.0 이상이 필요합니다. 예제는 React Native 0.88.2, React 19.3.0, Gesture Handler 3.3.0, `react-native-svg` 15.16.0으로 검증합니다. Expo에서는 SDK에 맞는 네이티브 의존성을 설치하세요.
+React 19, React Native 0.79 이상, Gesture Handler 2.32 이상, `react-native-svg` 15.16.0 이상, `react-native-safe-area-context` 5.x가 필요합니다. 예제는 React Native 0.88.2, React 19.3.0, Gesture Handler 3.3.0, `react-native-svg` 15.16.0, `react-native-safe-area-context` 5.11.1로 검증합니다. Expo에서는 SDK에 맞는 네이티브 의존성을 설치하세요.
 
 ```sh
-npx expo install react-native-gesture-handler react-native-svg
+npx expo install react-native-gesture-handler react-native-svg react-native-safe-area-context
 pnpm add ./spec-ui-react-native-0.1.0.tgz
 ```
 
 ```tsx
 import { Button, Icon, IconButton, Switch } from '@spec-ui/react-native'
 ```
+
+기존 앱을 업데이트할 때도 `react-native-safe-area-context` 5.x가 필요합니다. `GestureHandlerRootView`로 앱을 감싸고 네이티브 모듈을 새로 설치했다면 개발 빌드를 갱신하세요.
+
+### 플랫폼 전용 API
+
+```tsx
+// 웹
+import { HoverCard } from '@spec-ui/react'
+import '@spec-ui/react/styles.css'
+
+export function ProfileLink() {
+  return (
+    <HoverCard label="홍길동" href="/users/gildong">
+      <strong>홍길동</strong>
+      <p>프로덕트 디자이너</p>
+    </HoverCard>
+  )
+}
+```
+
+```tsx
+// 네이티브
+import { BottomSheet, Switch } from '@spec-ui/react-native'
+
+export function Preferences() {
+  return (
+    <BottomSheet triggerLabel="설정 열기" title="알림 설정">
+      <Switch label="알림 받기" />
+    </BottomSheet>
+  )
+}
+```
+
+두 컴포넌트는 `open`, `defaultOpen`, `onOpenChange`를 지원합니다. HoverCard 안에는 링크의 목적지에서도 확인할 수 있는 보조 정보를 넣으세요. BottomSheet를 외부에서 열려면 `triggerLabel`을 생략하고 `open`을 제어하세요.
 
 ### 테마 선택
 
@@ -225,8 +261,9 @@ examples:
 ### 작성 규칙
 
 - 파일 하나에 컴포넌트 하나를 작성합니다. 이름은 영문 대문자로 시작하고 속성, 이벤트, 요소 ID는 영문 소문자로 시작합니다. 전체 필드 목록은 [JSON Schema](specs/schemas/component.json)에 있습니다.
-- 속성 타입은 `string`, `boolean`, `enum`, `asset`, `slot`입니다. 한 enum에는 문자열 또는 숫자 한 종류만 사용합니다. `variants`는 enum 값별로 요소 ID에 스타일을 연결합니다. 기본 스타일 → 선언 순서의 변형 → pressed 또는 checked → disabled 순서로 적용합니다.
-- 동작이 있는 컴포넌트는 루트가 `Action`인 `action`과 `Toggle`인 `toggle`을 지원합니다. 전자는 `void`, 후자는 `boolean` 이벤트 하나를 선언합니다. `emit: submit`은 `onSubmit`이 됩니다.
+- `platforms: [web]` 또는 `platforms: [native]`로 지원 대상을 지정합니다. 생략하면 두 플랫폼에서 생성합니다.
+- 속성 타입은 `string`, `boolean`, `number`, `enum`, `asset`, `slot`, `content`입니다. `content`는 `preview`와 `sheet`의 `children`에 사용합니다. 한 enum에는 문자열 또는 숫자 한 종류만 사용합니다. `variants`는 enum 값별로 요소 ID에 스타일을 연결합니다. 기본 스타일 → 선언 순서의 변형 → pressed 또는 checked → disabled 순서로 적용합니다.
+- 기본 컨트롤은 루트가 `Action`인 `action`과 `Toggle`인 `toggle`을 지원합니다. 전자는 `void`, 후자는 `boolean` 이벤트 하나를 선언합니다. `emit: submit`은 `onSubmit`이 됩니다.
 - `static`은 이벤트와 상태가 없는 Icon에 사용합니다. `Box`, `Text`, `Icon`, `Slot`을 하위 요소로 조합합니다. [IconButton](specs/components/icon-button.yaml)처럼 아이콘 이름만 받으려면 `type: asset`과 `collection: icons`를 선언하고 `Icon.source`에 연결합니다. Toggle에는 `ToggleThumb`이 하나 필요합니다. 루트 안에 다른 동작 요소를 중첩할 수 없습니다. Text에는 고정 문자열이나 `$props.title` 같은 문자열 바인딩을 사용합니다.
 - [테마 스키마](specs/schemas/theme.json)에 맞춰 [공통 토큰](specs/tokens/base.yaml)에 치수·투명도·공통 색상을, [라이트](specs/tokens/light.yaml)와 선택 파일 `dark.yaml`에 색상을 정의합니다. 기존 `light.yaml` 단일 파일도 지원합니다. 색상은 6자리 HEX, 치수는 0 이상의 숫자, 투명도는 0~1입니다. 같은 타입의 토큰끼리 참조할 수 있습니다. 예를 들어 `color.teal`을 변경하면 생성 시 라이트 테마의 버튼과 켜진 스위치가 함께 변경됩니다.
 - 치수는 CSS px와 네이티브 논리 단위로 변환합니다. 스위치 손잡이 이동 거리는 트랙 너비에서 손잡이 지름과 양쪽 여백을 뺀 값입니다. 운영체제별 글꼴과 터치 피드백에는 차이가 있습니다.
@@ -240,8 +277,8 @@ examples:
 - `packages/generator-shared`가 두 React 생성기에 공통으로 필요한 속성 타입, 테마 API와 벡터 JSX를 생성합니다. SVG 파서와 원본 파일은 앱에 필요하지 않습니다.
 - `packages/generator-tailwind`는 해석된 테마를 v3 프리셋과 타입 선언, v4 테마 CSS로 변환합니다.
 - `generated/`에는 컴포넌트별 Markdown, `contracts.json`, 갤러리용 `icons.json`, 라이트 값 `tokens.json`, 제공되는 모든 테마의 값 `themes.json`이 생성됩니다. 패키지의 `generated/`에는 소스가, `dist/`에는 배포 파일이 생성됩니다. 생성 전용 디렉토리는 다시 생성할 때 덮어쓰거나 정리되므로 직접 수정하지 않습니다.
-- 새 동작이나 요소를 추가할 때는 스키마와 IR, 검증기, 두 어댑터, 공통 테스트를 같이 확장합니다. 새 플랫폼을 연결할 때는 `Generator` 타입, CLI의 대상 목록, 생성기와 출력 패키지, 빌드·검증 명령을 확장합니다.
+- 새 동작이나 요소를 추가할 때는 스키마와 IR, 검증기, 지원 대상 어댑터, 계약 테스트를 같이 확장합니다. 새 플랫폼을 연결할 때는 `Generator` 타입, CLI의 대상 목록, 생성기와 출력 패키지, 빌드·검증 명령을 확장합니다.
 
 Chromium을 처음 설치할 때는 `pnpm --filter @spec-ui/contracts exec playwright install chromium`을 실행합니다. 로컬 Chrome을 사용하려면 `CHROME_CHANNEL=chrome pnpm test`로 실행할 수 있습니다.
 
-`pnpm test`는 YAML 예제에서 생성한 동일한 사례를 Playwright와 React Native Testing Library에서 실행합니다. 실제 기기의 VoiceOver·TalkBack과 조작감을 확인하려면 `pnpm native`에서 예제별 접근 가능한 이름, 켜짐·꺼짐과 비활성 안내를 점검하세요.
+`pnpm test`는 YAML 예제에서 생성한 사례를 플랫폼별로 선택해 Playwright와 React Native Testing Library에서 실행합니다. 실제 기기의 VoiceOver·TalkBack과 조작감을 확인하려면 `pnpm native`에서 예제별 접근 가능한 이름, 켜짐·꺼짐과 비활성 안내를 점검하세요.
