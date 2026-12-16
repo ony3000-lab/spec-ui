@@ -5,6 +5,8 @@
   "exports": "./src/index.ts",
   "dependencies": {
     "ajv": "8.17.1",
-    "yaml": "2.8.3"
+    "yaml": "2.8.3",
+    "saxes": "6.0.0",
+    "svg-pathdata": "9.0.0"
   }
 }
