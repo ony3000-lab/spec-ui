@@ -1,3 +1,4 @@
+import { preview } from './preview.ts'
 import { iconChild, iconImports, iconSource, publicProps } from '@spec-ui/generator-shared'
 import {
   content,
@@ -11,6 +12,7 @@ export { stylesheet } from './styles.ts'
 
 export function component(c: ComponentIR, icons: IconAsset[]) {
   const b = c.behavior
+  if (b.type === 'preview') return preview(c)
   if ('open' in b) throw Error('Unsupported overlay: ' + b.type)
   if (b.type === 'static')
     return `'use client'

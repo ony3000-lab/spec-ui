@@ -1,3 +1,4 @@
+import { previewStyles } from './preview.ts'
 import { layout, rules, tokenKey, type LibraryIR } from '@spec-ui/compiler'
 
 import { variable, themeCSS } from '@spec-ui/generator-shared'
@@ -13,6 +14,10 @@ const states: Record<string, string> = {
 export function stylesheet({ themes, components }: LibraryIR) {
   const css = [themeCSS(themes)]
   for (const c of components) {
+    if (c.behavior.type === 'preview') {
+      css.push(previewStyles(c))
+      continue
+    }
     if (c.behavior.type === 'static') {
       css.push('.sui-Icon {display:inline-flex;flex-shrink:0;line-height:0;vertical-align:middle}')
       continue
