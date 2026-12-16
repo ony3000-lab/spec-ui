@@ -15,17 +15,19 @@ export function component(c: ComponentIR, icons: IconAsset[]) {
     return `import { isValidElement,cloneElement,createContext,useContext,type ReactElement } from 'react'
     import {View} from 'react-native'
     import * as Vector from 'react-native-svg'
-    import {tokens} from './tokens.js'
+    import {palettes} from './tokens.js'
+    import {useResolvedTheme} from './theme.js'
     ${iconSource(
       c,
       icons,
       (tag) => 'Vector.' + tag[0].toUpperCase() + tag.slice(1),
-      (key) => "tokens['" + key + "']",
+      (key) => JSON.stringify(key),
     )}
     export const Foreground=createContext<string|undefined>(undefined)
     export function Icon({name,size=${c.props.size.default},color='inherit',label}:IconProps){
       const inherited=useContext(Foreground)
-      const paint=color==='inherit'?inherited??colors.default:colors[color]
+      const tokens=palettes[useResolvedTheme()]
+      const paint=color==='inherit'?inherited??tokens[colors.default]:tokens[colors[color]]
       return <View accessible={!!label} accessibilityRole={label?'image':undefined} accessibilityLabel={label||undefined}
         accessibilityElementsHidden={!label} importantForAccessibility={label?'yes':'no-hide-descendants'}
         pointerEvents="none" style={{width:size,height:size}}>
@@ -58,7 +60,8 @@ export function component(c: ComponentIR, icons: IconAsset[]) {
     import * as RN from 'react-native'
     import { StyleSheet } from 'react-native'
     import { ${action ? 'Button' : 'Switch'} as Primitive } from '@limonify/zest-ui/${action ? 'button' : 'switch'}'
-    import { tokens } from './tokens.js'
+    import { palettes,type ThemeTokens } from './tokens.js'
+    import {useResolvedTheme} from './theme.js'
 
     export interface ${c.name}Props {
       ${publicProps(c)}
@@ -68,6 +71,9 @@ export function component(c: ComponentIR, icons: IconAsset[]) {
     }
     ${sheet.code}
     function Control(props:${c.name}Props){
+      const theme=useResolvedTheme()
+      const tokens=palettes[theme]
+      const styles=sheets[theme]
       return <${tag}
         ref={props.ref}
         testID={props.testID}

@@ -53,7 +53,11 @@ export function stylesheet(c: ComponentIR) {
   visit(c.structure, 'undefined')
   return {
     color: (part: Part) => colors.get(part.id)!,
-    code: 'const styles=StyleSheet.create({' + entries.join(',') + '})',
+    code: `function makeStyles(tokens:ThemeTokens){
+      return StyleSheet.create({${entries.join(',')}})
+    }
+    const light=makeStyles(palettes.light)
+    const sheets={light,dark:palettes.dark===palettes.light?light:makeStyles(palettes.dark)}`,
     forPart: (part: Part) => bindings.get(part.id)!,
   }
 }

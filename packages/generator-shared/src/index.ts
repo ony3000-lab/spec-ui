@@ -81,7 +81,7 @@ export function iconSource(
     export type IconSize=${union(c.props.size.values!)}
     export interface IconProps { ${publicProps(c)} }
 
-    const colors={${colors.join(',')}}
+    const colors={${colors.join(',')}} as const
     type Draw=(size:IconSize,color:string)=>ReactElement
     const drawings:Record<IconName,{base:Draw;sizes:Partial<Record<IconSize,Draw>>}>={
       ${assets.join(',\n')}

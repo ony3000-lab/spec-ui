@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native'
 import React from 'react'
 import { render, screen, fireEvent } from '@testing-library/react-native'
 import * as UI from '@spec-ui/react-native'
-import tokens from '../../generated/tokens.json'
+import themes from '../../generated/themes.json'
 import cases from '../../generated/contracts.json'
 
 beforeEach(() => {
@@ -13,11 +13,15 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-test.each(cases)('$component $name', async (c) => {
+const themedCases = Object.keys(themes).flatMap((theme) => cases.map((c) => ({ ...c, theme })))
+test.each(themedCases)('$theme $component $name', async (c) => {
+  const tokens = themes[c.theme]
+  const wrap = (element) =>
+    c.theme === 'light' ? element : <UI.ThemeProvider mode={c.theme}>{element}</UI.ThemeProvider>
   const callback = jest.fn()
   const Component = UI[c.component]
   if (c.component === 'Icon') {
-    await render(<UI.Icon {...c.props} />)
+    await render(wrap(<UI.Icon {...c.props} />))
     const { name, size = 20, color = 'inherit' } = c.props
     if (c.label) expect(screen.getByRole('image', { name: c.label })).toBeTruthy()
     else expect(screen.queryByRole('image')).toBeNull()
@@ -32,12 +36,17 @@ test.each(cases)('$component $name', async (c) => {
     [c.callback]: callback,
     testID: 'target',
   }
-  await render(<Component {...props} />)
+  await render(wrap(<Component {...props} />))
   const get = () => screen.getByRole(c.role, { name: c.label })
   const control = get()
   expect(control).toBe(screen.getByTestId('target'))
   if (c.disabled) expect(control).toBeDisabled()
   else expect(control).toBeEnabled()
+  if (c.component === 'Button' || c.component === 'IconButton') {
+    expect(control).toHaveStyle({
+      backgroundColor: tokens[c.disabled ? 'action.disabled' : 'action.primary'],
+    })
+  }
   const colors = () =>
     get().children.map((child) =>
       child.props.accessibilityElementsHidden
@@ -61,8 +70,10 @@ test.each(cases)('$component $name', async (c) => {
     if (checked) expect(get()).toBeChecked()
     else expect(get()).not.toBeChecked()
     if (c.component === 'Switch') {
+      expect(get()).toHaveStyle({ backgroundColor: tokens[checked ? 'switch.on' : 'switch.off'] })
       const thumb = get().children[0]
       expect(thumb).toHaveStyle({
+        backgroundColor: tokens['switch.thumb'],
         width: tokens['switch.diameter'],
         height: tokens['switch.diameter'],
       })
@@ -85,7 +96,7 @@ test.each(cases)('$component $name', async (c) => {
   if (c.role === 'switch') {
     checkSwitch(c.controlled || c.disabled ? c.checked : !c.checked)
     if (c.component === 'Switch' && c.controlled && !c.disabled) {
-      await screen.rerender(<Component {...props} checked={!c.checked} />)
+      await screen.rerender(wrap(<Component {...props} checked={!c.checked} />))
       checkSwitch(!c.checked)
       expect(callback).toHaveBeenCalledTimes(1)
     }
