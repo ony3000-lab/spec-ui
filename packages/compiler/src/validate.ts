@@ -1,6 +1,15 @@
 import type { IconAsset } from './icons.ts'
 import { tokenKey } from './theme.ts'
-import type { Component, ComponentIR, Part, Prop, Theme, Overrides, Value } from './types.ts'
+import type {
+  Component,
+  ComponentIR,
+  Part,
+  Platform,
+  Prop,
+  Theme,
+  Overrides,
+  Value,
+} from './types.ts'
 
 export const propName = (ref: string) => ref.slice('$props.'.length)
 export const eventName = (name: string) => 'on' + name[0].toUpperCase() + name.slice(1)
@@ -15,6 +24,7 @@ export function validateComponent(
   assets: Assets = { icons: [] },
 ): ComponentIR {
   const { props, behavior: b, accessibility: a, structure: root } = c
+  const platforms: Platform[] = c.platforms ?? ['web', 'native']
   const toggle = b.type === 'toggle'
   const isStatic = b.type === 'static'
   check((c.name === 'Icon') === isStatic, 'Only Icon uses static behavior')
@@ -73,6 +83,13 @@ export function validateComponent(
         isStatic ? p.type === 'asset' && name === 'name' : assets.icon,
         `${name}: Icon specification required`,
       )
+    if (!isStatic && (p.type === 'slot' || p.type === 'asset')) {
+      for (const platform of platforms)
+        check(
+          !assets.icon?.platforms || assets.icon.platforms.includes(platform),
+          name + ': Icon is unavailable on ' + platform,
+        )
+    }
     if (p.values)
       check(
         p.values.every((v) => typeof v === typeof p.values![0]),
@@ -241,5 +258,5 @@ export function validateComponent(
         'Use checked or defaultChecked',
       )
   }
-  return { ...c, parts }
+  return { ...c, platforms, parts }
 }

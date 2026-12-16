@@ -26,7 +26,9 @@ export interface Part {
   layout?: { direction?: string; align?: string; justify?: string }
   children?: Part[]
 }
+export type Platform = 'web' | 'native'
 export interface Component {
+  platforms?: Platform[]
   version: 1
   name: string
   description?: string
@@ -50,7 +52,7 @@ export interface Component {
 }
 export type Token = { type: 'color' | 'dimension' | 'opacity'; value: string | number }
 export type Theme = { version: 1; name: string; tokens: Record<string, Token> }
-export type ComponentIR = Component & { parts: Part[] }
+export type ComponentIR = Component & { platforms: Platform[]; parts: Part[] }
 export interface ThemeCollection {
   light: Theme
   dark?: Theme
