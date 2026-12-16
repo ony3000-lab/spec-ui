@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
+  ThemeProvider,
+  useTheme,
   Button,
   Switch,
   Icon,
@@ -160,18 +162,37 @@ function Gallery() {
   )
 }
 function App() {
+  const { mode, setMode, resolvedTheme, availableThemes } = useTheme()
   const [version, reset] = useState(0)
   return (
-    <>
+    <div className="page">
       <header>
         <div className="wrap">
           <div className="brand">
             <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true">
-              <path fill="#007765" d="m16 1 15 8-15 8L1 9zM1 15l15 8 15-8v6l-15 8-15-8z" />
+              <path
+                fill="var(--sui-action-primary)"
+                d="m16 1 15 8-15 8L1 9zM1 15l15 8 15-8v6l-15 8-15-8z"
+              />
             </svg>
             Spec UI
           </div>
-          <code>@spec-ui/react</code>
+          <div className="toolbar">
+            <code>@spec-ui/react</code>
+            {availableThemes.includes('dark') && (
+              <div className="modes options" role="group" aria-label="테마">
+                {(['light', 'dark', 'system'] as const).map((choice) => (
+                  <button
+                    key={choice}
+                    aria-pressed={mode === choice}
+                    onClick={() => setMode(choice)}
+                  >
+                    {choice[0].toUpperCase() + choice.slice(1)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </header>
       <main className="wrap">
@@ -201,11 +222,15 @@ function App() {
           <Panel kind="Switch" />
         </div>
         <footer>
-          <span>Light theme</span>
+          <span>{resolvedTheme === 'light' ? 'Light' : 'Dark'} theme</span>
           <span>{items.length} icons</span>
         </footer>
       </main>
-    </>
+    </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <ThemeProvider>
+    <App />
+  </ThemeProvider>,
+)

@@ -1,12 +1,15 @@
 import { registerRootComponent } from 'expo'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Pressable, View, Text, StyleSheet, ScrollView, StatusBar, Platform } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import {
+  ThemeProvider,
+  useTheme,
   Button,
   Switch,
   Icon,
   IconButton,
+  type ThemeTokens,
   type IconProps,
   type IconName,
   type IconColor,
@@ -16,6 +19,7 @@ import catalog from '../../generated/icons.json'
 import { examples, code, iconCode, type Kind, type Sample } from '../examples'
 
 function Preview({ kind, sample }: { kind: Kind; sample: Sample<IconProps> }) {
+  const s = useStyles()
   const { label, disabled, size, checked, defaultChecked, startIcon, endIcon } = sample.props
   const [calls, record] = useState(0)
   const [enabled, change] = useState(checked ?? defaultChecked ?? false)
@@ -74,6 +78,7 @@ function Preview({ kind, sample }: { kind: Kind; sample: Sample<IconProps> }) {
 }
 
 function Panel({ kind }: { kind: Kind }) {
+  const s = useStyles()
   const samples = examples<IconProps>(kind)
   const [index, select] = useState(() =>
     Math.max(
@@ -106,6 +111,7 @@ function Panel({ kind }: { kind: Kind }) {
 
 const items = catalog.items as { name: IconName; sizes: number[] }[]
 function Gallery() {
+  const s = useStyles()
   const [name, select] = useState<IconName>('search')
   const [size, resize] = useState<IconSize>(16)
   const [color, recolor] = useState<IconColor>('primary')
@@ -183,11 +189,20 @@ function Gallery() {
   )
 }
 function App() {
+  return (
+    <ThemeProvider>
+      <Playground />
+    </ThemeProvider>
+  )
+}
+function Playground() {
+  const s = useStyles()
+  const { mode, setMode, resolvedTheme, availableThemes } = useTheme()
   const [version, reset] = useState(0)
   return (
     <SafeAreaProvider>
       <SafeAreaView style={s.page}>
-        <StatusBar barStyle="dark-content" />
+        <StatusBar barStyle={resolvedTheme === 'dark' ? 'light-content' : 'dark-content'} />
         <ScrollView contentContainerStyle={s.wrap}>
           <View style={s.row}>
             <View>
@@ -202,6 +217,23 @@ function App() {
               <Text style={s.option}>초기화</Text>
             </Pressable>
           </View>
+          {availableThemes.includes('dark') && (
+            <View style={s.modes}>
+              {(['light', 'dark', 'system'] as const).map((choice) => (
+                <Pressable
+                  key={choice}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: mode === choice }}
+                  style={[s.chip, s.mode, mode === choice && s.active]}
+                  onPress={() => setMode(choice)}
+                >
+                  <Text style={[s.option, mode === choice && s.light]}>
+                    {choice[0].toUpperCase() + choice.slice(1)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
           <View key={version} style={s.stack}>
             <Gallery />
             <Panel kind="Button" />
@@ -213,73 +245,96 @@ function App() {
   )
 }
 
-const s = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#f6f8f7' },
-  wrap: { gap: 20, padding: 18, maxWidth: 600, width: '100%', alignSelf: 'center' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    flexWrap: 'wrap',
-  },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 15 },
-  tile: {
-    width: '31%',
-    minHeight: 82,
-    gap: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#f5f9f8',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#e3ebe7',
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
-  art: { height: 36, justifyContent: 'center' },
-  dark: { backgroundColor: '#253f39' },
-  light: { color: '#fff' },
-  border: { borderColor: '#00a78a', borderWidth: 2 },
-  source: { fontSize: 13, color: '#506561', marginTop: 6 },
-  caption: { fontSize: 12, color: '#37544d' },
-  brand: { fontWeight: '800', fontSize: 27, letterSpacing: -1, color: '#162e2b' },
-  platform: { fontWeight: '600', fontSize: 11, color: '#007765', letterSpacing: 1.2, marginTop: 5 },
-  stack: { gap: 16 },
-  card: {
-    borderColor: '#dce4e1',
-    borderWidth: 1,
-    borderRadius: 20,
-    backgroundColor: '#ffffff',
-    padding: 18,
-    paddingBottom: 8,
-  },
-  title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.5, color: '#162e2b' },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginVertical: 12 },
-  chip: { minHeight: 42, paddingHorizontal: 11, justifyContent: 'center', borderRadius: 9 },
-  selected: { backgroundColor: '#d9f4eb' },
-  option: { color: '#31584e', fontSize: 14, fontWeight: '600' },
-  stage: {
-    backgroundColor: '#f5f9f8',
-    borderRadius: 12,
-    minHeight: 112,
-    padding: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: { fontSize: 16, fontWeight: '500', color: '#162e2b' },
-  mono: {
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-    fontSize: 13,
-    color: '#385a53',
-  },
-  event: { paddingVertical: 16, borderBottomColor: '#e2e8e6', borderBottomWidth: 1 },
-  code: {
-    backgroundColor: '#16332f',
-    color: '#c9f6e3',
-    padding: 16,
-    borderRadius: 10,
-    lineHeight: 21,
-    marginBottom: 10,
-  },
-})
+function useStyles() {
+  const { tokens } = useTheme()
+  return useMemo(() => makeStyles(tokens), [tokens])
+}
+function makeStyles(tokens: ThemeTokens) {
+  const primary = tokens['action.primary']
+  const colors: Record<string, string | number> = { ...tokens }
+  const canvas = String(colors['surface.canvas'] ?? '#f6f8f7')
+  const raised = String(colors['surface.raised'] ?? '#ffffff')
+  const border = String(colors['border.default'] ?? '#d7e0dd')
+  const content = String(colors['content.default'] ?? tokens['icon.color.default'])
+  const muted = String(colors['content.muted'] ?? '#536c68')
+  return StyleSheet.create({
+    modes: {
+      flexDirection: 'row',
+      borderRadius: 12,
+      borderColor: border,
+      borderWidth: 1,
+      padding: 3,
+      backgroundColor: raised,
+    },
+    mode: { flex: 1, alignItems: 'center' },
+    active: { backgroundColor: primary },
+    page: { flex: 1, backgroundColor: canvas },
+    wrap: { gap: 20, padding: 18, maxWidth: 600, width: '100%', alignSelf: 'center' },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+      flexWrap: 'wrap',
+    },
+    tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 15 },
+    tile: {
+      width: '31%',
+      minHeight: 82,
+      gap: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: canvas,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: border,
+    },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
+    art: { height: 36, justifyContent: 'center' },
+    dark: { backgroundColor: content },
+    light: { color: tokens['action.label'] },
+    border: { borderColor: primary, borderWidth: 2 },
+    source: { fontSize: 13, color: muted, marginTop: 6 },
+    caption: { fontSize: 12, color: muted },
+    brand: { fontWeight: '800', fontSize: 27, letterSpacing: -1, color: content },
+    platform: { fontWeight: '600', fontSize: 11, color: primary, letterSpacing: 1.2, marginTop: 5 },
+    stack: { gap: 16 },
+    card: {
+      borderColor: border,
+      borderWidth: 1,
+      borderRadius: 20,
+      backgroundColor: raised,
+      padding: 18,
+      paddingBottom: 8,
+    },
+    title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.5, color: content },
+    options: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginVertical: 12 },
+    chip: { minHeight: 42, paddingHorizontal: 11, justifyContent: 'center', borderRadius: 9 },
+    selected: { backgroundColor: primary + '20' },
+    option: { color: content, fontSize: 14, fontWeight: '600' },
+    stage: {
+      backgroundColor: canvas,
+      borderRadius: 12,
+      minHeight: 112,
+      padding: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    label: { fontSize: 16, fontWeight: '500', color: content },
+    mono: {
+      fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+      fontSize: 13,
+      color: muted,
+    },
+    event: { paddingVertical: 16, borderBottomColor: border, borderBottomWidth: 1 },
+    code: {
+      backgroundColor: canvas,
+      color: primary,
+      padding: 16,
+      borderRadius: 10,
+      lineHeight: 21,
+      marginBottom: 10,
+    },
+  })
+}
 registerRootComponent(App)
