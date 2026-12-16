@@ -16,10 +16,20 @@ export function value(c: ComponentIR, ref: string) {
 export function publicProps(c: ComponentIR) {
   const b = c.behavior
   const fields = Object.entries(c.props).map(([name, p]) => {
-    const type = p.values?.map((v) => JSON.stringify(v)).join(' | ') ?? p.type
+    const type =
+      p.type === 'asset'
+        ? 'IconName'
+        : p.type === 'slot'
+          ? 'ReactElement<IconProps, typeof Icon>'
+          : c.name === 'Icon' && name === 'size'
+            ? 'IconSize'
+            : c.name === 'Icon' && name === 'color'
+              ? 'IconColor'
+              : (p.values?.map((v) => JSON.stringify(v)).join(' | ') ?? p.type)
     return `${name}${p.required ? '' : '?'}: ${type}`
   })
-  fields.push(`${eventName(b.emit)}?: (${b.type === 'toggle' ? 'checked: boolean' : ''}) => void`)
+  if (b.type !== 'static')
+    fields.push(`${eventName(b.emit)}?: (${b.type === 'toggle' ? 'checked: boolean' : ''}) => void`)
   return fields.join('\n')
 }
 
@@ -35,13 +45,16 @@ export function content(c: ComponentIR, part: Part) {
 
 // Both targets apply overrides in this order. Disabled wins over pressed/checked.
 export function rules(c: ComponentIR, part: Part) {
-  const result: { styles: Styles; variant?: [string, string]; state?: string }[] = [
+  const result: { styles: Styles; variant?: [string, string | number]; state?: string }[] = [
     { styles: part.styles ?? {} },
   ]
   for (const [key, values] of Object.entries(c.variants ?? {})) {
     for (const [v, overrides] of Object.entries(values)) {
       if (Object.hasOwn(overrides, part.id))
-        result.push({ variant: [key, v], styles: overrides[part.id] })
+        result.push({
+          variant: [key, typeof c.props[key].values?.[0] === 'number' ? Number(v) : v],
+          styles: overrides[part.id],
+        })
     }
   }
   for (const state of ['pressed', 'checked', 'disabled'] as const) {

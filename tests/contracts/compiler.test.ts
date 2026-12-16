@@ -8,10 +8,13 @@ import web from '../../packages/generator-react/src/index.ts'
 import native from '../../packages/generator-react-native/src/index.ts'
 
 test('bindings, roles, variants, tokens and states are validated before generation', () => {
-  const { theme, components } = compile('specs')
+  const { theme, components, icons } = compile('specs')
   const button = components.find((c) => c.name === 'Button')!
   const changed = (patch: Partial<typeof button>) => () =>
-    validateComponent({ ...button, ...patch }, theme)
+    validateComponent({ ...button, ...patch }, theme, {
+      icon: components.find((c) => c.name === 'Icon'),
+      icons,
+    })
   assert.throws(changed({ accessibility: { role: 'button', label: '$props.disabled' } }), /binding/)
   assert.throws(changed({ states: { checked: {} } }), /Unsupported state/)
   assert.throws(changed({ states: { pressed: { bad: {} } } }), /Unknown part/)
@@ -69,4 +72,37 @@ examples:
       generator === web ? /@limonify|react-native/ : /@base-ui|react-dom/,
     )
   }
+})
+
+test('numeric enums preserve literal types and reject strings', () => {
+  const { theme, components, icons } = compile('specs')
+  const c = components.find((c) => c.name === 'Button')!
+  const options = { icon: components.find((c) => c.name === 'Icon'), icons }
+  const size = { ...c.props.size, values: [12, 16], default: 16 }
+  const spec = {
+    ...c,
+    props: { ...c.props, size },
+    variants: { size: { 12: c.variants!.size.sm, 16: c.variants!.size.md } },
+    examples: [{ name: 'ok', props: { label: 'OK', size: 12 } }],
+  }
+  const ir = validateComponent(spec, theme, options)
+  assert.deepEqual(ir.props.size.values, [12, 16])
+  assert.throws(
+    () =>
+      validateComponent(
+        { ...spec, examples: [{ name: 'no', props: { label: 'OK', size: '12' } }] },
+        theme,
+        options,
+      ),
+    /invalid size/,
+  )
+  assert.throws(
+    () =>
+      validateComponent(
+        { ...spec, props: { ...spec.props, size: { ...size, values: ['12', 16] } } },
+        theme,
+        options,
+      ),
+    /mixed enum/,
+  )
 })

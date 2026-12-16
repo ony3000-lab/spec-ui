@@ -10,6 +10,7 @@ import { stylesheet } from './styles.ts'
 
 export function component(c: ComponentIR) {
   const b = c.behavior
+  if (b.type === 'static') throw Error('Static renderer required for ' + c.name)
   const sheet = stylesheet(c)
   const callback = `props.${eventName(b.emit)}`
   const action = b.type === 'action'

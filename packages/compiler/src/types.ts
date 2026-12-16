@@ -1,15 +1,26 @@
-export type Value = string | boolean
+import type { IconAsset } from './icons.ts'
+
+export type Scalar = string | boolean | number
+export interface SlotValue {
+  component: 'Icon'
+  props: Record<string, Scalar>
+}
+export type Value = Scalar | SlotValue
 export type Prop = {
-  type: 'string' | 'boolean' | 'enum'
-  values?: string[]
+  type: 'string' | 'boolean' | 'enum' | 'asset' | 'slot'
+  values?: (string | number)[]
+  accepts?: 'Icon'
+  collection?: 'icons'
   required?: boolean
-  default?: Value
+  default?: Scalar
 }
 export type Styles = Record<string, string>
 export type Overrides = Record<string, Styles>
 export interface Part {
   id: string
-  type: 'Box' | 'Text' | 'Action' | 'Toggle' | 'ToggleThumb'
+  type: 'Box' | 'Text' | 'Action' | 'Toggle' | 'ToggleThumb' | 'Icon' | 'Slot'
+  source?: string
+  size?: number | string
   content?: string
   styles?: Styles
   layout?: { direction?: string; align?: string; justify?: string }
@@ -20,12 +31,18 @@ export interface Component {
   name: string
   description?: string
   props: Record<string, Prop>
-  events: Record<string, { payload: 'void' | 'boolean' }>
-  behavior: { emit: string; disabled: string } & (
-    | { type: 'action' }
-    | { type: 'toggle'; checked: string; defaultChecked: string }
-  )
-  accessibility: { role: 'button' | 'switch'; label: string }
+  events?: Record<string, { payload: 'void' | 'boolean' }>
+  behavior:
+    | { type: 'static' }
+    | ({ emit: string; disabled: string } & (
+        | { type: 'action' }
+        | { type: 'toggle'; checked: string; defaultChecked: string }
+      ))
+  accessibility: {
+    role: 'button' | 'switch' | 'image'
+    label: string
+    decorativeWhenUnlabeled?: boolean
+  }
   structure: Part
   variants?: Record<string, Record<string, Overrides>>
   states?: Partial<Record<'checked' | 'pressed' | 'disabled', Overrides>>
@@ -37,4 +54,5 @@ export type ComponentIR = Component & { parts: Part[] }
 export interface LibraryIR {
   theme: Theme
   components: ComponentIR[]
+  icons: IconAsset[]
 }

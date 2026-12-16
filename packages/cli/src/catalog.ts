@@ -1,10 +1,10 @@
 import { eventName, propName, type LibraryIR } from '@spec-ui/compiler'
 
-export function catalog({ components, theme }: LibraryIR) {
+export function catalog({ components, theme, icons }: LibraryIR) {
   const files: Record<string, string> = {}
   const cases = components.flatMap((c) => {
     const b = c.behavior
-    const callback = eventName(b.emit)
+    const callback = b.type === 'static' ? undefined : eventName(b.emit)
     const fields = Object.entries(c.props).map(
       ([name, p]) =>
         `| ${name} | ${p.values?.join(' / ') ?? p.type} | ${p.required ? '필수' : (JSON.stringify(p.default) ?? '선택')} |`,
@@ -18,7 +18,11 @@ export function catalog({ components, theme }: LibraryIR) {
           '| 이름 | 타입 | 기본값 |',
           '|---|---|---|',
           ...fields,
-          `| ${callback} | ${c.events[b.emit].payload === 'void' ? '()' : '(checked: boolean)'} => void | 선택 |`,
+          ...(!callback
+            ? []
+            : [
+                `| ${callback} | ${b.type === 'action' ? '()' : '(checked: boolean)'} => void | 선택 |`,
+              ]),
         ].join('\n'),
         '## 예제',
         ...c.examples.map((example) => example.name + '\n\n    ' + JSON.stringify(example.props)),
@@ -39,7 +43,7 @@ export function catalog({ components, theme }: LibraryIR) {
         role: c.accessibility.role,
         label: read(c.accessibility.label),
         callback,
-        disabled: !!read(b.disabled),
+        disabled: b.type !== 'static' && !!read(b.disabled),
         ...(b.type === 'toggle'
           ? {
               controlled: read(b.checked) !== undefined,
@@ -56,5 +60,19 @@ export function catalog({ components, theme }: LibraryIR) {
       null,
       2,
     ) + '\n'
+  if (icons.length) {
+    const icon = components.find((c) => c.name === 'Icon')!
+    files['icons.json'] =
+      JSON.stringify(
+        {
+          sizes: icon.props.size.values,
+          colors: icon.props.color.values,
+          items: icons.map(({ name, sizes }) => ({ name, sizes: Object.keys(sizes).map(Number) })),
+        },
+        null,
+        2,
+      ) + '\n'
+    files['Icon.md'] += '\n## 아이콘 목록\n\n' + icons.map((i) => i.name).join(', ') + '\n'
+  }
   return files
 }

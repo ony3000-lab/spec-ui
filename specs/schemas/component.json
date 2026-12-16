@@ -23,13 +23,20 @@
         "type": "object",
         "properties": {
           "type": {
-            "enum": ["string", "boolean", "enum"]
+            "enum": ["string", "boolean", "enum", "asset", "slot"]
           },
           "values": {
             "type": "array",
             "items": {
-              "type": "string",
-              "pattern": "^[a-z][a-zA-Z0-9]*$"
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z][a-zA-Z0-9]*$"
+                },
+                {
+                  "type": "number"
+                }
+              ]
             },
             "minItems": 1,
             "uniqueItems": true
@@ -38,7 +45,13 @@
             "type": "boolean"
           },
           "default": {
-            "type": ["string", "boolean"]
+            "type": ["string", "boolean", "number"]
+          },
+          "collection": {
+            "const": "icons"
+          },
+          "accepts": {
+            "const": "Icon"
           }
         },
         "required": ["type"],
@@ -108,6 +121,16 @@
           },
           "required": ["type", "disabled", "checked", "defaultChecked", "emit"],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "static"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
         }
       ]
     },
@@ -115,11 +138,14 @@
       "type": "object",
       "properties": {
         "role": {
-          "enum": ["button", "switch"]
+          "enum": ["button", "switch", "image"]
         },
         "label": {
           "type": "string",
           "pattern": "^\\$props\\.[a-z][a-zA-Z0-9]*$"
+        },
+        "decorativeWhenUnlabeled": {
+          "type": "boolean"
         }
       },
       "required": ["role", "label"],
@@ -136,7 +162,7 @@
       "additionalProperties": {
         "type": "object",
         "propertyNames": {
-          "pattern": "^[a-z][a-zA-Z0-9]*$"
+          "pattern": "^(?:[a-z][a-zA-Z0-9]*|-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?)$"
         },
         "additionalProperties": {
           "$ref": "#/definitions/overrides"
@@ -170,7 +196,27 @@
               "pattern": "^[a-z][a-zA-Z0-9]*$"
             },
             "additionalProperties": {
-              "type": ["string", "boolean"]
+              "oneOf": [
+                {
+                  "type": ["string", "boolean", "number"]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "component": {
+                      "const": "Icon"
+                    },
+                    "props": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": ["string", "boolean", "number"]
+                      }
+                    }
+                  },
+                  "required": ["component", "props"],
+                  "additionalProperties": false
+                }
+              ]
             },
             "minProperties": 1
           }
@@ -181,16 +227,7 @@
       "minItems": 1
     }
   },
-  "required": [
-    "version",
-    "name",
-    "props",
-    "events",
-    "behavior",
-    "accessibility",
-    "structure",
-    "examples"
-  ],
+  "required": ["version", "name", "props", "behavior", "accessibility", "structure", "examples"],
   "additionalProperties": false,
   "definitions": {
     "style": {
@@ -275,7 +312,7 @@
       "type": "object",
       "properties": {
         "type": {
-          "enum": ["Box", "Text", "Action", "Toggle", "ToggleThumb"]
+          "enum": ["Box", "Text", "Action", "Toggle", "ToggleThumb", "Icon", "Slot"]
         },
         "id": {
           "type": "string",
@@ -310,6 +347,22 @@
             "$ref": "#/definitions/node"
           },
           "minItems": 1
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^\\$props\\.[a-z][a-zA-Z0-9]*$"
+        },
+        "size": {
+          "oneOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "string",
+              "pattern": "^\\$props\\.[a-z][a-zA-Z0-9]*$"
+            }
+          ]
         }
       },
       "required": ["type", "id"],

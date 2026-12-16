@@ -26,7 +26,7 @@ export function stylesheet(c: ComponentIR) {
       }
       entries.push(`${name}:{${fields.join(',')}}`)
       const when = variant
-        ? `${value(c, '$props.' + variant[0])}==='${variant[1]}' && `
+        ? `${value(c, '$props.' + variant[0])}===${JSON.stringify(variant[1])} && `
         : state
           ? `state.${state} && `
           : ''

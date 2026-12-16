@@ -10,6 +10,7 @@ export { stylesheet } from './styles.ts'
 
 export function component(c: ComponentIR) {
   const b = c.behavior
+  if (b.type === 'static') throw Error('Static renderer required for ' + c.name)
   const prefix = 'sui-' + c.name
   const classes = [
     JSON.stringify(prefix),

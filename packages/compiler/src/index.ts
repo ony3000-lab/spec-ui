@@ -1,3 +1,5 @@
+import { readIcons } from './icons.ts'
+export type { IconAsset, VectorNode } from './icons.ts'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { Ajv } from 'ajv'
@@ -42,16 +44,28 @@ export function compile(dir: string): LibraryIR {
   check(themes.length === 1, 'Expected one theme in tokens/')
   const theme = at(themes[0], () => resolveTheme(readTheme(themes[0])))
   const names = new Set<string>()
-  const components = files('components').map((path) =>
+  const documents = files('components').map((path) => ({
+    path,
+    doc: at(path, () => readComponent(path)),
+  }))
+  const icon = documents.find(({ doc }) => doc.name === 'Icon')?.doc
+  const sizes = icon?.props.size?.values ?? []
+  const icons = icon
+    ? readIcons(
+        join(dir, 'assets', 'icons'),
+        sizes.filter((v) => typeof v === 'number'),
+      )
+    : []
+  const components = documents.map(({ path, doc }) =>
     at(path, () => {
-      const c = validateComponent(readComponent(path), theme)
+      const c = validateComponent(doc, theme, { icon, icons })
       check(!names.has(c.name.toLowerCase()), `Duplicate component: ${c.name}`)
       names.add(c.name.toLowerCase())
       return c
     }),
   )
   check(components.length, 'No components in components/')
-  return { theme, components }
+  return { theme, components, icons }
 }
 
 export * from './output.ts'
