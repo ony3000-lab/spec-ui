@@ -91,10 +91,28 @@ test('all Tailwind entry points carry every token with stable, dependency-free o
   assert.doesNotMatch(css, /initial|@import/)
   for (const { section, name, value, source } of mapTheme(ir.theme)) {
     assert.equal(theme[section][name], value)
+    if (section === 'colors') {
+      assert.equal(
+        theme.colors[name.replace('sui-', 'sui-dark-')],
+        (ir.themes.dark ?? ir.theme).tokens[source].value,
+      )
+    }
     const expected = section === 'colors' ? `var(--sui-${source.replaceAll('.', '-')})` : value
     assert(css.includes(`--${namespaces[section]}-${name}: ${expected};`))
     assert(files['v3-web.d.cts'].includes(JSON.stringify(name)))
     assert(files['v3.d.cts'].includes(JSON.stringify(name)))
   }
   assert.doesNotMatch(JSON.stringify(files), /@spec-ui|\$tokens\.|require\(/)
+})
+
+test('NativeWind aliases retain light colors without dark.yaml and reject collisions', () => {
+  const ir = compile('specs')
+  const { ['v3.cjs']: source } = tailwind.generate({ ...ir, themes: { light: ir.theme } })
+  const { colors } = JSON.parse(source.slice('module.exports = '.length)).theme.extend
+  assert.equal(colors['sui-dark-action-primary'], colors['sui-action-primary'])
+  ir.theme.tokens['color.dark.action.primary'] = ir.theme.tokens['action.primary']
+  assert.throws(
+    () => tailwind.validate(ir),
+    /text-sui-dark-action-primary .*action.primary, color.dark.action.primary/,
+  )
 })

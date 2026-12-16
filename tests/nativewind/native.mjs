@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { transformFileSync, traverse } from '@babel/core'
-import tokens from '../../generated/tokens.json' with { type: 'json' }
+import themes from '../../generated/themes.json' with { type: 'json' }
 
+const tokens = themes.light
+const dark = themes.dark ?? tokens
 // NativeWind v2 scans the file named in the Babel transform and emits a style registry.
 const { ast, code } = transformFileSync('App.jsx', {
   plugins: ['nativewind/babel'],
@@ -11,17 +13,19 @@ const { ast, code } = transformFileSync('App.jsx', {
   parserOpts: { plugins: ['jsx'] },
 })
 assert.match(code, /StyledComponent/)
-let styles
+let styles, masks, topics
 traverse(ast, {
   CallExpression(path) {
     if (!path.get('callee').matchesPattern('_NativeWindStyleSheet.create')) return
     const registry = path.get('arguments.0').evaluate()
     assert(registry.confident)
-    styles = registry.value.styles
+    ;({ styles, masks, topics } = registry.value)
   },
 })
 assert(styles, 'NativeWind did not emit a style registry')
 const checks = [
+  ['dark:bg-sui-dark-action-primary', 'backgroundColor', dark['action.primary']],
+  ['dark:text-sui-dark-action-label', 'color', dark['action.label']],
   ['bg-sui-action-primary', 'backgroundColor', tokens['action.primary']],
   ['text-sui-action-label', 'color', tokens['action.label']],
   ['rounded-sui-md', 'borderTopLeftRadius', tokens['radius.md']],
@@ -35,6 +39,10 @@ const checks = [
   ['mb-4', 'marginBottom', 16],
 ]
 for (const [name, property, expected] of checks) {
+  if (name.startsWith('dark:')) {
+    assert.deepEqual(topics[name], ['colorScheme'])
+    assert(masks[name] > 0)
+  }
   const actual = styles[name]?.[property]
   assert.equal(
     typeof actual === 'string' ? actual.toLowerCase() : actual,
