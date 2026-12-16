@@ -1,0 +1,29 @@
+{
+  "name": "@spec-ui/tailwind",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./v3": {
+      "types": "./dist/v3.d.cts",
+      "default": "./dist/v3.cjs"
+    },
+    "./v4.css": "./dist/v4.css"
+  },
+  "typesVersions": {
+    "*": {
+      "v3": [
+        "dist/v3.d.cts"
+      ]
+    }
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && pnpm run compile",
+    "compile": "mkdir -p dist && cp generated/v3.cjs generated/v3.d.cts generated/v4.css dist/"
+  }
+}

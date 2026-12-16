@@ -19,13 +19,13 @@ const {
   values: { target },
 } = parseArgs({ allowPositionals: true, options: { target: { type: 'string' } } })
 const [command] = positionals
-const targets = ['react', 'react-native']
+const targets = ['react', 'react-native', 'tailwind']
 if (
   positionals.length !== 1 ||
   !['generate', 'check', 'validate', 'watch'].includes(command) ||
   (target !== undefined && !targets.includes(target))
 ) {
-  console.error('Usage: pnpm spec validate|generate|check|watch [--target react|react-native]')
+  console.error(`Usage: pnpm spec validate|generate|check|watch [--target ${targets.join('|')}]`)
   process.exit(1)
 }
 
@@ -49,30 +49,33 @@ function sync(dir: string, files: Output) {
 
 async function run() {
   const library = compile(resolve('specs'))
-  if (command !== 'validate') {
-    const outputs: Record<string, Output> = { generated: catalog(library) }
-    const selected = target ? [target] : targets
-    for (const name of selected) {
-      const { default: generator }: { default: Generator } = await import(
-        `../../generator-${name}/src/index.ts`
-      )
-      const files = generator.generate(library)
-      for (const [path, source] of Object.entries(files)) {
-        files[path] = await format(source, {
-          filepath: path,
-          singleQuote: true,
-          semi: false,
-          printWidth: 100,
-        })
-      }
-      outputs[`packages/${name}/generated`] = files
+  const outputs: Record<string, Output> = {}
+  if (command !== 'validate') outputs.generated = catalog(library)
+  const selected = target ? [target] : targets
+  for (const name of selected) {
+    const { default: generator }: { default: Generator } = await import(
+      `../../generator-${name}/src/index.ts`
+    )
+    if (command === 'validate') {
+      generator.validate?.(library)
+      continue
     }
-    for (const [dir, files] of Object.entries(outputs)) sync(dir, files)
-    // Running playgrounds consume dist. Keep it in place while the dev servers are watching.
-    if (command === 'watch') {
-      const filters = selected.flatMap((name) => ['--filter', '@spec-ui/' + name])
-      execFileSync('pnpm', [...filters, 'run', 'compile'], { stdio: 'inherit' })
+    const files = generator.generate(library)
+    for (const [path, source] of Object.entries(files)) {
+      files[path] = await format(source, {
+        filepath: path,
+        singleQuote: true,
+        semi: false,
+        printWidth: 100,
+      })
     }
+    outputs[`packages/${name}/generated`] = files
+  }
+  for (const [dir, files] of Object.entries(outputs)) sync(dir, files)
+  // Running playgrounds consume dist. Keep it in place while the dev servers are watching.
+  if (command === 'watch') {
+    const filters = selected.flatMap((name) => ['--filter', '@spec-ui/' + name])
+    execFileSync('pnpm', [...filters, 'run', 'compile'], { stdio: 'inherit' })
   }
   console.log(
     `${command}: ${library.components.map((c) => c.name).join(', ')} (${library.theme.name})`,
