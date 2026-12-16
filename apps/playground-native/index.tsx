@@ -1,3 +1,5 @@
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import contracts from '../../generated/contracts.json'
 import { registerRootComponent } from 'expo'
 import { useMemo, useState } from 'react'
 import { Pressable, View, Text, StyleSheet, ScrollView, StatusBar, Platform } from 'react-native'
@@ -6,6 +8,8 @@ import {
   ThemeProvider,
   useTheme,
   Button,
+  BottomSheet,
+  type BottomSheetProps,
   Switch,
   Icon,
   IconButton,
@@ -188,11 +192,127 @@ function Gallery() {
     </View>
   )
 }
+
+const sheets = contracts.filter(
+  (c) => c.behavior === 'sheet' && c.platforms.includes('native'),
+) as { name: string; props: BottomSheetProps }[]
+function SheetDemo() {
+  const s = useStyles()
+  const [index, select] = useState(0)
+  return (
+    <View style={s.card}>
+      <Text accessibilityRole="header" style={s.title}>
+        BottomSheet
+      </Text>
+      <View style={s.options}>
+        {sheets.map(({ name }, i) => (
+          <Pressable
+            key={name}
+            accessibilityRole="button"
+            accessibilityState={{ selected: index === i }}
+            style={[s.chip, index === i && s.selected]}
+            onPress={() => select(i)}
+          >
+            <Text style={s.option}>{name}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <SheetSample key={index} example={sheets[index]} />
+    </View>
+  )
+}
+function SheetSample({ example }: { example: (typeof sheets)[number] }) {
+  const s = useStyles()
+  const { availableThemes, resolvedTheme, setMode } = useTheme()
+  const { title, children, triggerLabel, open: initial } = example.props
+  const controlled = initial !== undefined
+  const [open, setOpen] = useState(initial ?? false)
+  const [notices, notify] = useState(false)
+  const [choice, choose] = useState('')
+  const [calls, count] = useState(0)
+  const [show, toggle] = useState(false)
+  const long = example.name === '긴 본문'
+  return (
+    <>
+      <View style={s.stage}>
+        {controlled && <Button label="설정 열기" onPress={() => setOpen(true)} />}
+        <BottomSheet
+          title={title}
+          triggerLabel={triggerLabel}
+          open={controlled ? open : undefined}
+          onOpenChange={(next) => {
+            setOpen(next)
+            count((n) => n + 1)
+          }}
+        >
+          {children}
+          {controlled ? (
+            <View style={s.row}>
+              <Text style={s.label}>알림 받기</Text>
+              <Switch label="알림 받기" checked={notices} onCheckedChange={notify} />
+            </View>
+          ) : long ? (
+            catalog.sizes.flatMap((size) =>
+              items.map((item) => (
+                <View key={item.name + size} style={s.row}>
+                  <Icon name={item.name} size={size as IconSize} color="primary" />
+                  <Text style={s.mono}>
+                    {item.name} · {size}
+                  </Text>
+                </View>
+              )),
+            )
+          ) : (
+            ['링크', '메시지'].map((label) => (
+              <Button
+                key={label}
+                label={label}
+                endIcon={choice === label ? <Icon name="check" /> : undefined}
+                onPress={() => choose(label)}
+              />
+            ))
+          )}
+          {availableThemes.includes('dark') && (
+            <View style={s.row}>
+              <Text style={s.label}>다크 모드</Text>
+              <Switch
+                label="다크 모드"
+                checked={resolvedTheme === 'dark'}
+                onCheckedChange={(dark) => setMode(dark ? 'dark' : 'light')}
+              />
+            </View>
+          )}
+        </BottomSheet>
+      </View>
+      <View style={[s.row, s.event]} accessibilityLiveRegion="polite">
+        <Text style={s.mono}>{open ? '열림' : '닫힘'} · onOpenChange</Text>
+        <Text style={s.label}>{calls}회</Text>
+      </View>
+      <Pressable
+        style={s.chip}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: show }}
+        onPress={() => toggle(!show)}
+      >
+        <Text style={s.option}>{show ? '−  사용 코드 접기' : '+  사용 코드'}</Text>
+      </Pressable>
+      {show && (
+        <Text
+          selectable
+          style={[s.mono, s.code]}
+        >{`<BottomSheet\n  title="${title}"\n  ${controlled ? 'open={open}' : 'triggerLabel="' + triggerLabel + '"'}\n  onOpenChange={setOpen}>\n  ${children}\n</BottomSheet>`}</Text>
+      )}
+    </>
+  )
+}
+
 function App() {
   return (
-    <ThemeProvider>
-      <Playground />
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider>
+        <Playground />
+      </ThemeProvider>
+    </GestureHandlerRootView>
   )
 }
 function Playground() {
@@ -235,6 +355,7 @@ function Playground() {
             </View>
           )}
           <View key={version} style={s.stack}>
+            <SheetDemo />
             <Gallery />
             <Panel kind="Button" />
             <Panel kind="Switch" />

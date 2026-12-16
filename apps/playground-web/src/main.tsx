@@ -1,3 +1,4 @@
+import { PreviewDemo } from './preview'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -217,6 +218,7 @@ function App() {
           </button>
         </div>
         <div key={version} className="grid">
+          <PreviewDemo />
           <Gallery />
           <Panel kind="Button" />
           <Panel kind="Switch" />
