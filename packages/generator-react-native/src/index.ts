@@ -1,5 +1,5 @@
 import type { Generator } from '@spec-ui/compiler'
-import { indexSource } from '@spec-ui/generator-shared'
+import { indexSource, themeFiles } from '@spec-ui/generator-shared'
 import { component } from './adapters/zest-ui/index.ts'
 
 export default {
@@ -7,14 +7,7 @@ export default {
   generate(library) {
     return {
       'index.ts': indexSource(library),
-      'tokens.ts':
-        'export const tokens = ' +
-        JSON.stringify(
-          Object.fromEntries(
-            Object.entries(library.theme.tokens).map(([key, t]) => [key, t.value]),
-          ),
-        ) +
-        ' as const',
+      ...themeFiles(library.themes, 'native'),
       ...Object.fromEntries(
         library.components.map((c) => [c.name + '.tsx', component(c, library.icons)]),
       ),

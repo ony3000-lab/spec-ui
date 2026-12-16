@@ -9,6 +9,8 @@ import {
   type Part,
 } from '@spec-ui/compiler'
 
+export { themeFiles } from './theme.ts'
+
 const union = (values: readonly unknown[]) => values.map((v) => JSON.stringify(v)).join(' | ')
 
 export function publicProps(c: ComponentIR) {
@@ -32,12 +34,15 @@ export function publicProps(c: ComponentIR) {
 }
 
 export function indexSource(library: LibraryIR) {
-  return library.components
+  const exports = library.components
     .map(
       ({ name }) =>
         `export { ${name}, type ${name}Props${name === 'Icon' ? ', type IconName, type IconSize, type IconColor' : ''} } from './${name}.js'`,
     )
     .join('\n')
+  return `${exports}
+    export {ThemeProvider,useTheme,type ThemeProviderProps,type ThemeContextValue} from './theme.js'
+    export type {ThemeTokens,ThemeMode,ResolvedTheme} from './tokens.js'`
 }
 
 // Compile each drawing to JSX. The consumer does not need an XML parser.
