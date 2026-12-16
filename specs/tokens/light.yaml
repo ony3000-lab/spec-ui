@@ -6,6 +6,7 @@ tokens:
   color.tealDark: { type: color, value: '#00584B' }
   color.white: { type: color, value: '#FFFFFF' }
   color.slate: { type: color, value: '#687782' }
+  focus.ring: { type: color, value: $tokens.color.tealDark }
   action.primary: { type: color, value: $tokens.color.teal }
   action.pressed: { type: color, value: $tokens.color.tealDark }
   action.label: { type: color, value: $tokens.color.white }

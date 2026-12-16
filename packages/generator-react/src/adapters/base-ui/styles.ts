@@ -21,7 +21,7 @@ export function stylesheet({ theme, components }: LibraryIR) {
     }
     const root = '.sui-' + c.name
     css.push(`${root} { appearance:none; border:0; background:none; padding:0; margin:0; font:inherit; cursor:pointer; touch-action:manipulation; }
-      ${root}:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+      ${root}:focus-visible { outline:2px solid var(--sui-focus-ring, Highlight); outline-offset:3px; }
       ${root}[data-disabled] { cursor:not-allowed; }`)
     for (const part of c.parts) {
       for (const { variant, state, styles } of rules(c, part)) {

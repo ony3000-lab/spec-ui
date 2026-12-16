@@ -88,7 +88,12 @@ try {
       assert.deepEqual(await page.evaluate(() => window.calls), [])
       continue
     }
-    await control.focus()
+    await page.keyboard.press('Tab')
+    assert(await control.evaluate((el) => el.matches(':focus-visible')))
+    assert.equal(
+      await control.evaluate((el) => getComputedStyle(el).outlineColor),
+      rgb(tokens['focus.ring']),
+    )
     const thumb = control.locator('.sui-Switch__thumb')
     const start = c.component === 'Switch' ? await thumb.boundingBox() : null
     await page.keyboard.press(c.role === 'button' ? 'Enter' : 'Space')
