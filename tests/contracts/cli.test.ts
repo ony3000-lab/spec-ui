@@ -7,6 +7,11 @@ import { resolve, join } from 'node:path'
 import { mkdtempSync, rmSync, cpSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 
+function commonTheme(cwd: string) {
+  const base = join(cwd, 'specs/tokens/base.yaml')
+  return existsSync(base) ? base : join(cwd, 'specs/tokens/light.yaml')
+}
+
 const extraTokens = `
   demo.brand: { type: color, value: '#123456' }
   demo.accent: { type: color, value: $tokens.demo.brand }
@@ -41,7 +46,7 @@ test('targeted generation, drift detection, cleanup and validation failure', (t)
   assert.equal(run('check', '--target', 'tailwind').status, 1)
   assert.equal(run('generate', '--target', 'tailwind').status, 0)
   assert.equal(run('check', '--target', 'tailwind').status, 0)
-  const theme = join(cwd, 'specs/tokens/light.yaml')
+  const theme = commonTheme(cwd)
   const original = readFileSync(theme, 'utf8')
   writeFileSync(theme, original + extraTokens)
   assert.equal(run('generate').status, 0)
@@ -98,7 +103,7 @@ test(
       rmSync(cwd, { recursive: true, force: true })
     })
     const lines = createInterface({ input: child.stdout })
-    const theme = join(cwd, 'specs/tokens/light.yaml')
+    const theme = commonTheme(cwd)
     let initial = true
     for await (const line of lines) {
       if (!line.startsWith('watch:')) continue

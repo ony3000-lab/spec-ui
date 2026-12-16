@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=../schemas/theme.json
+version: 1
+name: dark
+tokens:
+  surface.canvas: { type: color, value: '#0C1917' }
+  surface.raised: { type: color, value: '#142622' }
+  content.default: { type: color, value: '#E6F4EF' }
+  content.muted: { type: color, value: '#ACC4BC' }
+  border.default: { type: color, value: '#34514B' }
+  focus.ring: { type: color, value: '#99F6E4' }
+  action.primary: { type: color, value: '#5EEAD4' }
+  action.pressed: { type: color, value: '#2DD4BF' }
+  action.label: { type: color, value: '#042F2E' }
+  action.labelPressed: { type: color, value: '#052E2B' }
+  action.accentPressed: { type: color, value: '#6B3604' }
+  action.disabled: { type: color, value: '#29403D' }
+  action.labelDisabled: { type: color, value: '#9AB4AC' }
+  switch.off: { type: color, value: '#849D95' }
+  switch.thumb: { type: color, value: $tokens.surface.canvas }
+  icon.color.muted: { type: color, value: $tokens.content.muted }

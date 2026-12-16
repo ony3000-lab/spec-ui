@@ -58,6 +58,8 @@ examples:
   )
   const theme = original.theme
   theme.tokens['action.primary'].value = '#123456'
+  // This fixture also exercises the original single-file token format.
+  for (const file of ['base.yaml', 'dark.yaml']) rmSync(join(dir, 'tokens', file), { force: true })
   writeFileSync(join(dir, 'tokens', 'light.yaml'), JSON.stringify(theme))
   const ir = compile(dir)
   for (const generator of [web, native]) {

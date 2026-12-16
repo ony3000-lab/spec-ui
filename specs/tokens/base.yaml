@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../schemas/theme.json
+version: 1
+name: base
+tokens:
+  color.teal: { type: color, value: '#007765' }
+  color.tealDark: { type: color, value: '#00584B' }
+  color.white: { type: color, value: '#FFFFFF' }
+  color.slate: { type: color, value: '#687782' }
+  switch.on: { type: color, value: $tokens.action.primary }
+  switch.width: { type: dimension, value: 48 }
+  switch.height: { type: dimension, value: 28 }
+  switch.inset: { type: dimension, value: 3 }
+  switch.diameter: { type: dimension, value: 22 }
+  switch.travel: { type: dimension, value: 20 }
+  radius.md: { type: dimension, value: 10 }
+  radius.round: { type: dimension, value: 999 }
+  spacing.md: { type: dimension, value: 16 }
+  control.sm: { type: dimension, value: 36 }
+  control.md: { type: dimension, value: 44 }
+  control.lg: { type: dimension, value: 52 }
+  text.size: { type: dimension, value: 16 }
+  text.height: { type: dimension, value: 22 }
+  opacity.disabled: { type: opacity, value: 0.45 }
+  spacing.sm: { type: dimension, value: 8 }
+  icon.color.default: { type: color, value: $tokens.content.default }
+  icon.color.primary: { type: color, value: $tokens.action.primary }
+  icon.color.inverse: { type: color, value: $tokens.action.label }

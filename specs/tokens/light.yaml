@@ -2,37 +2,19 @@
 version: 1
 name: light
 tokens:
-  color.teal: { type: color, value: '#007765' }
-  color.tealDark: { type: color, value: '#00584B' }
-  color.white: { type: color, value: '#FFFFFF' }
-  color.slate: { type: color, value: '#687782' }
+  surface.canvas: { type: color, value: '#F6F8F7' }
+  surface.raised: { type: color, value: $tokens.color.white }
+  content.default: { type: color, value: '#162E2B' }
+  content.muted: { type: color, value: '#536C68' }
+  border.default: { type: color, value: '#D7E0DD' }
   focus.ring: { type: color, value: $tokens.color.tealDark }
   action.primary: { type: color, value: $tokens.color.teal }
   action.pressed: { type: color, value: $tokens.color.tealDark }
   action.label: { type: color, value: $tokens.color.white }
-  switch.off: { type: color, value: $tokens.color.slate }
-  switch.on: { type: color, value: $tokens.action.primary }
-  switch.thumb: { type: color, value: $tokens.color.white }
-  switch.width: { type: dimension, value: 48 }
-  switch.height: { type: dimension, value: 28 }
-  switch.inset: { type: dimension, value: 3 }
-  switch.diameter: { type: dimension, value: 22 }
-  switch.travel: { type: dimension, value: 20 }
-  radius.md: { type: dimension, value: 10 }
-  radius.round: { type: dimension, value: 999 }
-  spacing.md: { type: dimension, value: 16 }
-  control.sm: { type: dimension, value: 36 }
-  control.md: { type: dimension, value: 44 }
-  control.lg: { type: dimension, value: 52 }
-  text.size: { type: dimension, value: 16 }
-  text.height: { type: dimension, value: 22 }
-  opacity.disabled: { type: opacity, value: 0.45 }
-  spacing.sm: { type: dimension, value: 8 }
   action.labelPressed: { type: color, value: '#BDF5E2' }
   action.accentPressed: { type: color, value: '#FDE58C' }
   action.disabled: { type: color, value: '#E3EBE9' }
   action.labelDisabled: { type: color, value: '#506561' }
-  icon.color.default: { type: color, value: '#162E2B' }
+  switch.off: { type: color, value: $tokens.color.slate }
+  switch.thumb: { type: color, value: $tokens.color.white }
   icon.color.muted: { type: color, value: $tokens.color.slate }
-  icon.color.primary: { type: color, value: $tokens.color.teal }
-  icon.color.inverse: { type: color, value: $tokens.color.white }
