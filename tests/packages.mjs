@@ -48,11 +48,23 @@ for (const target of ['react', 'react-native']) {
     write(
       'index.tsx',
       `import React, {useState} from 'react'
-      import {Button,Switch} from '${lib.name}'
+      import {Button,Switch,Icon,IconButton,type IconName,type IconSize,type IconColor} from '${lib.name}'
       ${native ? "import {registerRootComponent} from 'expo'" : "import '@spec-ui/react/styles.css'; import {createRoot} from 'react-dom/client'"}
+      const glyph:IconName='search'
+      const size:IconSize=16
+      const tone:IconColor='primary'
+      // @ts-expect-error Only configured sizes are supported.
+      const invalid=<Icon name="check" size={18} />
+      // @ts-expect-error The size is numeric.
+      const stringSize=<Icon name="check" size="16" />
+      // @ts-expect-error Size variants are not independent names.
+      const badName=<Icon name="search.16" />
+      // @ts-expect-error Only icon elements are accepted.
+      const badSlot=<Button label="X" startIcon="check"/>
       function App(){
         const [on,setOn]=useState(false)
-        return <><Button label="Save" size="sm" onPress={()=>setOn(true)} ${native ? 'testID="save"' : 'className="save"'} />
+        return <><Button label="Save" startIcon={<Icon name={glyph} size={size}/>} endIcon={<Icon name="check" color={tone}/>} size="sm" onPress={()=>setOn(true)} ${native ? 'testID="save"' : 'className="save"'} />
+          <IconButton icon="close" label="Close"/>
           <Switch checked={on} onCheckedChange={setOn} label="Notify" /></>
       }
       ${native ? 'registerRootComponent(App)' : 'createRoot(document.body).render(<App />)'}`,
