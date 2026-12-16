@@ -124,6 +124,9 @@ importers:
       '@spec-ui/compiler':
         specifier: workspace:*
         version: link:../compiler
+      '@spec-ui/generator-shared':
+        specifier: workspace:*
+        version: link:../generator-shared
 
   packages/react:
     dependencies:

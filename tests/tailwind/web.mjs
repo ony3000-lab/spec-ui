@@ -3,11 +3,12 @@ import { chromium } from 'playwright'
 import postcss from 'postcss'
 import v3 from 'tailwindcss-v3'
 import v4 from '@tailwindcss/postcss'
+import web from '@spec-ui/tailwind/v3-web'
 import preset from '@spec-ui/tailwind/v3'
 import { compile } from '../../packages/compiler/src/index.ts'
 import { mapTheme } from '../../packages/generator-tailwind/src/mapping.ts'
 
-const { theme } = compile('../../specs')
+const { theme, themes } = compile('../../specs')
 const utilities = {
   colors: ['bg', 'backgroundColor'],
   spacing: ['p', 'paddingLeft'],
@@ -42,6 +43,10 @@ const config = {
 const css3 = await postcss([v3(config)]).process('@tailwind base; @tailwind utilities;', {
   from: undefined,
 })
+const cssWeb = await postcss([v3({ ...config, presets: [config.presets[0], web] })]).process(
+  '@tailwind base; @tailwind utilities;',
+  { from: undefined },
+)
 const css4 = await postcss([v4()]).process(
   `
   @import "tailwindcss" source(none);
@@ -57,6 +62,7 @@ const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL })
 try {
   for (const [version, stylesheet] of [
     ['v3', css3],
+    ['v3-web', cssWeb],
     ['v4', css4],
   ]) {
     const page = await browser.newPage()
@@ -83,6 +89,43 @@ try {
       assert.equal(actual, expected, `${version} .${name}`)
     }
     console.log('Tailwind', version, results.length, 'computed styles passed')
+    if (version !== 'v3') {
+      const colors = mapTheme(themes.dark ?? theme).filter((e) => e.section === 'colors')
+      await page.emulateMedia({ colorScheme: 'dark' })
+      for (const mode of ['system', 'dark']) {
+        const values = await page.evaluate(
+          ({ mode, colors }) => {
+            document.documentElement.dataset.theme = mode
+            const sample = document.createElement('div')
+            document.body.append(sample)
+            return colors.map(({ name, value }) => {
+              sample.className = 'bg-' + name
+              const actual = getComputedStyle(sample).backgroundColor
+              sample.style.backgroundColor = value
+              const expected = getComputedStyle(sample).backgroundColor
+              sample.style.backgroundColor = ''
+              return [actual, expected, name]
+            })
+          },
+          { mode, colors },
+        )
+        for (const [actual, expected, name] of values)
+          assert.equal(actual, expected, version + ' ' + mode + ' ' + name)
+      }
+      await page.evaluate(() => {
+        document.body.dataset.theme = 'light'
+      })
+      await page.evaluate(() => (document.body.className = 'bg-sui-action-primary'))
+      const light = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+      await page.evaluate(
+        (value) => (document.body.style.backgroundColor = value),
+        tokens['action.primary'].value,
+      )
+      assert.equal(
+        light,
+        await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
+      )
+    }
     await page.close()
   }
 } finally {

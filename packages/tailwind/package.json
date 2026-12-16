@@ -10,10 +10,17 @@
       "types": "./dist/v3.d.cts",
       "default": "./dist/v3.cjs"
     },
+    "./v3-web": {
+      "types": "./dist/v3-web.d.cts",
+      "default": "./dist/v3-web.cjs"
+    },
     "./v4.css": "./dist/v4.css"
   },
   "typesVersions": {
     "*": {
+      "v3-web": [
+        "dist/v3-web.d.cts"
+      ],
       "v3": [
         "dist/v3.d.cts"
       ]
@@ -24,6 +31,6 @@
   ],
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && pnpm run compile",
-    "compile": "mkdir -p dist && cp generated/v3.cjs generated/v3.d.cts generated/v4.css dist/"
+    "compile": "mkdir -p dist && cp generated/v3.cjs generated/v3.d.cts generated/v3-web.cjs generated/v3-web.d.cts generated/v4.css dist/"
   }
 }

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@spec-ui/generator-shared": "workspace:*",
     "@spec-ui/compiler": "workspace:*"
   }
 }

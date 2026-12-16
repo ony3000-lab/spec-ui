@@ -76,7 +76,7 @@ test('Tailwind rejects duplicate utilities after namespace, case and path conver
   check('color.base', 'text.size', 'text-sui-base')
 })
 
-test('both Tailwind entry points carry every token with stable, dependency-free output', () => {
+test('all Tailwind entry points carry every token with stable, dependency-free output', () => {
   const ir = compile('specs')
   const files = tailwind.generate(ir)
   const tokens = Object.fromEntries(Object.entries(ir.theme.tokens).reverse())
@@ -87,11 +87,13 @@ test('both Tailwind entry points carry every token with stable, dependency-free 
   const theme = config.theme.extend
   assert.deepEqual(Object.keys(theme).sort(), Object.keys(namespaces).sort())
   const css = files['v4.css']
-  assert.match(css, /^@theme \{/)
-  assert.doesNotMatch(css, /initial|@import|:root|var\(/)
-  for (const { section, name, value } of mapTheme(ir.theme)) {
+  assert.match(css, /@theme inline \{/)
+  assert.doesNotMatch(css, /initial|@import/)
+  for (const { section, name, value, source } of mapTheme(ir.theme)) {
     assert.equal(theme[section][name], value)
-    assert(css.includes(`--${namespaces[section]}-${name}: ${value};`))
+    const expected = section === 'colors' ? `var(--sui-${source.replaceAll('.', '-')})` : value
+    assert(css.includes(`--${namespaces[section]}-${name}: ${expected};`))
+    assert(files['v3-web.d.cts'].includes(JSON.stringify(name)))
     assert(files['v3.d.cts'].includes(JSON.stringify(name)))
   }
   assert.doesNotMatch(JSON.stringify(files), /@spec-ui|\$tokens\.|require\(/)
