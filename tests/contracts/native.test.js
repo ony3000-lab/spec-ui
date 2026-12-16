@@ -1,5 +1,6 @@
 import { withSlots, buttonColors } from './samples.js'
-import { StyleSheet } from 'react-native'
+import { ScrollView, StyleSheet, Text } from 'react-native'
+import { GestureDetector } from 'react-native-gesture-handler'
 import React from 'react'
 import { act, render, screen, fireEvent } from '@testing-library/react-native'
 import * as UI from '@spec-ui/react-native'
@@ -271,6 +272,103 @@ test.each(['back', 'outside', 'swipe'])(
     expect(screen.queryByTestId('sheet')).toBeNull()
   },
 )
+// Gesture Handler's Jest utilities dispatch to a recognizer directly and skip hit testing.
+// Look up the actual detector in the tree to catch a pan attached to the whole panel.
+function insideSheetPan(element) {
+  const pan = getByGestureTestId('sheet')
+  for (let node = element.unstable_fiber; node; node = node.return) {
+    if (node.type === GestureDetector && node.memoizedProps.gesture === pan) return true
+  }
+  return false
+}
+
+function sheetScrollView(child) {
+  let scroll = child.parent
+  while (scroll && !scroll.props.contentContainerStyle) scroll = scroll.parent
+  expect(scroll).toBeTruthy()
+  return scroll
+}
+
+test('only the sheet header owns the dismiss pan, including during scroll and overscroll', async () => {
+  const change = jest.fn()
+  const action = jest.fn()
+  const scrolled = jest.fn()
+  const tree = (mode) => (
+    <UI.ThemeProvider mode={mode}>
+      <UI.BottomSheet title="List" defaultOpen testID="sheet" onOpenChange={change}>
+        <UI.Button label="Action" onPress={action} />
+        <ScrollView testID="app-scroll" style={{ height: 160 }} onScroll={scrolled}>
+          <Text>{'item '.repeat(300)}</Text>
+        </ScrollView>
+        {'row '.repeat(500)}
+      </UI.BottomSheet>
+    </UI.ThemeProvider>
+  )
+  await render(tree('light'))
+  const panel = screen.getByTestId('sheet')
+  const button = screen.getByRole('button', { name: 'Action' })
+  const scroll = sheetScrollView(button)
+  const inner = screen.getByTestId('app-scroll')
+  // A JS responder above the scroll view can prevent native iOS scrolling.
+  expect(panel.props.onStartShouldSetResponder).toBeUndefined()
+  expect(
+    screen.getByTestId('sheet-viewport', { includeHiddenElements: true }),
+  ).not.toContainElement(panel)
+  expect(insideSheetPan(screen.getByText('List'))).toBe(true)
+  for (const node of [panel, scroll, inner, button, screen.getByRole('button', { name: '닫기' })]) {
+    expect(insideSheetPan(node)).toBe(false)
+  }
+
+  await fireEvent.press(button, {})
+  expect(action).toHaveBeenCalledTimes(1)
+  const move = (view, y) => fireEvent.scroll(view, { nativeEvent: { contentOffset: { x: 0, y } } })
+  await move(scroll, 240)
+  await screen.rerender(tree('dark'))
+  expect(sheetScrollView(screen.getByRole('button', { name: 'Action' }))).toBe(scroll)
+  expect(screen.getByTestId('app-scroll')).toBe(inner)
+  for (const y of [120, 0, -90, 0, -120, 0]) {
+    await move(scroll, y)
+    await move(inner, y)
+    expect(panel).toHaveStyle({ transform: [{ translateY: 0 }] })
+  }
+  expect(scrolled).toHaveBeenCalledTimes(6)
+  expect(change).not.toHaveBeenCalled()
+  expect(screen.getByTestId('sheet')).toBe(panel)
+})
+
+test('sheet resets after cancellation, threshold drags and unaccepted controlled dismissals', async () => {
+  const change = jest.fn()
+  await render(
+    <UI.BottomSheet title="Controlled" open testID="sheet" onOpenChange={change}>
+      Short body
+    </UI.BottomSheet>,
+  )
+  expect(insideSheetPan(screen.getByText('Short body'))).toBe(false)
+  const panel = screen.getByTestId('sheet')
+  async function drag(translationY, cancel = false) {
+    const pan = createGestureController(getByGestureTestId('sheet'))
+    const event = { translationX: 0, translationY }
+    await act(async () => {
+      pan.begin()
+      pan.activate({ translationX: 0, translationY: 6 })
+      pan.update(event)
+    })
+    expect(panel).toHaveStyle({ transform: [{ translateY: Math.max(0, translationY) }] })
+    await act(async () => {
+      if (cancel) pan.cancel(event)
+      else pan.end(event)
+    })
+    expect(panel).toHaveStyle({ transform: [{ translateY: 0 }] })
+  }
+  await drag(-70)
+  await drag(40)
+  await drag(100, true)
+  expect(change).not.toHaveBeenCalled()
+  await drag(41)
+  expect(change.mock.calls).toEqual([[false]])
+  expect(screen.getByTestId('sheet')).toBe(panel)
+})
+
 test('sheet uses modal safe area, caps its height and scrolls content', async () => {
   useSafeAreaInsets.mockReturnValue({ top: 20, bottom: 30, left: 6, right: 10 })
   try {
@@ -284,8 +382,7 @@ test('sheet uses modal safe area, caps its height and scrolls content', async ()
       borderWidth: 2,
     })
     const body = screen.getByText('text '.repeat(400))
-    let scroll = body.parent
-    while (scroll && !scroll.props.contentContainerStyle) scroll = scroll.parent
+    const scroll = sheetScrollView(body)
     expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({
       paddingBottom: 30,
       paddingLeft: 6,
