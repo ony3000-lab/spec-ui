@@ -1,8 +1,12 @@
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
+import { ThemeProvider } from '@spec-ui/react'
+import { ThemeProbe } from './theme-probe.js'
 import { buttonColors } from './samples.js'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
-import tokens from '../../generated/tokens.json' with { type: 'json' }
+import themes from '../../generated/themes.json' with { type: 'json' }
 import cases from '../../generated/contracts.json' with { type: 'json' }
 
 const rgb = (hex) =>
@@ -22,107 +26,160 @@ try {
   page.on('pageerror', (error) => console.error(error))
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForFunction(() => window.mount !== undefined)
-  for (const [index, c] of cases.entries()) {
-    await page.evaluate(([item, key]) => window.mount(item, key), [c, index])
-    if (c.component === 'Icon') {
-      const svg = page.locator('.sui-Icon svg')
-      const { size = 20, name, color = 'inherit' } = c.props
-      const bounds = await svg.boundingBox()
-      assert.deepEqual([bounds.width, bounds.height], [size, size])
-      assert.equal(await page.getByRole('img').count(), c.label ? 1 : 0)
-      if (c.label) assert.equal(await page.getByRole('img', { name: c.label }).count(), 1)
-      const expected = rgb(tokens['icon.color.' + (color === 'inherit' ? 'default' : color)])
-      assert.equal(await svg.evaluate((e) => getComputedStyle(e).color), expected)
-      if (name === 'search') {
-        assert.equal(await svg.getAttribute('viewBox'), size === 16 ? '0 0 16 16' : '0 0 24 24')
-        assert.equal(
-          await svg.locator('circle').evaluate((e) => getComputedStyle(e).stroke),
-          expected,
-        )
+  for (const [mode, tokens] of Object.entries(themes)) {
+    await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), mode)
+    for (const [index, c] of cases.entries()) {
+      await page.evaluate(([item, key]) => window.mount(item, key), [c, index])
+      if (c.component === 'Icon') {
+        const svg = page.locator('.sui-Icon svg')
+        const { size = 20, name, color = 'inherit' } = c.props
+        const bounds = await svg.boundingBox()
+        assert.deepEqual([bounds.width, bounds.height], [size, size])
+        assert.equal(await page.getByRole('img').count(), c.label ? 1 : 0)
+        if (c.label) assert.equal(await page.getByRole('img', { name: c.label }).count(), 1)
+        const expected = rgb(tokens['icon.color.' + (color === 'inherit' ? 'default' : color)])
+        assert.equal(await svg.evaluate((e) => getComputedStyle(e).color), expected)
+        if (name === 'search') {
+          assert.equal(await svg.getAttribute('viewBox'), size === 16 ? '0 0 16 16' : '0 0 24 24')
+          assert.equal(
+            await svg.locator('circle').evaluate((e) => getComputedStyle(e).stroke),
+            expected,
+          )
+        }
+        if (name === 'heart')
+          assert.equal(
+            await svg.locator('path').evaluate((e) => getComputedStyle(e).fill),
+            expected,
+          )
+        continue
       }
-      if (name === 'heart')
-        assert.equal(await svg.locator('path').evaluate((e) => getComputedStyle(e).fill), expected)
-      continue
-    }
-    const control = page.getByRole(c.role, { name: c.label, exact: true })
-    assert.equal(await control.getAttribute('id'), 'target')
-    assert.match(await control.getAttribute('class'), /extra/)
-    assert.equal(await control.isDisabled(), c.disabled)
-    if (c.role === 'switch') assert.equal(await control.isChecked(), c.checked)
-    const bounds = await control.boundingBox()
-    if (c.component === 'Button')
-      assert.equal(bounds.height, tokens['control.' + (c.props.size ?? 'md')])
-    const colors = () =>
-      control
-        .locator('svg,.sui-Button__label')
-        .evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).color))
-    assert.equal(await control.getByRole('img').count(), 0)
-    if (c.component === 'Button') {
-      assert.deepEqual(await colors(), buttonColors(c.props, false, tokens).map(rgb))
-      const nodes = await control
-        .locator(':scope > *')
-        .evaluateAll((nodes) => nodes.map((n) => n.className))
-      assert.deepEqual(
-        nodes,
-        [
-          c.props.startIcon && 'sui-Button__startIcon',
-          'sui-Button__label',
-          c.props.endIcon && 'sui-Button__endIcon',
-        ].filter(Boolean),
-      )
-      if (c.props.startIcon && c.props.endIcon) {
-        const first = control.locator('.sui-Button__startIcon')
-        const last = control.locator('.sui-Button__endIcon')
-        assert((await first.boundingBox()).x < (await last.boundingBox()).x)
-        await control.evaluate((e) => (e.dir = 'rtl'))
-        assert((await first.boundingBox()).x > (await last.boundingBox()).x)
-        await control.evaluate((e) => (e.dir = 'ltr'))
-      }
-    }
-    if (c.component === 'IconButton')
-      assert.deepEqual(await colors(), [
-        rgb(tokens[c.disabled ? 'action.labelDisabled' : 'action.label']),
-      ])
-    if (c.disabled) {
-      await page.mouse.click(bounds.x + 5, bounds.y + 5)
-      assert.deepEqual(await page.evaluate(() => window.calls), [])
-      continue
-    }
-    await page.keyboard.press('Tab')
-    assert(await control.evaluate((el) => el.matches(':focus-visible')))
-    assert.equal(
-      await control.evaluate((el) => getComputedStyle(el).outlineColor),
-      rgb(tokens['focus.ring']),
-    )
-    const thumb = control.locator('.sui-Switch__thumb')
-    const start = c.component === 'Switch' ? await thumb.boundingBox() : null
-    await page.keyboard.press(c.role === 'button' ? 'Enter' : 'Space')
-    assert.deepEqual(await page.evaluate(() => window.calls), [
-      c.role === 'button' ? [] : [!c.checked],
-    ])
-    if (c.role === 'switch') {
-      const checked = c.controlled ? c.checked : !c.checked
-      assert.equal(await control.isChecked(), checked)
-      if (start)
-        assert.equal(
-          (await thumb.boundingBox()).x - start.x,
-          c.controlled ? 0 : (checked ? 1 : -1) * tokens['switch.travel'],
-        )
-    } else {
-      const background = () => control.evaluate((e) => getComputedStyle(e).backgroundColor)
-      const before = await background()
-      await control.hover()
-      await page.mouse.down()
-      if (c.component === 'Button') assert.notEqual(await background(), before)
+      const control = page.getByRole(c.role, { name: c.label, exact: true })
+      assert.equal(await control.getAttribute('id'), 'target')
+      assert.match(await control.getAttribute('class'), /extra/)
+      assert.equal(await control.isDisabled(), c.disabled)
+      if (c.role === 'switch') assert.equal(await control.isChecked(), c.checked)
+      const bounds = await control.boundingBox()
       if (c.component === 'Button')
-        assert.deepEqual(await colors(), buttonColors(c.props, true, tokens).map(rgb))
+        assert.equal(bounds.height, tokens['control.' + (c.props.size ?? 'md')])
+      const colors = () =>
+        control
+          .locator('svg,.sui-Button__label')
+          .evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).color))
+      assert.equal(await control.getByRole('img').count(), 0)
+      if (c.component === 'Button') {
+        assert.deepEqual(await colors(), buttonColors(c.props, false, tokens).map(rgb))
+        const nodes = await control
+          .locator(':scope > *')
+          .evaluateAll((nodes) => nodes.map((n) => n.className))
+        assert.deepEqual(
+          nodes,
+          [
+            c.props.startIcon && 'sui-Button__startIcon',
+            'sui-Button__label',
+            c.props.endIcon && 'sui-Button__endIcon',
+          ].filter(Boolean),
+        )
+        if (c.props.startIcon && c.props.endIcon) {
+          const first = control.locator('.sui-Button__startIcon')
+          const last = control.locator('.sui-Button__endIcon')
+          assert((await first.boundingBox()).x < (await last.boundingBox()).x)
+          await control.evaluate((e) => (e.dir = 'rtl'))
+          assert((await first.boundingBox()).x > (await last.boundingBox()).x)
+          await control.evaluate((e) => (e.dir = 'ltr'))
+        }
+      }
       if (c.component === 'IconButton')
-        assert.deepEqual(await colors(), [rgb(tokens['action.labelPressed'])])
-      await page.mouse.up()
-      assert.deepEqual(await page.evaluate(() => window.calls), [[], []])
+        assert.deepEqual(await colors(), [
+          rgb(tokens[c.disabled ? 'action.labelDisabled' : 'action.label']),
+        ])
+      if (c.disabled) {
+        await page.mouse.click(bounds.x + 5, bounds.y + 5)
+        assert.deepEqual(await page.evaluate(() => window.calls), [])
+        continue
+      }
+      await page.keyboard.press('Tab')
+      assert(await control.evaluate((el) => el.matches(':focus-visible')))
+      assert.equal(
+        await control.evaluate((el) => getComputedStyle(el).outlineColor),
+        rgb(tokens['focus.ring']),
+      )
+      const thumb = control.locator('.sui-Switch__thumb')
+      const start = c.component === 'Switch' ? await thumb.boundingBox() : null
+      await page.keyboard.press(c.role === 'button' ? 'Enter' : 'Space')
+      assert.deepEqual(await page.evaluate(() => window.calls), [
+        c.role === 'button' ? [] : [!c.checked],
+      ])
+      if (c.role === 'switch') {
+        const checked = c.controlled ? c.checked : !c.checked
+        assert.equal(await control.isChecked(), checked)
+        if (start)
+          assert.equal(
+            (await thumb.boundingBox()).x - start.x,
+            c.controlled ? 0 : (checked ? 1 : -1) * tokens['switch.travel'],
+          )
+      } else {
+        const background = () => control.evaluate((e) => getComputedStyle(e).backgroundColor)
+        const before = await background()
+        await control.hover()
+        await page.mouse.down()
+        if (c.component === 'Button') assert.notEqual(await background(), before)
+        if (c.component === 'Button')
+          assert.deepEqual(await colors(), buttonColors(c.props, true, tokens).map(rgb))
+        if (c.component === 'IconButton')
+          assert.deepEqual(await colors(), [rgb(tokens['action.labelPressed'])])
+        await page.mouse.up()
+        assert.deepEqual(await page.evaluate(() => window.calls), [[], []])
+      }
     }
+    console.log('Chromium:', mode, cases.length, 'contracts passed')
   }
-  console.log('Chromium:', cases.length, 'contracts passed')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  const html = renderToString(
+    createElement(ThemeProvider, { defaultMode: 'system' }, createElement(ThemeProbe)),
+  )
+  assert.match(html, /system:light/)
+  await page.evaluate((html) => window.hydrateTheme(html), html)
+  const dark = themes.dark ? 'dark' : 'light'
+  const state = async (mode, theme) => {
+    await page.waitForFunction(
+      (text) => document.querySelector('#theme-state')?.textContent === text,
+      mode + ':' + theme,
+    )
+    assert.deepEqual(await page.evaluate(() => window.snapshot()), [
+      Object.keys(themes),
+      themes[theme],
+    ])
+  }
+  await state('system', dark)
+  assert.deepEqual(await page.evaluate(() => window.hydrationErrors), [])
+  await page.emulateMedia({ colorScheme: 'light' })
+  await state('system', 'light')
+  await page.evaluate(() => window.showTheme())
+  const control = page.getByRole('switch', { name: 'Keep state' })
+  await control.click()
+  await control.focus()
+  await page.evaluate(() => window.setMode('dark'))
+  await state('dark', dark)
+  assert(await control.isChecked())
+  assert(await control.evaluate((el) => el === document.activeElement))
+  assert.equal(
+    await control.evaluate((el) => getComputedStyle(el).backgroundColor),
+    rgb(themes[dark]['switch.on']),
+  )
+  assert.equal(
+    await page.locator('#inner').evaluate((el) => getComputedStyle(el).color),
+    rgb(themes.light['action.primary']),
+  )
+  await page.evaluate(() => {
+    window.showTheme('light')
+    window.setMode('dark')
+  })
+  await state('light', 'light')
+  assert.deepEqual(await page.evaluate(() => window.requests), ['dark', 'dark'])
+  await page.evaluate(() => window.showTheme('dark'))
+  await state('dark', dark)
+  assert(await control.isChecked())
+  console.log('SSR, hydration, nested scopes, requests and focus passed')
 } finally {
   await browser.close()
   await server.close()

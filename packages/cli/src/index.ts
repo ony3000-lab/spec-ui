@@ -78,7 +78,7 @@ async function run() {
     execFileSync('pnpm', [...filters, 'run', 'compile'], { stdio: 'inherit' })
   }
   console.log(
-    `${command}: ${library.components.map((c) => c.name).join(', ')} (${library.theme.name})`,
+    `${command}: ${library.components.map((c) => c.name).join(', ')} (${Object.keys(library.themes).join(', ')})`,
   )
 }
 

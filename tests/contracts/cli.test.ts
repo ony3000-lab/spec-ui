@@ -1,3 +1,4 @@
+import { compile } from '../../packages/compiler/src/index.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -77,7 +78,7 @@ test('targeted generation, drift detection, cleanup and validation failure', (t)
 })
 
 test(
-  'targeted watch rebuilds both Tailwind formats after a token change',
+  'watch detects token edits and addition, edit and deletion of dark.yaml',
   { timeout: 30000 },
   async (t) => {
     const cwd = mkdtempSync(join(tmpdir(), 'spec-ui-watch-'))
@@ -89,6 +90,8 @@ test(
     ]) {
       cpSync(path, join(cwd, path), { recursive: true })
     }
+    const dark = join(cwd, 'specs/tokens/dark.yaml')
+    rmSync(dark, { force: true })
     const child = spawn(
       process.execPath,
       [resolve('packages/cli/src/index.ts'), 'watch', '--target', 'tailwind'],
@@ -104,11 +107,18 @@ test(
     })
     const lines = createInterface({ input: child.stdout })
     const theme = commonTheme(cwd)
-    let initial = true
+    let step = 0
+    const addDark = (value: string) => {
+      const { theme } = compile(join(cwd, 'specs'))
+      const tokens = Object.fromEntries(
+        Object.entries(theme.tokens).filter(([, token]) => token.type === 'color'),
+      )
+      tokens['action.primary'] = { type: 'color', value }
+      writeFileSync(dark, JSON.stringify({ ...theme, name: 'dark', tokens }))
+    }
     for await (const line of lines) {
       if (!line.startsWith('watch:')) continue
-      if (initial) {
-        initial = false
+      if (step++ === 0) {
         writeFileSync(theme, readFileSync(theme, 'utf8') + extraTokens)
         continue
       }
@@ -120,8 +130,59 @@ test(
       }
       assert(!existsSync(join(cwd, 'packages/react')))
       assert(!existsSync(join(cwd, 'packages/react-native')))
+      const css = readFileSync(join(cwd, 'packages/tailwind/dist/v4.css'), 'utf8')
+      const preset = readFileSync(join(cwd, 'packages/tailwind/dist/v3.cjs'), 'utf8')
+      const themes = JSON.parse(readFileSync(join(cwd, 'generated/themes.json'), 'utf8'))
+      if (step === 2) {
+        addDark('#112233')
+        continue
+      }
+      if (step === 3 || step === 4) {
+        const expected = step === 3 ? '#112233' : '#334455'
+        assert.equal(themes.dark['action.primary'], expected)
+        assert(css.includes(expected) && preset.includes(expected))
+        if (step === 3) addDark('#334455')
+        else rmSync(dark)
+        continue
+      }
+      assert.deepEqual(Object.keys(themes), ['light'])
+      assert.doesNotMatch(css + preset, /#112233|#334455|prefers-color-scheme/)
       return
     }
     assert.fail('watch ended before recompiling')
   },
 )
+
+test('legacy light.yaml alone supports all targets and malformed palettes fail before writing', (t) => {
+  const cwd = mkdtempSync(join(tmpdir(), 'spec-ui-legacy-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const dir = join(cwd, 'specs')
+  cpSync('specs', dir, { recursive: true })
+  const { theme } = compile(dir)
+  const run = (cmd: string) =>
+    spawnSync(process.execPath, [resolve('packages/cli/src/index.ts'), cmd], {
+      cwd,
+      encoding: 'utf8',
+    })
+  const path = (name: string) => join(dir, 'tokens', name + '.yaml')
+  rmSync(path('dark'), { force: true })
+  rmSync(path('light'))
+  assert.match(run('validate').stderr, /light.yaml/)
+  rmSync(path('base'), { force: true })
+  writeFileSync(path('light'), JSON.stringify(theme))
+  for (const cmd of ['validate', 'generate', 'check']) {
+    const result = run(cmd)
+    assert.equal(result.status, 0, result.stderr)
+  }
+  for (const file of [
+    'react/generated/styles.css',
+    'tailwind/generated/v4.css',
+    'tailwind/generated/v3-web.cjs',
+  ]) {
+    assert.doesNotMatch(readFileSync(join(cwd, 'packages', file), 'utf8'), /prefers-color-scheme/)
+  }
+  writeFileSync(path('dark'), 'version: invalid')
+  const result = run('generate')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /dark.yaml/)
+})

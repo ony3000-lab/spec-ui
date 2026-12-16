@@ -1,7 +1,7 @@
 import { withSlots, buttonColors } from './samples.js'
 import { StyleSheet } from 'react-native'
 import React from 'react'
-import { render, screen, fireEvent } from '@testing-library/react-native'
+import { act, render, screen, fireEvent } from '@testing-library/react-native'
 import * as UI from '@spec-ui/react-native'
 import themes from '../../generated/themes.json'
 import cases from '../../generated/contracts.json'
@@ -100,5 +100,65 @@ test.each(themedCases)('$theme $component $name', async (c) => {
       checkSwitch(!c.checked)
       expect(callback).toHaveBeenCalledTimes(1)
     }
+  }
+})
+
+test('system changes, light fallback, nested and controlled requests preserve Switch state', async () => {
+  const system = jest
+    .spyOn(require('react-native/Libraries/Utilities/useColorScheme'), 'default')
+    .mockReturnValue('dark')
+  try {
+    let outer, inner
+    function Probe() {
+      outer = UI.useTheme()
+      return <UI.Switch label="Keep state" />
+    }
+    function Nested() {
+      inner = UI.useTheme()
+      return null
+    }
+    const onChange = jest.fn()
+    const tree = (mode) => (
+      <UI.ThemeProvider mode={mode} defaultMode="system" onModeChange={onChange}>
+        <Probe />
+        <UI.ThemeProvider mode="light">
+          <Nested />
+        </UI.ThemeProvider>
+      </UI.ThemeProvider>
+    )
+    await render(tree())
+    const dark = themes.dark ? 'dark' : 'light'
+    expect(outer).toMatchObject({
+      mode: 'system',
+      availableThemes: Object.keys(themes),
+      resolvedTheme: dark,
+      tokens: themes[dark],
+    })
+    expect(inner.tokens).toEqual(themes.light)
+    const control = () => screen.getByRole('switch')
+    await fireEvent.press(control(), {})
+    for (const scheme of ['light', null]) {
+      system.mockReturnValue(scheme)
+      await screen.rerender(tree())
+      expect(outer.resolvedTheme).toBe('light')
+    }
+    expect(onChange).not.toHaveBeenCalled()
+    await act(async () => {
+      outer.setMode('dark')
+    })
+    expect(outer.mode).toBe('dark')
+    expect(outer.resolvedTheme).toBe(dark)
+    expect(control()).toHaveStyle({ backgroundColor: themes[dark]['switch.on'] })
+    await screen.rerender(tree('light'))
+    await act(async () => {
+      outer.setMode('dark')
+    })
+    expect(outer.mode).toBe('light')
+    expect(onChange.mock.calls).toEqual([['dark'], ['dark']])
+    await screen.rerender(tree('dark'))
+    expect(outer.resolvedTheme).toBe(dark)
+    expect(control().props.accessibilityState.checked).toBe(true)
+  } finally {
+    system.mockRestore()
   }
 })
