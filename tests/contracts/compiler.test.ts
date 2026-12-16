@@ -106,3 +106,86 @@ test('numeric enums preserve literal types and reject strings', () => {
     /mixed enum/,
   )
 })
+
+test('asset references, slot contents, sources and foreground tokens are checked together', () => {
+  const { components, theme, icons } = compile('specs')
+  const button = components.find((c) => c.name === 'Button')!
+  const icon = components.find((c) => c.name === 'Icon')!
+  const assets = { icon, icons }
+  const changed = (patch: Partial<typeof button>) => () =>
+    validateComponent({ ...button, ...patch }, theme, assets)
+  const slotted = (props: Record<string, string | number>) =>
+    changed({
+      examples: [
+        { name: 'example', props: { label: 'Save', startIcon: { component: 'Icon', props } } },
+      ],
+    })
+  assert.doesNotThrow(slotted({ name: 'check', size: 16, color: 'inherit' }))
+  assert.throws(slotted({}), /missing name/)
+  assert.throws(slotted({ name: 'missing-icon' }), /invalid name/)
+  for (const size of ['16', 18]) assert.throws(slotted({ name: 'check', size }), /invalid size/)
+  assert.throws(slotted({ name: 'check', color: 'red' }), /invalid color/)
+  assert.throws(
+    changed({ examples: [{ name: 'bad', props: { label: 'Save', startIcon: 'check' } }] }),
+    /invalid startIcon/,
+  )
+  assert.throws(
+    changed({
+      structure: {
+        ...button.structure,
+        children: [{ type: 'Slot', id: 'prefix', source: '$props.label' }],
+      },
+    }),
+    /Expected slot binding/,
+  )
+  assert.throws(
+    changed({ props: { ...button.props, extra: { type: 'slot', accepts: 'Icon' } } }),
+    /Unbound slot/,
+  )
+  assert.throws(
+    changed({ states: { pressed: { endIcon: { color: '$tokens.spacing.md' } } } }),
+    /expected color token/,
+  )
+  assert.throws(
+    () => validateComponent({ ...icon, events: button.events }, theme, assets),
+    /Static components/,
+  )
+  assert.throws(
+    () =>
+      validateComponent(
+        { ...icon, variants: { color: { ...icon.variants!.color, primary: {} } } },
+        theme,
+        assets,
+      ),
+    /Missing icon color token/,
+  )
+})
+
+test('schema rejects unsupported slot components and asset collections', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'spec-ui-slot-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  cpSync('specs', dir, { recursive: true })
+  const { components } = compile(dir)
+  const { parts, ...button } = components.find((c) => c.name === 'Button')!
+  const path = join(dir, 'components', 'button.yaml')
+  for (const prop of [
+    { type: 'slot', accepts: 'Switch' },
+    { type: 'asset', collection: 'photos' },
+  ]) {
+    writeFileSync(path, JSON.stringify({ ...button, props: { ...button.props, startIcon: prop } }))
+    assert.throws(() => compile(dir), /button.yaml:.*(?:accepts|collection)/)
+  }
+  writeFileSync(
+    path,
+    JSON.stringify({
+      ...button,
+      examples: [
+        {
+          name: 'bad',
+          props: { label: 'Save', startIcon: { component: 'Button', props: { label: 'Nested' } } },
+        },
+      ],
+    }),
+  )
+  assert.throws(() => compile(dir), /startIcon\/component/)
+})

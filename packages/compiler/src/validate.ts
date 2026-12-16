@@ -17,7 +17,8 @@ export function validateComponent(
   const { props, behavior: b, accessibility: a, structure: root } = c
   const toggle = b.type === 'toggle'
   const isStatic = b.type === 'static'
-  const iconSizes = assets.icon?.props.size?.values ?? []
+  check((c.name === 'Icon') === isStatic, 'Only Icon uses static behavior')
+  const iconSizes = (isStatic ? c : assets.icon)?.props.size?.values ?? []
   function accepts(p: Prop, value: Value): boolean {
     if (p.type === 'enum') return !!p.values?.some((v) => v === value)
     if (p.type === 'asset') return assets.icons.some((asset) => asset.name === value)
@@ -69,7 +70,7 @@ export function validateComponent(
     )
     if (p.type === 'asset' || p.type === 'slot')
       check(
-        (assets.icon && !isStatic) || (isStatic && p.type === 'asset' && name === 'name'),
+        isStatic ? p.type === 'asset' && name === 'name' : assets.icon,
         `${name}: Icon specification required`,
       )
     if (p.values)
@@ -91,7 +92,9 @@ export function validateComponent(
       root.source === '$props.name' &&
         root.size === '$props.size' &&
         a.label === '$props.label' &&
-        props.name?.required,
+        props.name?.required &&
+        !label.required &&
+        label.default === undefined,
       'Invalid Icon bindings',
     )
     check(
@@ -176,6 +179,13 @@ export function validateComponent(
     part.children?.forEach(visit)
   }
   visit(root)
+  for (const [name, p] of Object.entries(props)) {
+    if (p.type === 'asset' || p.type === 'slot')
+      check(
+        parts.some((part) => part.source === '$props.' + name),
+        `Unbound ${p.type}: ${name}`,
+      )
+  }
   if (toggle)
     check(parts.filter((p) => p.type === 'ToggleThumb').length === 1, 'Toggle needs one thumb')
   function verifyStyles(overrides: Overrides) {
