@@ -40,13 +40,23 @@ try {
   for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies'])
     assert.deepEqual(manifest[field] ?? {}, {})
   assert.deepEqual(readdirSync(installed).sort(), ['dist', 'package.json'])
-  assert.deepEqual(readdirSync(join(installed, 'dist')).sort(), ['v3.cjs', 'v3.d.cts', 'v4.css'])
+  assert.deepEqual(readdirSync(join(installed, 'dist')).sort(), [
+    'v3-web.cjs',
+    'v3-web.d.cts',
+    'v3.cjs',
+    'v3.d.cts',
+    'v4.css',
+  ])
 
   write(
     'tailwind.config.cts',
     `
     import preset = require('@spec-ui/tailwind/v3')
+    import web = require('@spec-ui/tailwind/v3-web')
     import type { Config } from 'tailwindcss-v3'
+    const webApp = {content: [],presets:[web]} satisfies Config
+    const dark: string = preset.theme.extend.colors['sui-dark-action-primary']
+    const dynamic: string = web.theme.extend.colors['sui-action-primary']
     const color: string = preset.theme.extend.colors['sui-action-primary']
     // @ts-expect-error The declaration must preserve the generated token keys.
     preset.theme.extend.colors['sui-missing-token']
@@ -74,17 +84,19 @@ try {
     const config = require('./tailwind.config.cjs')
     async function verify() {
       const legacy = await postcss([v3(config)]).process('@tailwind utilities;', { from: undefined })
+      const web = await postcss([v3({...config,presets:[require('@spec-ui/tailwind/v3-web')]})]).process('@tailwind base; @tailwind utilities;', { from: undefined })
       const modern = await postcss([v4()]).process(
         '@import "tailwindcss" source(none); @import "@spec-ui/tailwind/v4.css"; @source inline("bg-sui-action-primary");',
         { from: 'global.css' }
       )
-      for (const {css} of [legacy, modern]) assert(css.includes('.bg-sui-action-primary'))
+      for(const {css} of [web,modern]) assert(css.includes('data-theme')&&css.includes('var(--sui-'))
+      for (const {css} of [legacy, web, modern]) assert(css.includes('.bg-sui-action-primary'))
     }
     verify().catch(error => { console.error(error); process.exitCode = 1 })
   `,
   )
   run('exec', 'node', 'verify.cjs')
-  console.log(lib.name, 'standalone v3 and v4 builds passed')
+  console.log(lib.name, 'standalone v3, v3-web and v4 builds passed')
 } finally {
   rmSync(cwd, { recursive: true, force: true })
 }

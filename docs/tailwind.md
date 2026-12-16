@@ -14,7 +14,7 @@ pnpm add -D ./spec-ui-tailwind-0.1.0.tgz
 
 | 환경                         | 추가할 설정                         | 검증 버전                             |
 | ---------------------------- | ----------------------------------- | ------------------------------------- |
-| React 웹 + Tailwind v3       | `@spec-ui/tailwind/v3` 프리셋       | Tailwind CSS 3.4.17                   |
+| React 웹 + Tailwind v3       | `@spec-ui/tailwind/v3-web` 프리셋   | Tailwind CSS 3.4.17                   |
 | React 웹 + Tailwind v4       | `@spec-ui/tailwind/v4.css` 가져오기 | Tailwind CSS 4.1.12                   |
 | React Native + NativeWind v2 | `@spec-ui/tailwind/v3` 프리셋       | NativeWind 2.0.11, Tailwind CSS 3.3.2 |
 
@@ -25,9 +25,11 @@ pnpm add -D ./spec-ui-tailwind-0.1.0.tgz
 ```js
 module.exports = {
   content: ['./src/**/*.{js,ts,jsx,tsx}'],
-  presets: [require('@spec-ui/tailwind/v3')],
+  presets: [require('@spec-ui/tailwind/v3-web')],
 }
 ```
+
+`v3-web`은 `@tailwind base;`에서 색상별 RGB 변수를 선언합니다. 앱의 CSS 진입점에 `@tailwind base;`와 `@tailwind utilities;`를 포함하세요. `bg-sui-action-primary/50`처럼 불투명도를 함께 지정할 수 있습니다. 기존 `@spec-ui/tailwind/v3`는 색상을 고정해야 하는 앱에서도 계속 사용할 수 있습니다.
 
 프리셋은 [`theme.extend` 병합 규칙](https://v3.tailwindcss.com/docs/presets)을 사용합니다. 앱에서 사용하는 다른 프리셋, `content`, `theme.extend`, `plugins`는 그대로 유지하세요. `sui-`는 추가한 테마 값의 이름에만 붙습니다. Tailwind 전체의 `prefix` 설정은 바뀌지 않습니다.
 
@@ -40,7 +42,20 @@ module.exports = {
 @import '@spec-ui/tailwind/v4.css';
 ```
 
-공유 CSS의 [`@theme` 선언](https://tailwindcss.com/docs/theme#sharing-across-projects)이 기본 테마에 변수를 추가합니다. 예를 들어 `--color-sui-action-primary`에서 `bg-sui-action-primary`와 `text-sui-action-primary`를 사용할 수 있습니다.
+공유 CSS의 [`@theme inline` 선언](https://tailwindcss.com/docs/theme#sharing-across-projects)이 기본 테마에 변수를 추가합니다. 예를 들어 `--color-sui-action-primary`에서 `bg-sui-action-primary`와 `text-sui-action-primary`를 사용할 수 있습니다.
+
+`v3-web`과 `v4.css` 모두 같은 클래스로 색상을 전환합니다. 아래 예제의 `system`을 `light`나 `dark`로 바꾸거나, `html` 또는 상위 요소에서 지정하세요. `@spec-ui/react`를 함께 사용한다면 [ThemeProvider](themes.md)가 이 속성을 설정합니다.
+
+```html
+<section data-theme="system" class="bg-sui-surface-canvas text-sui-content-default">
+  <p>운영체제 설정을 따릅니다.</p>
+  <div data-theme="light" class="bg-sui-surface-raised text-sui-content-default">
+    이 영역은 라이트입니다.
+  </div>
+</section>
+```
+
+다크 사양이 빠진 빌드에서는 세 모드가 모두 라이트로 보입니다. 다크 전용 미디어 쿼리도 생성하지 않습니다.
 
 ### NativeWind v2
 
@@ -50,6 +65,31 @@ module.exports = {
 module.exports = {
   content: ['./App.{js,jsx,ts,tsx}', './src/**/*.{js,ts,jsx,tsx}'],
   presets: [require('@spec-ui/tailwind/v3')],
+}
+```
+
+NativeWind v2는 Babel 변환 때 색상값을 확정합니다. `dark:` 조건에 `sui-dark-` 색상을 명시하세요. 치수와 투명도는 두 모드가 공유합니다.
+
+```tsx
+<View className="bg-sui-surface-canvas p-sui-md dark:bg-sui-dark-surface-canvas">
+  <Text className="text-sui-content-default dark:text-sui-dark-content-default">저장</Text>
+</View>
+```
+
+`dark.yaml`이 없어도 `sui-dark-` 이름은 유지되고 라이트 값으로 연결됩니다. `dark:`는 NativeWind의 색상 설정을 따릅니다. 앱에서 직접 모드를 고르는 경우 아래 컴포넌트를 최상위 `ThemeProvider` 안에 한 번 렌더링하면 NativeWind도 실제 적용된 테마를 따릅니다. 이 설정은 앱 전체에 영향을 주므로 중첩된 각 영역에 두지 마세요.
+
+```tsx
+import { useEffect } from 'react'
+import { useColorScheme } from 'nativewind'
+import { useTheme } from '@spec-ui/react-native'
+
+function NativeWindTheme() {
+  const { resolvedTheme } = useTheme()
+  const { setColorScheme } = useColorScheme()
+  useEffect(() => {
+    setColorScheme(resolvedTheme)
+  }, [resolvedTheme, setColorScheme])
+  return null
 }
 ```
 
@@ -65,7 +105,7 @@ React 웹에서는 일반 HTML 요소에 적용합니다.
 </div>
 ```
 
-React Native에서는 NativeWind가 처리하는 `View`와 `Text`에 적용합니다.
+React Native에서 라이트 색상을 고정하는 예제입니다. NativeWind가 처리하는 `View`와 `Text`에 적용합니다.
 
 ```tsx
 <View className="rounded-sui-md bg-sui-action-primary p-sui-md">
@@ -96,7 +136,7 @@ React Native에서는 NativeWind가 처리하는 `View`와 `Text`에 적용합�
 
 - 토큰 경로의 점과 camelCase 단어 경계를 하이픈으로 바꾸고 소문자로 표기합니다. 해당 분류의 맨 앞에 있는 `color.`, `spacing.`, `radius.`, `opacity.`는 생략합니다.
 - `text.size`와 `text.height`는 각각 기본 글자 크기와 줄 높이입니다. 반경과 이 두 값을 제외한 치수는 `spacing`으로 매핑합니다. `control`과 `switch` 같은 경로는 이름에 남습니다.
-- 색상은 HEX, 치수는 `px`, 투명도는 단위 없는 값으로 생성합니다. 별칭은 자신의 이름을 유지합니다. `color.teal`과 이를 참조하는 `action.primary`는 값이 같아도 서로 다른 클래스를 제공합니다.
+- 정적 프리셋의 색상은 HEX, 웹 테마 색상은 CSS 변수, 치수는 `px`, 투명도는 단위 없는 값으로 생성합니다. 별칭은 자신의 이름을 유지합니다. 라이트의 `color.teal`과 이를 참조하는 `action.primary`는 값이 같아도 서로 다른 클래스를 제공합니다.
 - `action.labelPressed`와 `action.label.pressed`처럼 같은 클래스 이름을 만드는 토큰은 검증 단계에서 두 이름과 함께 오류를 표시합니다. 원본 토큰 이름을 구분하고 참조도 갱신하세요.
 - 플랫폼에서 지원하는 스타일 속성에 맞는 클래스를 사용하세요. 예를 들어 `ring-sui-focus-ring`은 웹 포커스 표시용입니다.
 
@@ -107,24 +147,26 @@ flowchart TD
     accTitle: 디자인 토큰과 Tailwind 설정의 생성 흐름
     accDescr: 세 생성기가 같은 테마를 사용합니다. Tailwind 패키지는 v3 프리셋과 v4 CSS를 각각 필요한 앱에 제공합니다.
     Tokens["Design Tokens<br/>YAML"] --> Compiler["Compiler"]
-    Compiler --> IR["Resolved Theme IR"]
+    Compiler --> IR["Light + optional Dark"]
     IR --> WebGen["React Generator"]
     IR --> NativeGen["React Native Generator"]
     IR --> TailwindGen["Tailwind Generator"]
     WebGen --> Web["@spec-ui/react"]
     NativeGen --> Native["@spec-ui/react-native"]
     subgraph Package["@spec-ui/tailwind"]
-        Preset["Tailwind v3 Preset"]
+        Preset["v3 · 정적 팔레트"]
+        WebPreset["v3-web · CSS 변수"]
         Theme["Tailwind v4 Theme CSS"]
     end
     TailwindGen --> Preset
     TailwindGen --> Theme
-    Preset --> React3["React + Tailwind v3"]
+    TailwindGen --> WebPreset
+    WebPreset --> React3["React + Tailwind v3"]
     Preset --> NW["React Native + NativeWind v2"]
     Theme --> React4["React + Tailwind v4"]
 ```
 
-저장소의 `specs/tokens/light.yaml`을 수정한 후 실행합니다.
+저장소의 [테마 작성 규칙](themes.md)에 따라 `specs/tokens`의 공통 토큰이나 팔레트를 수정한 후 실행합니다.
 
 ```sh
 pnpm spec validate

@@ -5,12 +5,32 @@ import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import { spawn, spawnSync } from 'node:child_process'
 import { resolve, join } from 'node:path'
-import { mkdtempSync, rmSync, cpSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
+import {
+  readdirSync,
+  mkdtempSync,
+  rmSync,
+  cpSync,
+  writeFileSync,
+  readFileSync,
+  existsSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 
 function commonTheme(cwd: string) {
   const base = join(cwd, 'specs/tokens/base.yaml')
   return existsSync(base) ? base : join(cwd, 'specs/tokens/light.yaml')
+}
+
+function addDark(cwd: string, value: string) {
+  const { theme } = compile(join(cwd, 'specs'))
+  const tokens = Object.fromEntries(
+    Object.entries(theme.tokens).filter(([, token]) => token.type === 'color'),
+  )
+  tokens['action.primary'] = { type: 'color', value }
+  writeFileSync(
+    join(cwd, 'specs/tokens/dark.yaml'),
+    JSON.stringify({ ...theme, name: 'dark', tokens }),
+  )
 }
 
 const extraTokens = `
@@ -108,14 +128,6 @@ test(
     const lines = createInterface({ input: child.stdout })
     const theme = commonTheme(cwd)
     let step = 0
-    const addDark = (value: string) => {
-      const { theme } = compile(join(cwd, 'specs'))
-      const tokens = Object.fromEntries(
-        Object.entries(theme.tokens).filter(([, token]) => token.type === 'color'),
-      )
-      tokens['action.primary'] = { type: 'color', value }
-      writeFileSync(dark, JSON.stringify({ ...theme, name: 'dark', tokens }))
-    }
     for await (const line of lines) {
       if (!line.startsWith('watch:')) continue
       if (step++ === 0) {
@@ -134,14 +146,14 @@ test(
       const preset = readFileSync(join(cwd, 'packages/tailwind/dist/v3.cjs'), 'utf8')
       const themes = JSON.parse(readFileSync(join(cwd, 'generated/themes.json'), 'utf8'))
       if (step === 2) {
-        addDark('#112233')
+        addDark(cwd, '#112233')
         continue
       }
       if (step === 3 || step === 4) {
         const expected = step === 3 ? '#112233' : '#334455'
         assert.equal(themes.dark['action.primary'], expected)
         assert(css.includes(expected) && preset.includes(expected))
-        if (step === 3) addDark('#334455')
+        if (step === 3) addDark(cwd, '#334455')
         else rmSync(dark)
         continue
       }
@@ -181,8 +193,39 @@ test('legacy light.yaml alone supports all targets and malformed palettes fail b
   ]) {
     assert.doesNotMatch(readFileSync(join(cwd, 'packages', file), 'utf8'), /prefers-color-scheme/)
   }
+  // A round trip must remove every dark value and restore the exact light-only tree.
+  const outputs = () =>
+    Object.fromEntries(
+      [
+        'generated',
+        'packages/react/generated',
+        'packages/react-native/generated',
+        'packages/tailwind/generated',
+      ].flatMap((dir) =>
+        readdirSync(join(cwd, dir)).map((file) => [
+          join(dir, file),
+          readFileSync(join(cwd, dir, file), 'utf8'),
+        ]),
+      ),
+    )
+  const light = outputs()
+  addDark(cwd, '#112233')
+  assert.equal(run('generate').status, 0)
+  const both = outputs()
+  for (const file of [
+    'react/generated/styles.css',
+    'react-native/generated/tokens.ts',
+    'tailwind/generated/v4.css',
+  ]) {
+    assert.match(both[join('packages', file)], /#112233/)
+  }
+  assert.equal(both['generated/tokens.json'], light['generated/tokens.json'])
   writeFileSync(path('dark'), 'version: invalid')
   const result = run('generate')
   assert.equal(result.status, 1)
   assert.match(result.stderr, /dark.yaml/)
+  assert.deepEqual(outputs(), both)
+  rmSync(path('dark'))
+  assert.equal(run('generate').status, 0)
+  assert.deepEqual(outputs(), light)
 })

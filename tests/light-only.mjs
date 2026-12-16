@@ -1,0 +1,55 @@
+import { execFileSync } from 'node:child_process'
+import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { tmpdir } from 'node:os'
+import assert from 'node:assert/strict'
+
+// Keep active watch sessions, generated files and tarballs in the source checkout intact.
+const cwd = mkdtempSync(join(tmpdir(), 'spec-ui-light-'))
+const pnpm = (...args) =>
+  execFileSync('pnpm', args, {
+    cwd,
+    stdio: 'inherit',
+    env: { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1' },
+  })
+try {
+  const ignored = new Set([
+    'node_modules',
+    'dist',
+    'generated',
+    '.expo',
+    'coverage',
+    '.test-output',
+  ])
+  for (const path of [
+    'package.json',
+    'pnpm-workspace.yaml',
+    'pnpm-lock.yaml',
+    'tsconfig.json',
+    '.npmrc',
+    'apps',
+    'packages',
+    'specs',
+    'tests',
+  ]) {
+    cpSync(path, join(cwd, path), {
+      recursive: true,
+      filter: (source) =>
+        !ignored.has(basename(source)) &&
+        source !== join('specs', 'tokens', 'dark.yaml') &&
+        source !== join('specs', 'tokens', 'dark.yml'),
+    })
+  }
+  pnpm('install', '--prefer-offline', '--frozen-lockfile', '--reporter=silent')
+  pnpm('spec', 'validate')
+  pnpm('test')
+  assert.deepEqual(
+    Object.keys(JSON.parse(readFileSync(join(cwd, 'generated/themes.json'), 'utf8'))),
+    ['light'],
+  )
+  pnpm('--filter', '@spec-ui/playground-web', 'build', '--logLevel', 'error')
+  pnpm('--filter', '@spec-ui/playground-native', 'build')
+  pnpm('verify:packages')
+} finally {
+  rmSync(cwd, { recursive: true, force: true })
+}

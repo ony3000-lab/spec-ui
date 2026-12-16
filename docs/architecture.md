@@ -18,7 +18,7 @@ flowchart TD
     accDescr: 컴파일러가 만든 공통 IR에서 웹과 네이티브 패키지, Tailwind 설정, API 문서, 아이콘 목록, 계약 테스트 사례를 생성합니다.
     subgraph Source["단일 원천 사양"]
         Components["Component Specs<br/>YAML"]
-        Tokens["Design Tokens<br/>YAML"]
+        Tokens["Design Tokens<br/>base · light · dark"]
         Assets["Icon Assets<br/>SVG"]
         Schema["JSON Schema"]
     end
@@ -29,7 +29,7 @@ flowchart TD
     Assets --> Compiler
     Schema --> Compiler
 
-    Compiler["Compiler<br/>파싱 및 검증"] --> IR["Framework-independent IR"]
+    Compiler["Compiler<br/>파싱 · 테마 병합 · 검증"] --> IR["Framework-independent IR"]
 
     IR --> WebGen["React Generator"]
     IR --> NativeGen["React Native Generator"]
@@ -37,9 +37,10 @@ flowchart TD
     IR --> TailwindGen["Tailwind Generator"]
     TailwindGen --> Tailwind["@spec-ui/tailwind"]
 
-    Shared["Shared Generator<br/>공통 타입 및 벡터 JSX"]
+    Shared["Shared Generator<br/>테마 · 타입 · 벡터 JSX"]
     Shared -.-> WebGen
     Shared -.-> NativeGen
+    Shared -.-> TailwindGen
 
     WebGen --> WebAdapter["Base UI Adapter"]
     NativeGen --> NativeAdapter["Zest UI Adapter"]
@@ -58,16 +59,16 @@ flowchart TD
     IR -.-> Future["Future Generators"]
 ```
 
-실선은 현재의 처리 흐름을 나타냅니다. `Shared Generator`에서 나가는 점선은 두 생성기가 공유하는 기능을, `Future Generators`로 향하는 점선은 새 플랫폼을 연결할 위치를 보여 줍니다.
+실선은 현재의 처리 흐름을 나타냅니다. `Shared Generator`에서 나가는 점선은 각 생성기가 공유하는 기능을, `Future Generators`로 향하는 점선은 새 플랫폼을 연결할 위치를 보여 줍니다.
 
 ### 사양에서 패키지까지
 
 1. **입력과 검증** — [컴포넌트 YAML](../specs/components)은 구조, 동작, 접근성, 예제를 정의합니다. [테마 YAML](../specs/tokens)은 스타일 값과 토큰 간 참조를, [SVG 원본](../specs/assets/icons)은 아이콘의 모양을 제공합니다. 컴파일러는 YAML을 [JSON Schema](../specs/schemas)로 검사한 뒤 속성 바인딩, 슬롯 타입, 토큰과 자산 참조를 검증합니다.
-2. **공통 중간 표현** — 컴파일러는 토큰 참조를 해석하고 SVG를 벡터 노드로 변환합니다. [LibraryIR](../packages/compiler/src/types.ts)은 검증된 컴포넌트, 해석된 테마, 아이콘을 담습니다. 플랫폼별 어댑터가 이 데이터를 읽어 웹에서는 `Action`을 Base UI의 Button으로, 네이티브에서는 Zest UI의 Button으로 구현합니다.
-3. **소스 생성** — `pnpm spec generate`는 각 플랫폼 패키지의 `generated/`에 TypeScript 소스(`.ts`, `.tsx`)를 씁니다. 웹에는 `styles.css`, 네이티브에는 `tokens.ts`도 생성합니다. `--target`으로 특정 패키지만 선택해도 공통 문서와 사례는 함께 갱신합니다.
-4. **패키지 빌드** — `pnpm build`는 소스 생성 후 두 패키지의 TypeScript를 컴파일합니다. 각 패키지의 `dist/`에 JavaScript와 타입 선언을 출력하며, 웹에는 CSS도 복사합니다. Tailwind 패키지는 생성된 `v3.cjs`, `v3.d.cts`, `v4.css`를 `dist/`로 복사합니다.
+2. **공통 중간 표현** — 컴파일러는 [테마 해석기](../packages/compiler/src/theme.ts)에서 선택 파일 `base.yaml`을 필수 `light.yaml` 및 선택 파일 `dark.yaml`과 각각 병합합니다. 병합 후 각 테마에서 참조를 해석하고 SVG를 벡터 노드로 변환합니다. [LibraryIR](../packages/compiler/src/types.ts)은 검증된 컴포넌트, 테마 집합 `themes`, 아이콘을 담습니다. `theme`은 기존과 같이 `themes.light`를 가리키고 `themes.dark`는 다크 사양이 있을 때만 존재합니다. 플랫폼별 어댑터가 이 데이터를 읽어 웹에서는 `Action`을 Base UI의 Button으로, 네이티브에서는 Zest UI의 Button으로 구현합니다.
+3. **소스 생성** — `pnpm spec generate`는 각 플랫폼 패키지의 `generated/`에 TypeScript 소스(`.ts`, `.tsx`)를 씁니다. 두 패키지에는 `theme.tsx`와 `tokens.ts`를, 웹에는 `styles.css`도 생성합니다. `--target`으로 특정 패키지만 선택해도 공통 문서와 사례는 함께 갱신합니다.
+4. **패키지 빌드** — `pnpm build`는 소스 생성 후 두 패키지의 TypeScript를 컴파일합니다. 각 패키지의 `dist/`에 JavaScript와 타입 선언을 출력하며, 웹에는 CSS도 복사합니다. Tailwind 패키지는 생성된 `v3.cjs`, `v3.d.cts`, `v3-web.cjs`, `v3-web.d.cts`, `v4.css`를 `dist/`로 복사합니다.
 
-[Tailwind 생성기](../packages/generator-tailwind)는 `LibraryIR.theme`에서 토큰의 이름과 타입을 해석합니다. `spacing.md`를 예로 들면 v3의 `theme.extend.spacing`에 `sui-md`를, v4의 `@theme`에 `--spacing-sui-md`를 추가합니다. 두 버전에서 `p-sui-md`를 사용할 수 있습니다. 이 설정은 앱의 스타일 빌드 과정에서 사용합니다. [Tailwind 연동 가이드](tailwind.md)에서 플랫폼별 설정을 확인하세요.
+[Tailwind 생성기](../packages/generator-tailwind)는 `LibraryIR.themes`에서 토큰의 이름과 타입을 해석합니다. `spacing.md`를 예로 들면 v3의 `theme.extend.spacing`에 `sui-md`를, v4의 `@theme inline`에 `--spacing-sui-md`를 추가합니다. 두 버전에서 `p-sui-md`를 사용할 수 있습니다. 이 설정은 앱의 스타일 빌드 과정에서 사용합니다. [Tailwind 연동 가이드](tailwind.md)에서 플랫폼별 설정을 확인하세요.
 
 ### 문서와 검증에 쓰이는 데이터
 
@@ -77,7 +78,8 @@ flowchart TD
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 컴포넌트별 Markdown | 각 컴포넌트의 속성, 기본값, 이벤트와 예제를 설명합니다.                                                                                                    |
 | `contracts.json`    | [계약 테스트](../tests/contracts)가 같은 예제를 Playwright와 React Native Testing Library에서 실행합니다. 두 플레이그라운드도 이 파일에서 예제를 읽습니다. |
-| `tokens.json`       | 계약 테스트에서 실제 색상과 크기를 해석된 토큰 값과 비교합니다.                                                                                            |
+| `tokens.json`       | 라이트 테마를 사용하는 기존 소비자에게 토큰 값을 제공합니다.                                                                                               |
+| `themes.json`       | 제공되는 테마별로 계약 테스트에서 실제 색상과 크기를 해석된 토큰 값과 비교합니다.                                                                          |
 | `icons.json`        | 두 플레이그라운드의 갤러리가 아이콘 목록, 선택 가능한 크기와 색상, 크기별 원본 유무를 표시합니다.                                                          |
 
 ## 애플리케이션 실행 구조
@@ -93,7 +95,7 @@ flowchart TD
         WebApp["Web Application"]
         WebPackage["@spec-ui/react"]
         BaseUI["Base UI"]
-        CSS["CSS Custom Properties"]
+        CSS["data-theme · CSS 변수"]
         SVG["Inline SVG"]
         DOM["Browser DOM"]
 
@@ -111,7 +113,7 @@ flowchart TD
         NativeApp["Native Application"]
         NativePackage["@spec-ui/react-native"]
         ZestUI["Zest UI"]
-        Styles["StyleSheet & Context"]
+        Styles["Theme Context · StyleSheet"]
         RNSVG["react-native-svg"]
         Platform["iOS / Android"]
 
@@ -128,6 +130,8 @@ flowchart TD
     Web ~~~ Native
 ```
 
+두 패키지는 [동일한 테마 API](themes.md)를 제공합니다. `ThemeProvider`가 요청한 `mode`와 운영체제 설정으로 `resolvedTheme`을 계산합니다. 다크 팔레트가 없으면 라이트로 표시합니다. 웹에서는 `data-theme` 속성과 미디어 쿼리가 CSS 변수를 결정하고, 네이티브에서는 Context가 미리 생성된 스타일과 토큰을 선택합니다. 테마 변경 시 컴포넌트 트리를 유지합니다.
+
 예를 들어 `<Button label="저장" startIcon={<Icon name="check" />} />`을 누르면 레이블과 시작 아이콘이 버튼의 눌림 상태에 지정된 전경색을 따릅니다.
 
 - **웹**에서는 Base UI 컨트롤에 CSS 상태 선택자를 적용합니다. 텍스트는 `color`를 상속하고, 인라인 SVG는 상속된 `--sui-foreground`를 `currentColor`에 반영해 채움과 선을 그립니다.
@@ -137,17 +141,17 @@ flowchart TD
 
 ## 패키지별 책임과 의존 관계
 
-| 패키지                                                                  | 책임                                                         | 주요 의존 관계                                                                                               |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| [`@spec-ui/cli`](../packages/cli)                                       | 검증, 생성, 변경 감지, 생성 결과 비교를 조율합니다.          | 컴파일러를 호출하고 선택한 생성기를 동적으로 불러옵니다.                                                     |
-| [`@spec-ui/compiler`](../packages/compiler)                             | 사양과 자산을 검증하고 공통 IR을 만듭니다.                   | `yaml`, `ajv`, `saxes`, `svg-pathdata`                                                                       |
-| [`@spec-ui/generator-shared`](../packages/generator-shared)             | 공개 속성 타입, 내보내기 코드, 슬롯과 벡터 JSX를 생성합니다. | 컴파일러의 IR 타입과 공통 함수                                                                               |
-| [`@spec-ui/generator-react`](../packages/generator-react)               | Base UI 어댑터로 웹 컴포넌트와 CSS를 생성합니다.             | 컴파일러, 공통 생성기                                                                                        |
-| [`@spec-ui/generator-react-native`](../packages/generator-react-native) | Zest UI 어댑터로 네이티브 컴포넌트와 스타일을 생성합니다.    | 컴파일러, 공통 생성기                                                                                        |
-| [`@spec-ui/generator-tailwind`](../packages/generator-tailwind)         | 토큰을 유틸리티 이름에 연결하고 이름 충돌을 검사합니다.      | 컴파일러의 테마 IR                                                                                           |
-| [`@spec-ui/tailwind`](../packages/tailwind)                             | v3 프리셋, 타입 선언, v4 테마 CSS를 제공합니다.              | 런타임 의존성이 없습니다.                                                                                    |
-| [`@spec-ui/react`](../packages/react)                                   | 웹 앱에 컴포넌트, 타입, CSS를 제공합니다.                    | `@base-ui/react`에 의존하며 앱에서 React와 React DOM을 제공합니다.                                           |
-| [`@spec-ui/react-native`](../packages/react-native)                     | 네이티브 앱에 컴포넌트와 타입을 제공합니다.                  | `@limonify/zest-ui`에 의존하며 앱에서 React, React Native, Gesture Handler, `react-native-svg`를 제공합니다. |
+| 패키지                                                                  | 책임                                                                             | 주요 의존 관계                                                                                               |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| [`@spec-ui/cli`](../packages/cli)                                       | 검증, 생성, 변경 감지, 생성 결과 비교를 조율합니다.                              | 컴파일러를 호출하고 선택한 생성기를 동적으로 불러옵니다.                                                     |
+| [`@spec-ui/compiler`](../packages/compiler)                             | 사양과 자산을 검증하고 공통 IR을 만듭니다.                                       | `yaml`, `ajv`, `saxes`, `svg-pathdata`                                                                       |
+| [`@spec-ui/generator-shared`](../packages/generator-shared)             | 공개 속성 타입, 내보내기 코드, 테마 API, CSS 범위, 슬롯과 벡터 JSX를 생성합니다. | 컴파일러의 IR 타입과 공통 함수                                                                               |
+| [`@spec-ui/generator-react`](../packages/generator-react)               | Base UI 어댑터로 웹 컴포넌트와 CSS를 생성합니다.                                 | 컴파일러, 공통 생성기                                                                                        |
+| [`@spec-ui/generator-react-native`](../packages/generator-react-native) | Zest UI 어댑터로 네이티브 컴포넌트와 스타일을 생성합니다.                        | 컴파일러, 공통 생성기                                                                                        |
+| [`@spec-ui/generator-tailwind`](../packages/generator-tailwind)         | 토큰을 유틸리티 이름에 연결하고 이름 충돌을 검사합니다.                          | 컴파일러의 테마 IR과 공통 생성기의 CSS 범위                                                                  |
+| [`@spec-ui/tailwind`](../packages/tailwind)                             | v3 정적·웹 프리셋, 타입 선언, v4 테마 CSS를 제공합니다.                          | 런타임 의존성이 없습니다.                                                                                    |
+| [`@spec-ui/react`](../packages/react)                                   | 웹 앱에 컴포넌트, 타입, CSS를 제공합니다.                                        | `@base-ui/react`에 의존하며 앱에서 React와 React DOM을 제공합니다.                                           |
+| [`@spec-ui/react-native`](../packages/react-native)                     | 네이티브 앱에 컴포넌트와 타입을 제공합니다.                                      | `@limonify/zest-ui`에 의존하며 앱에서 React, React Native, Gesture Handler, `react-native-svg`를 제공합니다. |
 
 ## 확장 방법
 
@@ -157,7 +161,7 @@ flowchart TD
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | 기존 요소를 조합한 컴포넌트 | `specs/components/`에 YAML과 예제를 추가합니다.                                                                        | `pnpm test`로 양쪽 패키지의 생성 결과와 새 예제를 확인합니다.                                      |
 | 기본 요소                   | 스키마와 IR 타입, 검증기, 두 플랫폼 어댑터를 확장하고 계약 테스트를 추가합니다.                                        | `pnpm test`로 잘못된 사양의 거부와 두 플랫폼의 렌더링을 확인합니다.                                |
-| 디자인 토큰                 | 테마에 토큰을 정의하고 컴포넌트 스타일 또는 Tailwind 클래스에서 사용합니다.                                            | `pnpm spec validate`로 타입, 참조, 유틸리티 이름 충돌을 검사하고 `pnpm test`로 값을 확인합니다.    |
+| 디자인 토큰                 | 공통 파일 또는 사용 중인 모든 색상 팔레트에 토큰을 정의하고 컴포넌트 스타일 또는 Tailwind 클래스에서 사용합니다.       | `pnpm spec validate`로 타입, 참조, 유틸리티 이름 충돌을 검사하고 `pnpm test`로 값을 확인합니다.    |
 | 아이콘                      | `specs/assets/icons/`에 기본 `{name}.svg`를 추가합니다. 특정 크기에서 도형이 다르면 `{name}.{size}.svg`도 추가합니다.  | `pnpm build` 후 `IconName`과 갤러리에서 크기별 원본 선택을 확인합니다.                             |
 | 플랫폼                      | `Generator`의 대상 타입과 CLI 대상 목록을 확장합니다. 생성기, 어댑터, 출력 패키지, 빌드 명령과 검증 절차를 추가합니다. | 공통 계약 사례를 실행하고 `pnpm verify:packages`로 새 패키지의 독립 설치와 번들 빌드를 검증합니다. |
 

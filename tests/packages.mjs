@@ -48,7 +48,7 @@ for (const target of ['react', 'react-native']) {
     write(
       'index.tsx',
       `import React, {useState} from 'react'
-      import {Button,Switch,Icon,IconButton,type IconName,type IconSize,type IconColor} from '${lib.name}'
+      import {ThemeProvider,useTheme,type ThemeMode,type ThemeContextValue,type ThemeProviderProps,type ResolvedTheme,type ThemeTokens,Button,Switch,Icon,IconButton,type IconName,type IconSize,type IconColor} from '${lib.name}'
       ${native ? "import {registerRootComponent} from 'expo'" : "import '@spec-ui/react/styles.css'; import {createRoot} from 'react-dom/client'"}
       const glyph:IconName='search'
       const size:IconSize=16
@@ -62,16 +62,34 @@ for (const target of ['react', 'react-native']) {
       // @ts-expect-error Only icon elements are accepted.
       const badSlot=<Button label="X" startIcon="check"/>
       function App(){
+        const [mode,setMode]=useState<ThemeMode>('system')
+        const props:ThemeProviderProps={mode,onModeChange:setMode,children:<Content/>}
+        return <ThemeProvider {...props}/>
+      }
+      function Content(){
+        const theme:ThemeContextValue=useTheme()
+        const tokens:ThemeTokens=theme.tokens
+        const resolved:ResolvedTheme=theme.resolvedTheme
+        const primary:string=tokens['action.primary']
+        const dark:boolean=theme.availableThemes.includes('dark')
+        // @ts-expect-error The public mode is a closed union.
+        const wrong:ThemeMode='auto'
+
         const [on,setOn]=useState(false)
         return <><Button label="Save" startIcon={<Icon name={glyph} size={size}/>} endIcon={<Icon name="check" color={tone}/>} size="sm" onPress={()=>setOn(true)} ${native ? 'testID="save"' : 'className="save"'} />
-          <IconButton icon="close" label="Close"/>
+          <IconButton icon="close" label="Close" onPress={()=>theme.setMode(resolved==="light"?"dark":"light")}/>
           <Switch checked={on} onCheckedChange={setOn} label="Notify" /></>
       }
       ${native ? 'registerRootComponent(App)' : 'createRoot(document.body).render(<App />)'}`,
     )
     if (native)
       write('app.json', {
-        expo: { name: 'Standalone', slug: 'standalone', platforms: ['ios', 'android'] },
+        expo: {
+          userInterfaceStyle: 'automatic',
+          name: 'Standalone',
+          slug: 'standalone',
+          platforms: ['ios', 'android'],
+        },
       })
     else write('index.html', '<script type="module" src="/index.tsx"></script>')
     run('install', '--prefer-offline', '--reporter=append-only', '--ignore-scripts')

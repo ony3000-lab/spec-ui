@@ -142,7 +142,10 @@ try {
   const dark = themes.dark ? 'dark' : 'light'
   const state = async (mode, theme) => {
     await page.waitForFunction(
-      (text) => document.querySelector('#theme-state')?.textContent === text,
+      // In light-only builds the server and client text match before hydration.
+      (text) =>
+        typeof window.snapshot === 'function' &&
+        document.querySelector('#theme-state')?.textContent === text,
       mode + ':' + theme,
     )
     assert.deepEqual(await page.evaluate(() => window.snapshot()), [
