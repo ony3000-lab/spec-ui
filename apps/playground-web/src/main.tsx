@@ -1,12 +1,22 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Button, Switch } from '@spec-ui/react'
+import {
+  Button,
+  Switch,
+  Icon,
+  IconButton,
+  type IconProps,
+  type IconName,
+  type IconColor,
+  type IconSize,
+} from '@spec-ui/react'
 import '@spec-ui/react/styles.css'
-import { examples, code, type Kind, type Sample } from '../../examples'
+import catalog from '../../../generated/icons.json'
+import { examples, code, iconCode, type Kind, type Sample } from '../../examples'
 import './app.css'
 
-function Preview({ kind, sample }: { kind: Kind; sample: Sample }) {
-  const { label, disabled, size, checked, defaultChecked } = sample.props
+function Preview({ kind, sample }: { kind: Kind; sample: Sample<IconProps> }) {
+  const { label, disabled, size, checked, defaultChecked, startIcon, endIcon } = sample.props
   const [calls, record] = useState(0)
   const [enabled, change] = useState(checked ?? defaultChecked ?? false)
   const [message, notify] = useState('복사')
@@ -27,6 +37,8 @@ function Preview({ kind, sample }: { kind: Kind; sample: Sample }) {
           <Button
             label={label}
             size={size}
+            startIcon={startIcon && <Icon {...startIcon.props} />}
+            endIcon={endIcon && <Icon {...endIcon.props} />}
             disabled={disabled}
             onPress={() => record((n) => n + 1)}
           />
@@ -64,8 +76,13 @@ function Preview({ kind, sample }: { kind: Kind; sample: Sample }) {
 }
 
 function Panel({ kind }: { kind: Kind }) {
-  const samples = examples(kind)
-  const [index, select] = useState(0)
+  const samples = examples<IconProps>(kind)
+  const [index, select] = useState(() =>
+    Math.max(
+      0,
+      samples.findIndex((sample) => sample.props.startIcon && sample.props.endIcon),
+    ),
+  )
   return (
     <article>
       <h2>{kind}</h2>
@@ -81,6 +98,67 @@ function Panel({ kind }: { kind: Kind }) {
   )
 }
 
+const items = catalog.items as { name: IconName; sizes: number[] }[]
+function Gallery() {
+  const [name, select] = useState<IconName>('search')
+  const [size, resize] = useState<IconSize>(16)
+  const [color, recolor] = useState<IconColor>('primary')
+  const [count, press] = useState(0)
+  const selected = items.find((item) => item.name === name) ?? items[0]
+  const file = selected.name + (selected.sizes.includes(size) ? '.' + size : '') + '.svg'
+  return (
+    <article className="gallery">
+      <div className="tools">
+        <h2>Icon</h2>
+        <div className="options" role="group" aria-label="아이콘 크기">
+          <strong>크기</strong>
+          {(catalog.sizes as IconSize[]).map((v) => (
+            <button key={v} aria-pressed={size === v} onClick={() => resize(v)}>
+              {v}
+            </button>
+          ))}
+        </div>
+        <div className="options" role="group" aria-label="아이콘 색상">
+          <strong>색상</strong>
+          {(catalog.colors as IconColor[]).map((v) => (
+            <button key={v} aria-pressed={color === v} onClick={() => recolor(v)}>
+              {v}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className={'tiles ' + (color === 'inverse' ? 'dark' : '')}>
+        {items.map((item) => (
+          <button
+            key={item.name}
+            className="tile"
+            aria-pressed={item.name === selected.name}
+            onClick={() => select(item.name)}
+          >
+            <span>
+              <Icon name={item.name} size={size} color={color} />
+            </span>
+            {item.name}
+          </button>
+        ))}
+      </div>
+      <div className="inspect">
+        <div>
+          <code>{iconCode(selected.name, size, color)}</code>
+          <small>원본 · {file}</small>
+        </div>
+        <div className="setting">
+          <small aria-live="polite">IconButton · {count}회</small>
+          <IconButton
+            icon={selected.name}
+            label={selected.name + ' 실행'}
+            onPress={() => press((n) => n + 1)}
+          />
+        </div>
+      </div>
+    </article>
+  )
+}
 function App() {
   const [version, reset] = useState(0)
   return (
@@ -118,12 +196,13 @@ function App() {
           </button>
         </div>
         <div key={version} className="grid">
+          <Gallery />
           <Panel kind="Button" />
           <Panel kind="Switch" />
         </div>
         <footer>
           <span>Light theme</span>
-          <span>{examples('Button').length + examples('Switch').length} examples</span>
+          <span>{items.length} icons</span>
         </footer>
       </main>
     </>

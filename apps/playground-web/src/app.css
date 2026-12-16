@@ -228,3 +228,122 @@ footer {
     font-size: 12px;
   }
 }
+
+.gallery {
+  grid-column: 1/-1;
+}
+.tools,
+.inspect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.gallery .options {
+  margin: 0;
+  align-items: center;
+  gap: 2px;
+}
+.gallery .options button {
+  padding: 7px 10px;
+}
+.tools strong {
+  font-size: 13px;
+  color: #47615a;
+  margin-right: 8px;
+}
+.tiles {
+  margin: 24px 0 20px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.tile {
+  border: 1px solid #e3ebe7;
+  background: #f7faf9;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 16px 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font:
+    13px/1.4 ui-monospace,
+    monospace;
+  color: #37544d;
+  border-radius: 12px;
+}
+.tile > span {
+  display: flex;
+  height: 36px;
+  align-items: center;
+}
+.tile:hover {
+  border-color: #64a398;
+}
+.tile[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px #007765;
+  background: #e6f8f1;
+  border-color: #007765;
+}
+.dark .tile {
+  background: #253f39;
+  color: #fff;
+}
+.dark .tile[aria-pressed='true'] {
+  background: #007765;
+}
+.inspect small {
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+  display: block;
+  color: #506561;
+}
+.inspect code {
+  color: #016957;
+  overflow-wrap: anywhere;
+}
+article:not(.gallery) {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+}
+article:not(.gallery) .stage {
+  margin-top: auto;
+}
+.intro {
+  margin-top: 38px;
+}
+.options button {
+  padding: 7px 10px;
+}
+@media (max-width: 880px) {
+  .tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tile {
+    font-size: 11px;
+  }
+  .tools {
+    align-items: start;
+    flex-direction: column;
+  }
+  .gallery .options button {
+    padding: 7px;
+    font-size: 13px;
+  }
+  .inspect {
+    align-items: start;
+    flex-direction: column;
+  }
+  .inspect .setting {
+    align-self: end;
+  }
+  .gallery .options {
+    row-gap: 6px;
+  }
+}
