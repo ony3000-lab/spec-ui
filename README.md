@@ -9,6 +9,8 @@ YAML로 작성한 컴포넌트 사양에서 React 웹과 React Native용 TypeScr
 | `@spec-ui/react`        | [Base UI](https://base-ui.com/react/handbook/composition) | CSS 변수와 상태 선택자   | `className`, `id`, `ref` |
 | `@spec-ui/react-native` | [Zest UI](https://github.com/limonify/zest-ui) 0.12.8     | `StyleSheet`와 상태 함수 | `style`, `testID`, `ref` |
 
+앱의 일반 요소에도 같은 디자인 토큰을 적용하려면 독립 패키지 `@spec-ui/tailwind`를 사용하세요. [Tailwind CSS v3·v4 및 NativeWind v2 연동 가이드](docs/tailwind.md)에서 설정과 클래스 이름을 확인할 수 있습니다.
+
 ## 시작하기
 
 Node.js 24.22.0과 pnpm 10.15.0을 사용합니다. 프로젝트 루트에서 실행합니다.
@@ -22,23 +24,23 @@ pnpm web
 
 별도 터미널에서 `pnpm native`를 실행하면 Expo가 시작됩니다. SDK 58과 호환되는 Expo Go 또는 개발 빌드를 사용하세요. 두 예제의 갤러리에서 아이콘 크기와 색상을 바꾸고 선택된 SVG 파일명을 확인할 수 있습니다. 버튼의 아이콘 배치와 크기, 스위치 제어 방식에 따른 결과, 발생한 이벤트 수, JSX를 확인할 수 있습니다.
 
-| 명령                                       | 동작                                                                                        |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `pnpm spec validate`                       | 모든 사양의 스키마, 참조, 타입, 동작 검증                                                   |
-| `pnpm spec generate`                       | 양쪽 패키지 소스, 문서, 테스트 사례 생성                                                    |
-| `pnpm spec generate --target react-native` | 공통 문서·사례와 네이티브 소스만 생성                                                       |
-| `pnpm spec check`                          | 재생성 결과와 현재 생성 파일 비교. 차이가 있으면 수정 없이 실패                             |
-| `pnpm spec watch`                          | 사양 및 SVG 변경 시 재생성 및 예제용 패키지 컴파일                                          |
-| `pnpm build`                               | 생성 후 두 패키지의 JS·타입 선언·웹 CSS 빌드                                                |
-| `pnpm test`                                | 타입 검사와 빌드, 컴파일러·CLI·브라우저·네이티브 동작 검증                                  |
-| `pnpm pack:ui`                             | 두 설치 파일을 루트 `dist/`에 생성                                                          |
-| `pnpm verify:packages`                     | 설치 파일을 생성하고 두 임시 프로젝트에서 독립 설치, 타입 검사, 웹 및 iOS·Android 번들 검증 |
+| 명령                                       | 동작                                                                       |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| `pnpm spec validate`                       | 모든 사양의 스키마, 참조, 타입, 동작 검증                                  |
+| `pnpm spec generate`                       | 컴포넌트 소스, Tailwind 설정, 문서, 테스트 사례 생성                       |
+| `pnpm spec generate --target react-native` | 공통 문서·사례와 네이티브 소스만 생성                                      |
+| `pnpm spec check`                          | 재생성 결과와 현재 생성 파일 비교. 차이가 있으면 수정 없이 실패            |
+| `pnpm spec watch`                          | 사양 및 SVG 변경 시 재생성 및 예제용 패키지 컴파일                         |
+| `pnpm build`                               | 컴포넌트 패키지 두 개와 Tailwind 패키지 빌드                               |
+| `pnpm test`                                | 타입 검사와 빌드, 컴포넌트 계약과 Tailwind·NativeWind 동작 검증            |
+| `pnpm pack:ui`                             | 세 설치 파일을 루트 `dist/`에 생성                                         |
+| `pnpm verify:packages`                     | 세 임시 프로젝트에서 독립 설치, 타입 검사, CSS 및 웹·iOS·Android 빌드 검증 |
 
-`generate`, `check`, `watch`에 `--target react` 또는 `--target react-native`를 붙일 수 있습니다. `watch`는 오류가 발생하면 다음 수정을 기다립니다. 개발 중인 예제 서버와 별도 터미널에서 실행하세요. 사양을 삭제한 뒤에는 `pnpm build`로 배포 디렉토리도 정리하세요.
+`generate`, `check`, `watch`에 `--target react`, `--target react-native` 또는 `--target tailwind`를 붙일 수 있습니다. `watch`는 오류가 발생하면 다음 수정을 기다립니다. 개발 중인 예제 서버와 별도 터미널에서 실행하세요. 사양을 삭제한 뒤에는 `pnpm build`로 배포 디렉토리도 정리하세요.
 
 ## 다른 프로젝트에서 사용하기
 
-`pnpm pack:ui` 실행 후 생성된 해당 플랫폼의 파일을 앱 폴더에 복사하세요. 레지스트리 게시가 필요하지 않습니다.
+`pnpm pack:ui` 실행 후 필요한 패키지의 설치 파일을 앱 폴더에 복사하세요. 레지스트리 게시가 필요하지 않습니다.
 
 ### React 웹
 
@@ -221,6 +223,7 @@ examples:
 - `packages/generator-react`는 Base UI의 Button과 Switch를 조합하고 키보드와 포커스 처리를 유지합니다.
 - `packages/generator-react-native`는 Zest UI 하위 경로에서 두 컨트롤을 가져옵니다. 스위치가 꺼져도 손잡이가 보이도록 어댑터에서 `keepMounted`를 설정합니다.
 - `packages/generator-shared`가 두 React 생성기에 공통으로 필요한 속성 타입과 벡터 JSX를 생성합니다. SVG 파서와 원본 파일은 앱에 필요하지 않습니다.
+- `packages/generator-tailwind`는 해석된 테마를 v3 프리셋과 타입 선언, v4 테마 CSS로 변환합니다.
 - `generated/`에는 컴포넌트별 Markdown, `contracts.json`, 갤러리용 `icons.json`, 해석된 `tokens.json`이 생성됩니다. 패키지의 `generated/`에는 소스가, `dist/`에는 배포 파일이 생성됩니다. 생성 전용 디렉토리는 다시 생성할 때 덮어쓰거나 정리되므로 직접 수정하지 않습니다.
 - 새 동작이나 요소를 추가할 때는 스키마와 IR, 검증기, 두 어댑터, 공통 테스트를 같이 확장합니다. 새 플랫폼을 연결할 때는 `Generator` 타입, CLI의 대상 목록, 생성기와 출력 패키지, 빌드·검증 명령을 확장합니다.
 
