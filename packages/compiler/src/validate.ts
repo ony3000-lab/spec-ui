@@ -1,3 +1,4 @@
+import { validateOverlay, overlayFallbacks } from './overlay.ts'
 import type { IconAsset } from './icons.ts'
 import { tokenKey } from './theme.ts'
 import type {
@@ -25,11 +26,15 @@ export function validateComponent(
 ): ComponentIR {
   const { props, behavior: b, accessibility: a, structure: root } = c
   const platforms: Platform[] = c.platforms ?? ['web', 'native']
+  const overlay = 'open' in b
   const toggle = b.type === 'toggle'
   const isStatic = b.type === 'static'
   check((c.name === 'Icon') === isStatic, 'Only Icon uses static behavior')
   const iconSizes = (isStatic ? c : assets.icon)?.props.size?.values ?? []
   function accepts(p: Prop, value: Value): boolean {
+    if (p.type === 'content') return typeof value === 'string'
+    if (p.type === 'number')
+      return typeof value === 'number' && Number.isFinite(value) && value >= 0
     if (p.type === 'enum') return !!p.values?.some((v) => v === value)
     if (p.type === 'asset') return assets.icons.some((asset) => asset.name === value)
     if (p.type === 'slot') {
@@ -61,7 +66,7 @@ export function validateComponent(
     return props[name]
   }
   const reserved = new Set([
-    'children',
+    ...(overlay ? [] : ['children']),
     'ref',
     'key',
     'className',
@@ -72,6 +77,10 @@ export function validateComponent(
     ...(b.type === 'static' ? [] : [eventName(b.emit)]),
   ])
   for (const [name, p] of Object.entries(props)) {
+    check(
+      (p.type === 'content') === (name === 'children' && overlay),
+      'Content must bind to overlay children',
+    )
     check(!reserved.has(name), `Reserved prop: ${name}`)
     check((p.type === 'enum') === !!p.values, `${name}: enum values mismatch`)
     check(
@@ -128,6 +137,8 @@ export function validateComponent(
         Object.keys(c.variants).length === 1,
       'Icon color requires inherit and default',
     )
+  } else if (overlay) {
+    validateOverlay(c, platforms)
   } else {
     check(
       c.events &&
@@ -183,7 +194,13 @@ export function validateComponent(
         } else if (part.size !== undefined)
           check(iconSizes.includes(part.size), 'Unsupported icon size')
       } else check(part.size === undefined, 'Set size on the slotted Icon')
-    } else check(!part.source && part.size === undefined, `${part.id}: unexpected source or size`)
+    } else if (!overlay) {
+      check(
+        ['Box', 'Text', 'Action', 'Toggle', 'ToggleThumb'].includes(part.type),
+        'Invalid control part ' + part.type,
+      )
+      check(!part.source && part.size === undefined, part.id + ': unexpected source or size')
+    }
     if (part.type === 'Text') {
       check(!part.children && !part.layout && part.content, `${part.id}: Text needs content only`)
       if (part.content.startsWith('$')) {
@@ -210,19 +227,30 @@ export function validateComponent(
       const node = byId.get(id)
       check(node, `Unknown part: ${id}`)
       for (const [key, ref] of Object.entries(styles)) {
-        const expected = ['background', 'color'].includes(key)
+        const expected = ['background', 'color', 'borderColor'].includes(key)
           ? 'color'
           : key === 'opacity'
             ? 'opacity'
             : 'dimension'
         check(
-          theme.tokens[tokenKey(ref)]?.type === expected,
+          (theme.tokens[tokenKey(ref)] ?? (overlay ? overlayFallbacks[tokenKey(ref)] : undefined))
+            ?.type === expected,
           `${id}.${key}: expected ${expected} token, got ${ref}`,
         )
         if (node.type === 'Slot' || node.type === 'Icon')
           check(key === 'color', 'Only color overrides are supported on Icon and Slot')
         if (['fontSize', 'lineHeight'].includes(key))
-          check(node.type === 'Text', `${id}.${key}: requires Text`)
+          check(
+            [
+              'Text',
+              'SheetTitle',
+              'SheetClose',
+              'SheetTrigger',
+              'PreviewTrigger',
+              'Content',
+            ].includes(node.type),
+            `${id}.${key}: requires Text`,
+          )
       }
     }
   }

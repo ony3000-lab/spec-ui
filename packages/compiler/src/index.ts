@@ -1,3 +1,4 @@
+export { overlayFallbacks } from './overlay.ts'
 import { readIcons } from './icons.ts'
 export type { IconAsset, VectorNode } from './icons.ts'
 import { readFileSync, readdirSync } from 'node:fs'

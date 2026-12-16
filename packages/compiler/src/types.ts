@@ -7,7 +7,7 @@ export interface SlotValue {
 }
 export type Value = Scalar | SlotValue
 export type Prop = {
-  type: 'string' | 'boolean' | 'enum' | 'asset' | 'slot'
+  type: 'string' | 'boolean' | 'enum' | 'asset' | 'slot' | 'content' | 'number'
   values?: (string | number)[]
   accepts?: 'Icon'
   collection?: 'icons'
@@ -18,7 +18,24 @@ export type Styles = Record<string, string>
 export type Overrides = Record<string, Styles>
 export interface Part {
   id: string
-  type: 'Box' | 'Text' | 'Action' | 'Toggle' | 'ToggleThumb' | 'Icon' | 'Slot'
+  type:
+    | 'Box'
+    | 'Text'
+    | 'Action'
+    | 'Toggle'
+    | 'ToggleThumb'
+    | 'Icon'
+    | 'Slot'
+    | 'Preview'
+    | 'PreviewTrigger'
+    | 'PreviewPopup'
+    | 'Content'
+    | 'Sheet'
+    | 'SheetTrigger'
+    | 'SheetBackdrop'
+    | 'SheetPanel'
+    | 'SheetTitle'
+    | 'SheetClose'
   source?: string
   size?: number | string
   content?: string
@@ -35,13 +52,14 @@ export interface Component {
   props: Record<string, Prop>
   events?: Record<string, { payload: 'void' | 'boolean' }>
   behavior:
+    | { type: 'preview' | 'sheet'; open: string; defaultOpen: string; emit: string }
     | { type: 'static' }
     | ({ emit: string; disabled: string } & (
         | { type: 'action' }
         | { type: 'toggle'; checked: string; defaultChecked: string }
       ))
   accessibility: {
-    role: 'button' | 'switch' | 'image'
+    role: 'button' | 'switch' | 'image' | 'link' | 'dialog'
     label: string
     decorativeWhenUnlabeled?: boolean
   }

@@ -7,7 +7,7 @@ export function catalog({ components, theme, themes, icons }: LibraryIR) {
     const callback = b.type === 'static' ? undefined : eventName(b.emit)
     const fields = Object.entries(c.props).map(
       ([name, p]) =>
-        `| ${name} | ${p.values?.join(' / ') ?? p.type} | ${p.required ? '필수' : (JSON.stringify(p.default) ?? '선택')} |`,
+        `| ${name} | ${p.type === 'content' ? 'ReactNode' : (p.values?.join(' / ') ?? p.type)} | ${p.required ? '필수' : (JSON.stringify(p.default) ?? '선택')} |`,
     )
     files[c.name + '.md'] =
       [
@@ -22,9 +22,18 @@ export function catalog({ components, theme, themes, icons }: LibraryIR) {
           ...(!callback
             ? []
             : [
-                `| ${callback} | ${b.type === 'action' ? '()' : '(checked: boolean)'} => void | 선택 |`,
+                `| ${callback} | ${b.type === 'action' ? '()' : 'open' in b ? '(open: boolean)' : '(checked: boolean)'} => void | 선택 |`,
               ]),
         ].join('\n'),
+        ...('open' in b
+          ? [
+              '## 열림 상태',
+              'open으로 제어하거나 defaultOpen으로 초기값을 지정합니다. onOpenChange는 boolean 값만 전달합니다.',
+              b.type === 'preview'
+                ? '링크 목적지에 같은 정보를 제공하세요. 미리보기 본문에 조작 요소를 넣지 마세요.'
+                : 'title은 시트의 접근성 이름입니다. triggerLabel을 생략하면 외부 버튼에서 open을 제어하세요.',
+            ]
+          : []),
         '## 예제',
         ...c.examples.map((example) => example.name + '\n\n    ' + JSON.stringify(example.props)),
       ].join('\n\n') + '\n'
@@ -46,7 +55,13 @@ export function catalog({ components, theme, themes, icons }: LibraryIR) {
         role: c.accessibility.role,
         label: read(c.accessibility.label),
         callback,
-        disabled: b.type !== 'static' && !!read(b.disabled),
+        disabled: 'disabled' in b && !!read(b.disabled),
+        ...('open' in b
+          ? {
+              controlled: read(b.open) !== undefined,
+              open: read(b.open) ?? read(b.defaultOpen) ?? false,
+            }
+          : {}),
         ...(b.type === 'toggle'
           ? {
               controlled: read(b.checked) !== undefined,

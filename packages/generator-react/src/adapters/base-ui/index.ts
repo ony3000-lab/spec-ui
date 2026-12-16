@@ -11,6 +11,7 @@ export { stylesheet } from './styles.ts'
 
 export function component(c: ComponentIR, icons: IconAsset[]) {
   const b = c.behavior
+  if ('open' in b) throw Error('Unsupported overlay: ' + b.type)
   if (b.type === 'static')
     return `'use client'
     import {isValidElement,cloneElement,type ReactElement} from 'react'

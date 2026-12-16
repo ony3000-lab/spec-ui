@@ -17,19 +17,23 @@ export function publicProps(c: ComponentIR) {
   const b = c.behavior
   const fields = Object.entries(c.props).map(([name, p]) => {
     const type =
-      p.type === 'asset'
-        ? 'IconName'
-        : p.type === 'slot'
-          ? 'ReactElement<IconProps, typeof Icon>'
-          : c.name === 'Icon' && name === 'size'
-            ? 'IconSize'
-            : c.name === 'Icon' && name === 'color'
-              ? 'IconColor'
-              : (p.values?.map((v) => JSON.stringify(v)).join(' | ') ?? p.type)
+      p.type === 'content'
+        ? 'ReactNode'
+        : p.type === 'asset'
+          ? 'IconName'
+          : p.type === 'slot'
+            ? 'ReactElement<IconProps, typeof Icon>'
+            : c.name === 'Icon' && name === 'size'
+              ? 'IconSize'
+              : c.name === 'Icon' && name === 'color'
+                ? 'IconColor'
+                : (p.values?.map((v) => JSON.stringify(v)).join(' | ') ?? p.type)
     return `${name}${p.required ? '' : '?'}: ${type}`
   })
   if (b.type !== 'static')
-    fields.push(`${eventName(b.emit)}?: (${b.type === 'toggle' ? 'checked: boolean' : ''}) => void`)
+    fields.push(
+      `${eventName(b.emit)}?: (${b.type === 'toggle' ? 'checked: boolean' : 'open' in b ? 'open: boolean' : ''}) => void`,
+    )
   return fields.join('\n')
 }
 

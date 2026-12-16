@@ -11,6 +11,7 @@ import { stylesheet } from './styles.ts'
 
 export function component(c: ComponentIR, icons: IconAsset[]) {
   const b = c.behavior
+  if ('open' in b) throw Error('Unsupported overlay: ' + b.type)
   if (b.type === 'static')
     return `import { isValidElement,cloneElement,createContext,useContext,type ReactElement } from 'react'
     import {View} from 'react-native'
