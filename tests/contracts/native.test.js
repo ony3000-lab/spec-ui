@@ -4,7 +4,8 @@ import React from 'react'
 import { act, render, screen, fireEvent } from '@testing-library/react-native'
 import * as UI from '@spec-ui/react-native'
 import themes from '../../generated/themes.json'
-import cases from '../../generated/contracts.json'
+import contracts from '../../generated/contracts.json'
+const cases = contracts.filter((c) => c.platforms.includes('native'))
 
 beforeEach(() => {
   jest.useFakeTimers()

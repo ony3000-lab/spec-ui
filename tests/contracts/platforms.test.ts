@@ -1,3 +1,6 @@
+import web from '../../packages/generator-react/src/index.ts'
+import native from '../../packages/generator-react-native/src/index.ts'
+import { catalog } from '../../packages/cli/src/catalog.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -33,4 +36,21 @@ test('platform defaults, explicit lists and Icon dependency coverage', (t) => {
   assert.throws(() => compile(dir), /Icon is unavailable on web/)
   set('Icon', ['web', 'native'])
   assert.doesNotThrow(() => compile(dir))
+})
+
+test('platform filtering covers styles, implementation, exports and contract metadata', (t) => {
+  const { dir, set } = fixture(t)
+  set('Switch', ['native'])
+  const ir = compile(dir)
+  assert.doesNotMatch(JSON.stringify(web.generate(ir)), /sui-Switch|SwitchProps|Switch\.tsx/)
+  assert(Object.hasOwn(native.generate(ir), 'Switch.tsx'))
+  const files = catalog(ir)
+  assert.match(files['Switch.md'], /지원 플랫폼 · native/)
+  const item = JSON.parse(files['contracts.json']).find(
+    (c: { component: string }) => c.component === 'Switch',
+  )
+  assert.deepEqual(item.platforms, ['native'])
+  assert.equal(item.behavior, 'toggle')
+  set('Switch', ['web'])
+  assert.doesNotMatch(JSON.stringify(native.generate(compile(dir))), /SwitchProps|Switch\.tsx/)
 })

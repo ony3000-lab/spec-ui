@@ -7,7 +7,8 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import themes from '../../generated/themes.json' with { type: 'json' }
-import cases from '../../generated/contracts.json' with { type: 'json' }
+import contracts from '../../generated/contracts.json' with { type: 'json' }
+const cases = contracts.filter((c) => c.platforms.includes('web'))
 
 const rgb = (hex) =>
   'rgb(' +

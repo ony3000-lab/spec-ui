@@ -44,7 +44,15 @@ function sync(dir: string, files: Output) {
   }
   mkdirSync(dir, { recursive: true })
   for (const name of changes) writeFileSync(join(dir, name), files[name])
-  for (const name of stale) unlinkSync(join(dir, name))
+  for (const name of stale) {
+    unlinkSync(join(dir, name))
+    if (command === 'watch' && dir.startsWith('packages/') && name.endsWith('.tsx')) {
+      for (const ext of ['.js', '.d.ts']) {
+        const output = join(dir, '../dist', name.slice(0, -4) + ext)
+        if (existsSync(output)) unlinkSync(output)
+      }
+    }
+  }
 }
 
 async function run() {

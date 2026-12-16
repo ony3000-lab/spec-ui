@@ -1,5 +1,5 @@
 import { propName } from './validate.ts'
-import type { ComponentIR, LibraryIR, Part, Styles } from './types.ts'
+import type { ComponentIR, LibraryIR, Platform, Part, Styles } from './types.ts'
 
 export type Output = Record<string, string>
 export interface Generator {
@@ -46,4 +46,11 @@ export function layout(part: Part) {
   return part.type === 'Text'
     ? {}
     : { flexDirection: direction, alignItems: align(items), justifyContent: align(justify) }
+}
+
+export function forPlatform(library: LibraryIR, platform: Platform): LibraryIR {
+  return {
+    ...library,
+    components: library.components.filter((c) => c.platforms.includes(platform)),
+  }
 }

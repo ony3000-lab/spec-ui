@@ -13,6 +13,7 @@ export function catalog({ components, theme, themes, icons }: LibraryIR) {
       [
         '# ' + c.name,
         c.description ?? '',
+        '지원 플랫폼 · ' + c.platforms.join(', '),
         '## Props',
         [
           '| 이름 | 타입 | 기본값 |',
@@ -39,6 +40,8 @@ export function catalog({ components, theme, themes, icons }: LibraryIR) {
       const read = (ref: string) => props[propName(ref)]
       return {
         component: c.name,
+        platforms: c.platforms,
+        behavior: b.type,
         ...example,
         role: c.accessibility.role,
         label: read(c.accessibility.label),
