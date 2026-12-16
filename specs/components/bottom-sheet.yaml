@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=../schemas/component.json
+version: 1
+name: BottomSheet
+description: 화면 아래에서 열리는 모달 시트입니다. 닫기 버튼이나 배경 터치, 아래로 쓸기, Android 뒤로가기로 닫습니다.
+platforms: [native]
+props:
+  title: { type: string, required: true }
+  triggerLabel: { type: string }
+  closeLabel: { type: string, default: 닫기 }
+  children: { type: content, required: true }
+  open: { type: boolean }
+  defaultOpen: { type: boolean, default: false }
+events:
+  openChange: { payload: boolean }
+behavior:
+  open: $props.open
+  defaultOpen: $props.defaultOpen
+  emit: openChange
+  type: sheet
+accessibility: { role: dialog, label: $props.title }
+structure:
+  id: root
+  type: Sheet
+  children:
+    - id: trigger
+      type: SheetTrigger
+      source: $props.triggerLabel
+      styles:
+        background: $tokens.action.primary
+        color: $tokens.action.label
+        minHeight: $tokens.control.md
+        paddingInline: $tokens.spacing.md
+        radius: $tokens.radius.md
+    - id: backdrop
+      type: SheetBackdrop
+      styles:
+        background: $tokens.overlay.backdrop
+        opacity: $tokens.opacity.backdrop
+    - id: panel
+      type: SheetPanel
+      styles:
+        background: $tokens.surface.raised
+        borderColor: $tokens.border.default
+        padding: $tokens.spacing.md
+        gap: $tokens.spacing.sm
+        radius: $tokens.radius.md
+      children:
+        - id: heading
+          type: SheetTitle
+          source: $props.title
+          styles: { color: $tokens.content.default }
+        - id: body
+          type: Content
+          source: $props.children
+          styles: { color: $tokens.content.muted, gap: $tokens.spacing.sm }
+        - id: close
+          type: SheetClose
+          source: $props.closeLabel
+          styles: { color: $tokens.action.primary, minHeight: $tokens.control.md }
+examples:
+  - name: 기본
+    props: { triggerLabel: 공유하기, title: 공유 방법 선택, children: 공유할 방법을 선택하세요. }
+  - name: 외부 제어
+    props: { title: 알림 설정, children: 받을 알림을 선택하세요., open: false }
+  - name: 긴 본문
+    props:
+      { triggerLabel: 전체 보기, title: 아이콘 목록, children: 사용 가능한 아이콘을 살펴보세요. }

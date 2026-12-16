@@ -25,3 +25,5 @@ tokens:
   icon.color.default: { type: color, value: $tokens.content.default }
   icon.color.primary: { type: color, value: $tokens.action.primary }
   icon.color.inverse: { type: color, value: $tokens.action.label }
+  overlay.backdrop: { type: color, value: '#061916' }
+  opacity.backdrop: { type: opacity, value: 0.52 }

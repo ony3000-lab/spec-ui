@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../schemas/component.json
+version: 1
+name: HoverCard
+description: 링크를 가리키거나 키보드로 포커스하면 목적지의 보조 정보를 표시합니다.
+platforms: [web]
+props:
+  label: { type: string, required: true }
+  href: { type: string, required: true }
+  side: { type: enum, values: [top, right, bottom, left], default: bottom }
+  align: { type: enum, values: [start, center, end], default: center }
+  openDelay: { type: number, default: 600 }
+  closeDelay: { type: number, default: 300 }
+  children: { type: content, required: true }
+  open: { type: boolean }
+  defaultOpen: { type: boolean, default: false }
+events:
+  openChange: { payload: boolean }
+behavior:
+  open: $props.open
+  defaultOpen: $props.defaultOpen
+  emit: openChange
+  type: preview
+accessibility: { role: link, label: $props.label }
+structure:
+  id: root
+  type: Preview
+  children:
+    - id: link
+      type: PreviewTrigger
+      source: $props.label
+      styles: { color: $tokens.action.primary }
+    - id: popup
+      type: PreviewPopup
+      styles:
+        background: $tokens.surface.raised
+        borderColor: $tokens.border.default
+        color: $tokens.content.default
+        padding: $tokens.spacing.md
+        radius: $tokens.radius.md
+      children:
+        - id: body
+          type: Content
+          source: $props.children
+          styles: { color: $tokens.content.default }
+examples:
+  - name: 기본
+    props: { label: 홍길동, href: '#profile', children: 프로덕트 디자이너 }
+  - name: 위쪽
+    props: { label: 홍길동, href: '#profile', children: 프로덕트 디자이너, side: top, align: start }
+  - name: 제어형
+    props: { label: 홍길동, href: '#profile', children: 프로덕트 디자이너, open: false }
