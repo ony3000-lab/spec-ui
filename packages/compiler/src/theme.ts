@@ -1,4 +1,4 @@
-import type { Theme, Token } from './types.ts'
+import type { Theme, ThemeCollection, Token } from './types.ts'
 
 export const tokenKey = (ref: string) => ref.slice('$tokens.'.length)
 
@@ -31,4 +31,44 @@ export function resolveTheme(theme: Theme): Theme {
   }
   Object.keys(theme.tokens).sort().forEach(resolve)
   return { ...theme, tokens }
+}
+
+export function resolveThemes({
+  base,
+  light,
+  dark,
+}: ThemeCollection & { base?: Theme }): ThemeCollection {
+  // Resolve aliases after merging. Shared aliases can refer to a different color in each palette.
+  function merge(palette: Theme, shared: Theme['tokens']) {
+    for (const [key, token] of Object.entries(palette.tokens)) {
+      if ((base || palette === dark) && token.type !== 'color')
+        throw Error(`${palette.name}.yaml: ${key} must be a shared token`)
+      if (Object.hasOwn(shared, key) && shared[key].type !== token.type)
+        throw Error(`${palette.name}.yaml: incompatible type for ${key}`)
+    }
+    try {
+      return resolveTheme({ ...palette, tokens: { ...shared, ...palette.tokens } })
+    } catch (error) {
+      throw Error(`${palette.name}.yaml: ${error instanceof Error ? error.message : error}`, {
+        cause: error,
+      })
+    }
+  }
+  const resolved = merge(light, base?.tokens ?? {})
+  if (!dark) return { light: resolved }
+  const shared =
+    base?.tokens ??
+    Object.fromEntries(Object.entries(light.tokens).filter(([, t]) => t.type !== 'color'))
+  const alternate = merge(dark, shared)
+  for (const key of new Set([...Object.keys(resolved.tokens), ...Object.keys(alternate.tokens)])) {
+    if (resolved.tokens[key]?.type !== alternate.tokens[key]?.type)
+      throw Error(
+        `dark.yaml: token ${key} must have the same name and type in light and dark themes`,
+      )
+  }
+  return { light: resolved, dark: alternate }
+}
+
+export function tokenValues(theme: Theme) {
+  return Object.fromEntries(Object.entries(theme.tokens).map(([key, t]) => [key, t.value]))
 }

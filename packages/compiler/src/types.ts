@@ -51,7 +51,12 @@ export interface Component {
 export type Token = { type: 'color' | 'dimension' | 'opacity'; value: string | number }
 export type Theme = { version: 1; name: string; tokens: Record<string, Token> }
 export type ComponentIR = Component & { parts: Part[] }
+export interface ThemeCollection {
+  light: Theme
+  dark?: Theme
+}
 export interface LibraryIR {
+  themes: ThemeCollection
   theme: Theme
   components: ComponentIR[]
   icons: IconAsset[]

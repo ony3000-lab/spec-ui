@@ -1,16 +1,16 @@
 import { readIcons } from './icons.ts'
 export type { IconAsset, VectorNode } from './icons.ts'
 import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { Ajv } from 'ajv'
 import { parse } from 'yaml'
-import { resolveTheme } from './theme.ts'
+import { resolveThemes } from './theme.ts'
 import { check, validateComponent } from './validate.ts'
 import type { Component, Theme, LibraryIR } from './types.ts'
 
 export type * from './types.ts'
 export { propName, eventName } from './validate.ts'
-export { tokenKey, resolveTheme } from './theme.ts'
+export { tokenKey, resolveTheme, tokenValues } from './theme.ts'
 export { validateComponent } from './validate.ts'
 
 function at<T>(path: string, read: () => T): T {
@@ -40,9 +40,25 @@ export function compile(dir: string): LibraryIR {
       .filter((f) => /\.ya?ml$/.test(f))
       .sort()
       .map((f) => join(dir, subdir, f))
-  const themes = files('tokens')
-  check(themes.length === 1, 'Expected one theme in tokens/')
-  const theme = at(themes[0], () => resolveTheme(readTheme(themes[0])))
+  const sources = new Map<string, Theme>()
+  for (const path of files('tokens')) {
+    at(path, () => {
+      const doc = readTheme(path)
+      check(
+        ['base', 'light', 'dark'].includes(doc.name) &&
+          doc.name === basename(path).replace(/\.ya?ml$/, ''),
+        'Expected matching base, light or dark theme name',
+      )
+      check(!sources.has(doc.name), `Duplicate theme: ${doc.name}`)
+      sources.set(doc.name, doc)
+    })
+  }
+  const light = sources.get('light')
+  check(light, 'Missing tokens/light.yaml')
+  const themes = at(join(dir, 'tokens'), () =>
+    resolveThemes({ light, base: sources.get('base'), dark: sources.get('dark') }),
+  )
+  const theme = themes.light
   const names = new Set<string>()
   const documents = files('components').map((path) => ({
     path,
@@ -65,7 +81,7 @@ export function compile(dir: string): LibraryIR {
     }),
   )
   check(components.length, 'No components in components/')
-  return { theme, components, icons }
+  return { theme, themes, components, icons }
 }
 
 export * from './output.ts'
