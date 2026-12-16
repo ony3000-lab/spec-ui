@@ -1,5 +1,6 @@
+import { compile, overlayFallbacks } from '../packages/compiler/src/index.ts'
 import { execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, rmSync, readFileSync } from 'node:fs'
+import { cpSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import assert from 'node:assert/strict'
@@ -50,6 +51,17 @@ try {
   pnpm('--filter', '@spec-ui/playground-web', 'build', '--logLevel', 'error')
   pnpm('--filter', '@spec-ui/playground-native', 'build')
   pnpm('verify:packages')
+
+  // Exercise the pre-theme single file format without adding fallback keys to the token API.
+  const { theme } = compile(join(cwd, 'specs'))
+  for (const key of [...Object.keys(overlayFallbacks), 'surface.canvas']) delete theme.tokens[key]
+  rmSync(join(cwd, 'specs/tokens/base.yaml'), { force: true })
+  writeFileSync(join(cwd, 'specs/tokens/light.yaml'), JSON.stringify(theme))
+  pnpm('build')
+  pnpm('spec', 'check')
+  const tokens = JSON.parse(readFileSync(join(cwd, 'generated/tokens.json'), 'utf8'))
+  for (const key of Object.keys(overlayFallbacks)) assert(!Object.hasOwn(tokens, key))
+  pnpm('--filter', '@spec-ui/contracts', 'test')
 } finally {
   rmSync(cwd, { recursive: true, force: true })
 }

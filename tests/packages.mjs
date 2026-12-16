@@ -10,6 +10,8 @@ function read(path) {
 
 for (const target of ['react', 'react-native']) {
   const native = target === 'react-native'
+  const overlay = native ? 'BottomSheet' : 'HoverCard'
+  const other = native ? 'HoverCard' : 'BottomSheet'
   const lib = read(`packages/${target}/package.json`)
   const playground = read('apps/playground-' + (native ? 'native' : 'web') + '/package.json')
   const archive = resolve(`dist/spec-ui-${target}-${lib.version}.tgz`)
@@ -50,6 +52,13 @@ for (const target of ['react', 'react-native']) {
       `import React, {useState} from 'react'
       import {ThemeProvider,useTheme,type ThemeMode,type ThemeContextValue,type ThemeProviderProps,type ResolvedTheme,type ThemeTokens,Button,Switch,Icon,IconButton,type IconName,type IconSize,type IconColor} from '${lib.name}'
       ${native ? "import {registerRootComponent} from 'expo'" : "import '@spec-ui/react/styles.css'; import {createRoot} from 'react-dom/client'"}
+      import {${overlay}, type ${overlay}Props} from '${lib.name}'
+      // @ts-expect-error The opposite platform's component is absent.
+      import type {${other}} from '${lib.name}'
+      // @ts-expect-error The opposite platform's props are absent.
+      import type {${other}Props} from '${lib.name}'
+      // @ts-expect-error Body content is required.
+      const incomplete=<${overlay} ${native ? 'title="Menu" triggerLabel="Show"' : 'href="#preview" label="Link"'}/>
       const glyph:IconName='search'
       const size:IconSize=16
       const tone:IconColor='primary'
@@ -76,7 +85,21 @@ for (const target of ['react', 'react-native']) {
         const wrong:ThemeMode='auto'
 
         const [on,setOn]=useState(false)
-        return <><Button label="Save" startIcon={<Icon name={glyph} size={size}/>} endIcon={<Icon name="check" color={tone}/>} size="sm" onPress={()=>setOn(true)} ${native ? 'testID="save"' : 'className="save"'} />
+        const [open,setOpen]=useState(false)
+        const change:NonNullable<${overlay}Props['onOpenChange']>=next=>setOpen(next)
+        const ref=React.useRef<${native ? "React.ComponentRef<typeof import('react-native').View>" : 'HTMLAnchorElement'}>(null)
+        return <>
+          ${
+            native
+              ? `<BottomSheet ref={ref} triggerLabel="Show" title="Preferences" open={open} onOpenChange={change}>
+          <Switch label="Alerts"/>
+          </BottomSheet>
+          <BottomSheet defaultOpen triggerLabel="More" title="Details">Summary</BottomSheet>`
+              : `<HoverCard label="Profile" ref={ref} href="#user" side="right" align="end" openDelay={100} open={open} onOpenChange={change}>
+          <strong>Details</strong>
+          </HoverCard>`
+          }
+          <Button label="Save" startIcon={<Icon name={glyph} size={size}/>} endIcon={<Icon name="check" color={tone}/>} size="sm" onPress={()=>setOn(true)} ${native ? 'testID="save"' : 'className="save"'} />
           <IconButton icon="close" label="Close" onPress={()=>theme.setMode(resolved==="light"?"dark":"light")}/>
           <Switch checked={on} onCheckedChange={setOn} label="Notify" /></>
       }
@@ -95,7 +118,16 @@ for (const target of ['react', 'react-native']) {
     run('install', '--prefer-offline', '--reporter=append-only', '--ignore-scripts')
     const installed = realpathSync(join(dir, 'node_modules', lib.name))
     assert(installed.startsWith(realpathSync(dir) + '/'))
-    const deps = read(join(installed, 'package.json')).dependencies
+    const { dependencies: deps, peerDependencies } = read(join(installed, 'package.json'))
+    assert.equal(peerDependencies['react-native-safe-area-context'], native ? '^5.0.0' : undefined)
+    for (const ext of ['js', 'd.ts']) {
+      const entry = readFileSync(join(installed, 'dist', 'index.' + ext), 'utf8')
+      assert(entry.includes(overlay) && !entry.includes(other))
+      assert(existsSync(join(installed, 'dist', overlay + '.' + ext)))
+      assert(!existsSync(join(installed, 'dist', other + '.' + ext)))
+    }
+    if (!native)
+      assert(!readFileSync(join(installed, 'dist', 'styles.css'), 'utf8').includes(other))
     assert.deepEqual(Object.keys(deps), native ? ['@limonify/zest-ui'] : ['@base-ui/react'])
     for (const name of ['src', 'specs', 'generated']) assert(!existsSync(join(installed, name)))
     run('exec', 'tsc', '--noEmit')
