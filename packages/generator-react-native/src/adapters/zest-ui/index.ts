@@ -1,3 +1,5 @@
+import { iconChild, iconImports, iconSource } from '@spec-ui/generator-shared'
+import type { IconAsset } from '@spec-ui/compiler'
 import {
   content,
   eventName,
@@ -8,9 +10,29 @@ import {
 } from '@spec-ui/compiler'
 import { stylesheet } from './styles.ts'
 
-export function component(c: ComponentIR) {
+export function component(c: ComponentIR, icons: IconAsset[]) {
   const b = c.behavior
-  if (b.type === 'static') throw Error('Static renderer required for ' + c.name)
+  if (b.type === 'static')
+    return `import { isValidElement,cloneElement,createContext,useContext,type ReactElement } from 'react'
+    import {View} from 'react-native'
+    import * as Vector from 'react-native-svg'
+    import {tokens} from './tokens.js'
+    ${iconSource(
+      c,
+      icons,
+      (tag) => 'Vector.' + tag[0].toUpperCase() + tag.slice(1),
+      (key) => "tokens['" + key + "']",
+    )}
+    export const Foreground=createContext<string|undefined>(undefined)
+    export function Icon({name,size=${c.props.size.default},color='inherit',label}:IconProps){
+      const inherited=useContext(Foreground)
+      const paint=color==='inherit'?inherited??colors.default:colors[color]
+      return <View accessible={!!label} accessibilityRole={label?'image':undefined} accessibilityLabel={label||undefined}
+        accessibilityElementsHidden={!label} importantForAccessibility={label?'yes':'no-hide-descendants'}
+        pointerEvents="none" style={{width:size,height:size}}>
+        {drawIcon(name,size,paint)}
+      </View>
+    }`
   const sheet = stylesheet(c)
   const callback = `props.${eventName(b.emit)}`
   const action = b.type === 'action'
@@ -20,6 +42,12 @@ export function component(c: ComponentIR) {
      defaultChecked={${value(c, b.checked)}===undefined?${value(c, b.defaultChecked)}:undefined}
      onCheckedChange={(checked)=>${callback}?.(checked)}`
   function child(p: Part): string {
+    if (p.type === 'Icon' || p.type === 'Slot')
+      return iconChild(
+        c,
+        p,
+        (jsx) => `<Foreground.Provider value={${sheet.color(p)}}>${jsx}</Foreground.Provider>`,
+      )
     const style = sheet.forPart(p)
     if (p.type === 'ToggleThumb') return `<Primitive.Thumb keepMounted style={${style}} />`
     if (p.type === 'Text') return `<RN.Text style={${style}}>{${content(c, p)}}</RN.Text>`
@@ -27,6 +55,7 @@ export function component(c: ComponentIR) {
   }
   const tag = action ? 'Primitive' : 'Primitive.Root'
   return `import type { ComponentRef, Ref } from 'react'
+    ${iconImports(c, true)}
     import * as RN from 'react-native'
     import { StyleSheet } from 'react-native'
     import { ${action ? 'Button' : 'Switch'} as Primitive } from '@limonify/zest-ui/${action ? 'button' : 'switch'}'

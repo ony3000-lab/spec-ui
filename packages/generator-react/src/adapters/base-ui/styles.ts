@@ -15,6 +15,10 @@ export function stylesheet({ theme, components }: LibraryIR) {
   )
   const css = [`:root {${tokens.join('')}}`]
   for (const c of components) {
+    if (c.behavior.type === 'static') {
+      css.push('.sui-Icon {display:inline-flex;flex-shrink:0;line-height:0;vertical-align:middle}')
+      continue
+    }
     const root = '.sui-' + c.name
     css.push(`${root} { appearance:none; border:0; background:none; padding:0; margin:0; font:inherit; cursor:pointer; touch-action:manipulation; }
       ${root}:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
@@ -36,6 +40,7 @@ export function stylesheet({ theme, components }: LibraryIR) {
         }
         for (const [key, ref] of Object.entries(styles)) {
           const v = `var(${variable(tokenKey(ref))})`
+          if (key === 'color') declarations.push(`--sui-foreground:${v};`)
           declarations.push(
             key === 'translateX' ? `transform:translateX(${v});` : `${cssName(key)}:${v};`,
           )

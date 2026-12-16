@@ -1,3 +1,5 @@
+import { iconChild, iconImports, iconSource } from '@spec-ui/generator-shared'
+import type { IconAsset } from '@spec-ui/compiler'
 import {
   content,
   eventName,
@@ -8,9 +10,23 @@ import {
 } from '@spec-ui/compiler'
 export { stylesheet } from './styles.ts'
 
-export function component(c: ComponentIR) {
+export function component(c: ComponentIR, icons: IconAsset[]) {
   const b = c.behavior
-  if (b.type === 'static') throw Error('Static renderer required for ' + c.name)
+  if (b.type === 'static')
+    return `'use client'
+    import {isValidElement,cloneElement,type ReactElement} from 'react'
+    ${iconSource(
+      c,
+      icons,
+      (tag) => tag,
+      (key) => "'var(--sui-" + key.replaceAll('.', '-') + ")'",
+    )}
+    export function Icon({name,size=${c.props.size.default},color='inherit',label}:IconProps){
+      const paint=color==='inherit'?'var(--sui-foreground, '+colors.default+')':colors[color]
+      return <span className="sui-Icon" role={label?'img':undefined} aria-label={label||undefined} aria-hidden={label?undefined:true}>
+        {drawIcon(name,size,paint)}
+      </span>
+    }`
   const prefix = 'sui-' + c.name
   const classes = [
     JSON.stringify(prefix),
@@ -28,12 +44,15 @@ export function component(c: ComponentIR) {
       defaultChecked={${value(c, b.checked)} === undefined ? ${value(c, b.defaultChecked)} : undefined}
       onCheckedChange={(checked)=>${callback}?.(checked)}`
   function child(p: Part): string {
+    if (p.type === 'Icon' || p.type === 'Slot')
+      return iconChild(c, p, (jsx) => `<span className="${prefix}__${p.id}">${jsx}</span>`)
     const tag = p.type === 'ToggleThumb' ? 'Primitive.Thumb' : 'span'
     const body = p.type === 'Text' ? `{${content(c, p)}}` : (p.children?.map(child).join('') ?? '')
     return `<${tag} className="${prefix}__${p.id}">${body}</${tag}>`
   }
   const tag = action ? 'Primitive' : 'Primitive.Root'
   return `'use client'
+    ${iconImports(c)}
     import type { Ref } from 'react'
     import { ${action ? 'Button' : 'Switch'} as Primitive } from '@base-ui/react/${action ? 'button' : 'switch'}'
 

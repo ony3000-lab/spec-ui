@@ -7,7 +7,9 @@ export default {
     return {
       'index.ts': indexSource(library),
       'styles.css': stylesheet(library),
-      ...Object.fromEntries(library.components.map((c) => [c.name + '.tsx', component(c)])),
+      ...Object.fromEntries(
+        library.components.map((c) => [c.name + '.tsx', component(c, library.icons)]),
+      ),
     }
   },
 } satisfies Generator

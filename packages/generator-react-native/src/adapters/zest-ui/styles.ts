@@ -8,34 +8,51 @@ const names: Record<string, string> = {
 
 export function stylesheet(c: ComponentIR) {
   const entries: string[] = []
+  const colors = new Map<string, string>()
   const bindings = new Map<string, string>()
-  for (const part of c.parts) {
-    const list = rules(c, part).map(({ variant, state, styles }, i) => {
-      const name = part.id + '_' + i
-      const fields: string[] = []
-      if (i === 0)
-        for (const [key, v] of Object.entries(layout(part)))
-          fields.push(key + ':' + JSON.stringify(v))
-      for (const [key, ref] of Object.entries(styles)) {
-        const token = `tokens['${tokenKey(ref)}']`
-        fields.push(
-          key === 'translateX'
-            ? `transform:[{translateX:${token}}]`
-            : `${names[key] ?? key}:${token}`,
-        )
-      }
-      entries.push(`${name}:{${fields.join(',')}}`)
-      const when = variant
-        ? `${value(c, '$props.' + variant[0])}===${JSON.stringify(variant[1])} && `
-        : state
-          ? `state.${state} && `
-          : ''
-      return when + 'styles.' + name
-    })
+  function visit(part: Part, inherited: string) {
+    let color = inherited
+    const list = rules(c, part)
+      .map(({ variant, state, styles }, i) => {
+        const condition = variant
+          ? `${value(c, '$props.' + variant[0])}===${JSON.stringify(variant[1])}`
+          : state
+            ? state === 'pressed'
+              ? '(!state.disabled && state.pressed)'
+              : `state.${state}`
+            : ''
+        if (styles.color) {
+          const paint = `tokens['${tokenKey(styles.color)}']`
+          color = condition ? `(${condition}?${paint}:${color})` : paint
+        }
+        const name = part.id + '_' + i
+        const fields: string[] = []
+        if (i === 0)
+          for (const [key, v] of Object.entries(layout(part)))
+            fields.push(key + ':' + JSON.stringify(v))
+        for (const [key, ref] of Object.entries(styles)) {
+          if (key === 'color') continue
+          const token = `tokens['${tokenKey(ref)}']`
+          fields.push(
+            key === 'translateX'
+              ? `transform:[{translateX:${token}}]`
+              : `${names[key] ?? key}:${token}`,
+          )
+        }
+        if (!fields.length || part.type === 'Slot' || part.type === 'Icon') return ''
+        entries.push(`${name}:{${fields.join(',')}}`)
+        return (condition ? condition + ' && ' : '') + 'styles.' + name
+      })
+      .filter(Boolean)
+    colors.set(part.id, color)
+    if (part.type === 'Text' && color !== 'undefined') list.push(`{color:${color}}`)
+    part.children?.forEach((child) => visit(child, color))
     if (part === c.structure) list.push('props.style')
     bindings.set(part.id, `[${list.join(',')}]`)
   }
+  visit(c.structure, 'undefined')
   return {
+    color: (part: Part) => colors.get(part.id)!,
     code: 'const styles=StyleSheet.create({' + entries.join(',') + '})',
     forPart: (part: Part) => bindings.get(part.id)!,
   }

@@ -1,0 +1,9 @@
+{
+  "name": "@spec-ui/generator-shared",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@spec-ui/compiler": "workspace:*"
+  }
+}

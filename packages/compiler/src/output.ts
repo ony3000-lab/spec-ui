@@ -35,7 +35,10 @@ export function publicProps(c: ComponentIR) {
 
 export function indexSource(library: LibraryIR) {
   return library.components
-    .map(({ name }) => `export { ${name}, type ${name}Props } from './${name}.js'`)
+    .map(
+      ({ name }) =>
+        `export { ${name}, type ${name}Props${name === 'Icon' ? ', type IconName, type IconSize, type IconColor' : ''} } from './${name}.js'`,
+    )
     .join('\n')
 }
 

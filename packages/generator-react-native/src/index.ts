@@ -14,7 +14,9 @@ export default {
           ),
         ) +
         ' as const',
-      ...Object.fromEntries(library.components.map((c) => [c.name + '.tsx', component(c)])),
+      ...Object.fromEntries(
+        library.components.map((c) => [c.name + '.tsx', component(c, library.icons)]),
+      ),
     }
   },
 } satisfies Generator
