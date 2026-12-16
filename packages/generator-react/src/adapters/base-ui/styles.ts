@@ -1,6 +1,7 @@
 import { layout, rules, tokenKey, type LibraryIR } from '@spec-ui/compiler'
 
-const variable = (key: string) => '--sui-' + key.replaceAll('.', '-')
+import { variable, themeCSS } from '@spec-ui/generator-shared'
+
 const cssName = (name: string) =>
   name === 'radius' ? 'border-radius' : name.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())
 const states: Record<string, string> = {
@@ -9,11 +10,8 @@ const states: Record<string, string> = {
   disabled: '[data-disabled]',
 }
 
-export function stylesheet({ theme, components }: LibraryIR) {
-  const tokens = Object.entries(theme.tokens).map(
-    ([key, t]) => `${variable(key)}: ${t.value}${t.type === 'dimension' ? 'px' : ''};`,
-  )
-  const css = [`:root {${tokens.join('')}}`]
+export function stylesheet({ themes, components }: LibraryIR) {
+  const css = [themeCSS(themes)]
   for (const c of components) {
     if (c.behavior.type === 'static') {
       css.push('.sui-Icon {display:inline-flex;flex-shrink:0;line-height:0;vertical-align:middle}')
