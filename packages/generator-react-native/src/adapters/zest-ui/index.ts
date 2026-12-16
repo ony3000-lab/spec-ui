@@ -1,3 +1,4 @@
+import { bottomSheet } from './sheet.ts'
 import { iconChild, iconImports, iconSource, publicProps } from '@spec-ui/generator-shared'
 import {
   content,
@@ -11,6 +12,7 @@ import { stylesheet } from './styles.ts'
 
 export function component(c: ComponentIR, icons: IconAsset[]) {
   const b = c.behavior
+  if (b.type === 'sheet') return bottomSheet(c)
   if ('open' in b) throw Error('Unsupported overlay: ' + b.type)
   if (b.type === 'static')
     return `import { isValidElement,cloneElement,createContext,useContext,type ReactElement } from 'react'
