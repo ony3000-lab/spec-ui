@@ -27,10 +27,22 @@ test('preview and sheet declarations enforce structure, bindings and supported t
     invalid(example({ open: true, defaultOpen: true }), /open or defaultOpen/)
     invalid(example({ children: 1 }), /invalid children/)
     if (platform === 'web') invalid(example({ closeDelay: -1 }), /invalid closeDelay/)
-    else
+    else {
+      const transition = c.props.transition
+      assert.equal(transition.default, 'slide')
+      assert.deepEqual(transition.values, ['slide', 'fade', 'none'])
+      for (const patch of [
+        { values: ['slide', 'zoom'] },
+        { default: undefined },
+        { default: 'zoom' },
+      ]) {
+        invalid({ props: { ...c.props, transition: { ...transition, ...patch } } }, /transition/)
+      }
+      invalid(example({ transition: 'zoom' }), /invalid transition/)
       invalid(
         { examples: [{ name: 'no trigger', props: { title: 'Title', children: 'Body' } }] },
         /triggerLabel/,
       )
+    }
   }
 })

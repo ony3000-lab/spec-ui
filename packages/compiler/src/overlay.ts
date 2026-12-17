@@ -71,7 +71,7 @@ export function validateOverlay(c: Component, platforms: Platform[]) {
           openDelay: 'number',
           closeDelay: 'number',
         }
-      : { triggerLabel: 'string', title: 'string', closeLabel: 'string' }),
+      : { triggerLabel: 'string', title: 'string', closeLabel: 'string', transition: 'enum' }),
   }
   for (const key of new Set([...Object.keys(fields), ...Object.keys(c.props)])) {
     const p = c.props[key]
@@ -95,11 +95,18 @@ export function validateOverlay(c: Component, platforms: Platform[]) {
         'Invalid ' + key,
       )
     }
-  } else
+  } else {
+    const { transition } = c.props
+    requireRule(
+      transition.default !== undefined &&
+        transition.values?.every((v) => ['slide', 'fade', 'none'].includes(String(v))),
+      'Invalid sheet transition',
+    )
     requireRule(
       !!c.props.closeLabel.default && c.props.triggerLabel.default === undefined,
       'Invalid sheet labels',
     )
+  }
   function match(part: Part, [type, source, children = []]: Shape) {
     requireRule(
       part.type === type &&

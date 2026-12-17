@@ -7,6 +7,7 @@ props:
   title: { type: string, required: true }
   triggerLabel: { type: string }
   closeLabel: { type: string, default: 닫기 }
+  transition: { type: enum, values: [slide, fade, none], default: slide }
   children: { type: content, required: true }
   open: { type: boolean }
   defaultOpen: { type: boolean, default: false }
