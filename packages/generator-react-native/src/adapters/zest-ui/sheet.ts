@@ -10,6 +10,13 @@ const property: Record<string, string> = {
 }
 function sheetStyles(c: ComponentIR) {
   const rules: string[] = []
+  // Older sheet specifications did not declare weights.
+  const weights: Record<string, string> = {
+    SheetTrigger: '600',
+    SheetTitle: '700',
+    SheetClose: '600',
+    Content: '400',
+  }
   const defaults: Record<string, number | string> = {}
   for (const part of c.parts.slice(1)) {
     const view: string[] = []
@@ -18,7 +25,9 @@ function sheetStyles(c: ComponentIR) {
       const token = tokenKey(ref)
       if (overlayFallbacks[token]) defaults[token] = overlayFallbacks[token].value
       const input = `tokens[${JSON.stringify(token)}]`
-      if (key === 'radius' && part.type === 'SheetPanel') {
+      if (key === 'fontWeight') {
+        weights[part.type] = input
+      } else if (key === 'radius' && part.type === 'SheetPanel') {
         view.push(`borderTopLeftRadius:${input},borderTopRightRadius:${input}`)
       } else {
         const list = ['color', 'fontSize', 'lineHeight'].includes(key) ? text : view
@@ -29,7 +38,11 @@ function sheetStyles(c: ComponentIR) {
   }
   return `function makeStyles(palette:ThemeTokens){
 const tokens=Object.assign({},${JSON.stringify(defaults)},palette)
-return StyleSheet.create({${rules.join(',')}})
+const styles=StyleSheet.create({${rules.join(',')}})
+const weights={${Object.entries(weights)
+    .map(([part, input]) => part + ':' + input)
+    .join(',')}} as const
+return {styles,weights}
 }
 const light=makeStyles(palettes.light)
 const sheets={light,dark:palettes.light===palettes.dark?light:makeStyles(palettes.dark)}`
@@ -46,7 +59,7 @@ import {Dialog} from '@limonify/zest-ui/dialog'
 import {Drawer} from '@limonify/zest-ui/drawer'
 import {palettes,type ThemeTokens} from './tokens.js'
 import {useResolvedTheme} from './theme.js'
-import {useFontStyle} from './font-style.js'
+import {useFontStyles} from './font-style.js'
 export interface ${name}Props {
 ${publicProps(c)}
 style?:StyleProp<ViewStyle>
@@ -82,10 +95,8 @@ const pan=useMemo(()=>{
    })
    .runOnJS(true)
 },[actionsRef,testID,translateY,open,moving,release])
-const styles=sheets[useResolvedTheme()]
-const titleFont=useFontStyle('bold')
-const closeFont=useFontStyle('semibold')
-const bodyFont=useFontStyle('regular')
+const {styles,weights}=sheets[useResolvedTheme()]
+const fonts=useFontStyles()
 const {left,right,top,bottom}=useSafeAreaInsets()
 const {height}=useSafeAreaFrame()
 const maxHeight=Math.max(0,height-top-bottom)*0.9
@@ -102,24 +113,24 @@ return <View style={layout.viewport}>
  <View style={[layout.header,{marginLeft:left,marginRight:right}]}>
  <GestureDetector gesture={pan}>
  <View style={layout.drag} collapsable={false}>
- <Drawer.Title style={[layout.title,styles.SheetTitle,styles.SheetTitleText,titleFont]}>{props.title}</Drawer.Title>
+ <Drawer.Title style={[layout.title,styles.SheetTitle,styles.SheetTitleText,fonts[weights.SheetTitle]]}>{props.title}</Drawer.Title>
  </View>
  </GestureDetector>
  {/* Center the grip across the header and let touches reach the drag area beneath it. */}
  <View accessible={false} pointerEvents="none" style={[layout.handle,{backgroundColor:styles.SheetPanel.borderColor}]}/>
  <Drawer.Close accessibilityLabel={${value(c, '$props.closeLabel')}} style={state=>[layout.close,styles.SheetClose,state.pressed&&{opacity:0.7}]}>
- <Text style={[layout.label,styles.SheetCloseText,closeFont]}>{${value(c, '$props.closeLabel')}}</Text>
+ <Text style={[layout.label,styles.SheetCloseText,fonts[weights.SheetClose]]}>{${value(c, '$props.closeLabel')}}</Text>
  </Drawer.Close>
  </View>
  <ScrollView style={layout.scroll} contentContainerStyle={[styles.Content,{paddingBottom:bottom,paddingLeft:left,paddingRight:right}]} keyboardShouldPersistTaps="handled">
- {Children.map(props.children,child=>typeof child==='string'||typeof child==='number'?<Text style={[styles.ContentText,bodyFont]}>{child}</Text>:child)}
+ {Children.map(props.children,child=>typeof child==='string'||typeof child==='number'?<Text style={[styles.ContentText,fonts[weights.Content]]}>{child}</Text>:child)}
  </ScrollView>
  </Dialog.Popup>
  </View>
 }
 export function ${name}(props:${name}Props){
- const styles=sheets[useResolvedTheme()]
- const triggerFont=useFontStyle('semibold')
+ const {styles,weights}=sheets[useResolvedTheme()]
+ const fonts=useFontStyles()
  const actionsRef=useRef<Drawer.Root.Actions>(null)
  const [internalOpen,setInternalOpen]=useState(${value(c, '$props.defaultOpen')})
  const open=props.open??internalOpen
@@ -133,7 +144,7 @@ export function ${name}(props:${name}Props){
  }
  return <Drawer.Root actionsRef={actionsRef} open={open||present} onOpenChange={requestOpen} swipeDirection="down">
  {props.triggerLabel?<Drawer.Trigger accessibilityLabel={props.triggerLabel} style={state=>[layout.button,styles.SheetTrigger,state.pressed&&{opacity:0.8}]}>
- <Text style={[layout.label,styles.SheetTriggerText,triggerFont]}>{props.triggerLabel}</Text></Drawer.Trigger>:null}
+ <Text style={[layout.label,styles.SheetTriggerText,fonts[weights.SheetTrigger]]}>{props.triggerLabel}</Text></Drawer.Trigger>:null}
  <Drawer.Portal modalProps={{animationType:'none'}}>
  {/* A modal has its own window. Wait for its insets instead of laying out with the app window's bounds. */}
  <SafeAreaInsetsContext.Provider value={null}>

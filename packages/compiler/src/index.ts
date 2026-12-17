@@ -11,7 +11,7 @@ import type { Component, Theme, LibraryIR } from './types.ts'
 
 export type * from './types.ts'
 export { propName, eventName } from './validate.ts'
-export { tokenKey, resolveTheme, tokenValues } from './theme.ts'
+export { fontWeights, tokenKey, resolveTheme, tokenValues } from './theme.ts'
 export { validateComponent } from './validate.ts'
 
 function at<T>(path: string, read: () => T): T {

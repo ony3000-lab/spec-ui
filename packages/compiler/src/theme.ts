@@ -1,6 +1,7 @@
 import type { Theme, ThemeCollection, Token } from './types.ts'
 
 export const tokenKey = (ref: string) => ref.slice('$tokens.'.length)
+export const fontWeights = [400, 500, 600, 700] as const
 
 export function resolveTheme(theme: Theme): Theme {
   const tokens: Theme['tokens'] = Object.create(null)
@@ -24,7 +25,7 @@ export function resolveTheme(theme: Theme): Theme {
           !Number.isFinite(value) ||
           value < 0 ||
           (token.type === 'opacity' && value > 1) ||
-          (token.type === 'fontWeight' && ![400, 500, 600, 700].includes(value))
+          (token.type === 'fontWeight' && !fontWeights.some((weight) => weight === value))
     )
       throw Error(`${name}: invalid ${token.type}`)
     active.delete(name)

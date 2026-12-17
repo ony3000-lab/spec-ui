@@ -1,10 +1,16 @@
-import { tokenValues, type ThemeCollection } from '@spec-ui/compiler'
+import { fontWeights, tokenValues, type ThemeCollection, type Token } from '@spec-ui/compiler'
+
+const tokenTypes: Record<Token['type'], string> = {
+  color: 'string',
+  dimension: 'number',
+  opacity: 'number',
+  fontWeight: fontWeights.join(' | '),
+}
 
 export function themeFiles({ light, dark }: ThemeCollection, platform: 'web' | 'native') {
   const native = platform === 'native'
   const fields = Object.keys(light.tokens).map(
-    (k) =>
-      `readonly ${JSON.stringify(k)}: ${light.tokens[k].type === 'color' ? 'string' : 'number'}`,
+    (k) => `readonly ${JSON.stringify(k)}: ${tokenTypes[light.tokens[k].type]}`,
   )
   return {
     'tokens.ts': `

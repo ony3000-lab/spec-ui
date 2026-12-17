@@ -1,20 +1,18 @@
 import { layout, rules, tokenKey, value, type ComponentIR, type Part } from '@spec-ui/compiler'
 
 export const fontStyleSource = `
-  import type { TextStyle } from 'react-native'
-  import { useThemeFonts, type ThemeFonts } from './theme.js'
+  import { useMemo } from 'react'
+  import { useThemeFonts } from './theme.js'
 
-  const systemFonts: Record<keyof ThemeFonts, TextStyle> = {
-    regular: {},
-    medium: { fontWeight: '500' },
-    semibold: { fontWeight: '600' },
-    bold: { fontWeight: '700' },
-  }
-
-  export function useFontStyle(weight: keyof ThemeFonts): TextStyle {
-    const fontFamily = useThemeFonts()[weight]
-    // A named face already identifies its weight. Never synthesize a second weight.
-    return fontFamily ? { fontFamily } : systemFonts[weight]
+  export function useFontStyles() {
+    const fonts = useThemeFonts()
+    // Apply just the winning weight. A named face already includes its weight.
+    return useMemo(() => ({
+      400: fonts.regular ? { fontFamily: fonts.regular } : {},
+      500: fonts.medium ? { fontFamily: fonts.medium } : { fontWeight: '500' as const },
+      600: fonts.semibold ? { fontFamily: fonts.semibold } : { fontWeight: '600' as const },
+      700: fonts.bold ? { fontFamily: fonts.bold } : { fontWeight: '700' as const },
+    }), [fonts])
   }
 `
 
@@ -31,6 +29,7 @@ export function stylesheet(c: ComponentIR) {
   const bindings = new Map<string, string>()
   function visit(part: Part, inherited: string) {
     let color = inherited
+    let weight = '400'
     const list = rules(c, part)
       .map(({ variant, state, styles }, i) => {
         const condition = variant
@@ -52,6 +51,10 @@ export function stylesheet(c: ComponentIR) {
         for (const [key, ref] of Object.entries(styles)) {
           if (key === 'color') continue
           const token = `tokens['${tokenKey(ref)}']`
+          if (key === 'fontWeight') {
+            weight = condition ? `(${condition}?${token}:${weight})` : token
+            continue
+          }
           fields.push(
             key === 'translateX'
               ? `transform:[{translateX:${token}}]`
@@ -65,7 +68,7 @@ export function stylesheet(c: ComponentIR) {
       .filter(Boolean)
     colors.set(part.id, color)
     if (part.type === 'Text') {
-      list.push('regularFont')
+      list.push(`fonts[${weight}]`)
       if (color !== 'undefined') list.push(`{color:${color}}`)
     }
     part.children?.forEach((child) => visit(child, color))

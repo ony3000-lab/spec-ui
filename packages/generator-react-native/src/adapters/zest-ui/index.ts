@@ -66,7 +66,7 @@ export function component(c: ComponentIR, icons: IconAsset[]) {
     import { ${action ? 'Button' : 'Switch'} as Primitive } from '@limonify/zest-ui/${action ? 'button' : 'switch'}'
     import { palettes,type ThemeTokens } from './tokens.js'
     import {useResolvedTheme} from './theme.js'
-    ${hasText ? "import {useFontStyle} from './font-style.js'" : ''}
+    ${hasText ? "import {useFontStyles} from './font-style.js'" : ''}
 
     export interface ${c.name}Props {
       ${publicProps(c)}
@@ -77,7 +77,7 @@ export function component(c: ComponentIR, icons: IconAsset[]) {
     ${sheet.code}
     function Control(props:${c.name}Props){
       const theme=useResolvedTheme()
-      ${hasText ? "const regularFont=useFontStyle('regular')" : ''}
+      ${hasText ? 'const fonts=useFontStyles()' : ''}
       const tokens=palettes[theme]
       const styles=sheets[theme]
       return <${tag}
