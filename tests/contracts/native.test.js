@@ -1,5 +1,5 @@
 import { withSlots, buttonColors } from './samples.js'
-import { ScrollView, StyleSheet, Text } from 'react-native'
+import { AccessibilityInfo, Animated, Easing, ScrollView, StyleSheet, Text } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import React from 'react'
 import { act, render, screen, fireEvent } from '@testing-library/react-native'
@@ -27,8 +27,24 @@ afterEach(async () => {
   await act(async () => {
     jest.advanceTimersByTime(64)
   })
+  jest.restoreAllMocks()
   jest.useRealTimers()
 })
+
+// The preset's native driver calls the completion callback but never updates host styles.
+// Use the JS driver for drag assertions that read transforms from rendered views.
+function renderSheetFrames() {
+  const timing = Animated.timing
+  jest
+    .spyOn(Animated, 'timing')
+    .mockImplementation((value, config) => timing(value, { ...config, useNativeDriver: false }))
+}
+
+async function settleSheet() {
+  await act(async () => {
+    jest.advanceTimersByTime(300)
+  })
+}
 
 const themedCases = Object.keys(themes).flatMap((theme) => cases.map((c) => ({ ...c, theme })))
 test.each(themedCases)('$theme $component $name', async (c) => {
@@ -45,6 +61,8 @@ test.each(themedCases)('$theme $component $name', async (c) => {
       await fireEvent.press(screen.getByRole('button', { name: c.props.triggerLabel }))
     else await screen.rerender(tree(true))
     const panel = screen.getByTestId('sheet')
+    await fireEvent.layout(panel, { height: 280 })
+    await settleSheet()
     expect(panel).toHaveStyle({ backgroundColor: tokens['surface.raised'] ?? '#FFFFFF' })
     expect(panel.props.accessibilityViewIsModal).toBe(true)
     const heading = screen.getByText(c.label)
@@ -57,6 +75,7 @@ test.each(themedCases)('$theme $component $name', async (c) => {
       expect(screen.getByTestId('sheet')).toBeTruthy()
       await screen.rerender(tree(false))
     }
+    await settleSheet()
     expect(screen.queryByTestId('sheet')).toBeNull()
     return
   }
@@ -206,6 +225,7 @@ test('system changes, light fallback, nested and controlled requests preserve Sw
 test.each(['back', 'outside', 'swipe'])(
   'sheet %s dismisses once and inner controls do not dismiss',
   async (method) => {
+    if (method === 'swipe') renderSheetFrames()
     expect(UI.HoverCard).toBeUndefined()
     const change = jest.fn()
     const action = jest.fn()
@@ -223,6 +243,8 @@ test.each(['back', 'outside', 'swipe'])(
       </UI.ThemeProvider>
     )
     await render(tree('light'))
+    await fireEvent.layout(screen.getByTestId('sheet'), { height: 240 })
+    await settleSheet()
     await fireEvent.press(screen.getByRole('switch'), {})
     expect(action).toHaveBeenCalledWith(true)
     await screen.rerender(tree('dark'))
@@ -264,10 +286,12 @@ test.each(['back', 'outside', 'swipe'])(
       await act(async () => {
         pan.end({ translationY: 12, translationX: 0 })
       })
+      await settleSheet()
       expect(change).not.toHaveBeenCalled()
       expect(screen.getByTestId('sheet')).toHaveStyle({ transform: [{ translateY: 0 }] })
       await drag(100)
     }
+    await settleSheet()
     expect(change.mock.calls).toEqual([[false]])
     expect(screen.queryByTestId('sheet')).toBeNull()
   },
@@ -337,12 +361,15 @@ test('only the sheet header owns the dismiss pan, including during scroll and ov
 })
 
 test('sheet resets after cancellation, threshold drags and unaccepted controlled dismissals', async () => {
+  renderSheetFrames()
   const change = jest.fn()
   await render(
     <UI.BottomSheet title="Controlled" open testID="sheet" onOpenChange={change}>
       Short body
     </UI.BottomSheet>,
   )
+  await fireEvent.layout(screen.getByTestId('sheet'), { height: 180 })
+  await settleSheet()
   expect(insideSheetPan(screen.getByText('Short body'))).toBe(false)
   const panel = screen.getByTestId('sheet')
   async function drag(translationY, cancel = false) {
@@ -358,6 +385,7 @@ test('sheet resets after cancellation, threshold drags and unaccepted controlled
       if (cancel) pan.cancel(event)
       else pan.end(event)
     })
+    await settleSheet()
     expect(panel).toHaveStyle({ transform: [{ translateY: 0 }] })
   }
   await drag(-70)
@@ -367,6 +395,193 @@ test('sheet resets after cancellation, threshold drags and unaccepted controlled
   await drag(41)
   expect(change.mock.calls).toEqual([[false]])
   expect(screen.getByTestId('sheet')).toBe(panel)
+})
+
+// RN's native driver mock skips intermediate frames. Sample the real Animated.Values
+// before delivering each completion so interruptions and stale completions are observable.
+describe('BottomSheet motion', () => {
+  let runs
+  beforeEach(() => {
+    runs = []
+    jest.spyOn(Animated, 'timing').mockImplementation((value, config) => ({ value, config }))
+    jest.spyOn(Animated, 'parallel').mockImplementation((tracks) => {
+      const stop = jest.fn()
+      return {
+        stop,
+        start(complete) {
+          const from = tracks.map(({ value }) => value.__getValue())
+          runs.push({
+            stop,
+            complete,
+            from,
+            targets: tracks.map(({ config }) => config.toValue),
+            configs: tracks.map(({ config }) => config),
+            async sample(fraction) {
+              await act(async () => {
+                tracks.forEach(({ value, config }, i) =>
+                  value.setValue(from[i] + fraction * (config.toValue - from[i])),
+                )
+                if (fraction === 1) complete({ finished: true })
+              })
+            },
+          })
+        },
+      }
+    })
+  })
+  const panel = () => screen.getByTestId('sheet')
+  const scrim = () => screen.getByTestId('sheet-scrim', { includeHiddenElements: true })
+  const measure = (height = 300) => fireEvent.layout(panel(), { height })
+  const close = () => fireEvent.press(screen.getByRole('button', { name: '닫기' }))
+  const sheet = (props = {}) => (
+    <UI.BottomSheet title="Sheet" testID="sheet" defaultOpen {...props}>
+      Body
+    </UI.BottomSheet>
+  )
+  const position = (translateY) => expect(panel()).toHaveStyle({ transform: [{ translateY }] })
+
+  test.each([164, 540])(
+    'slide travels the measured height %i and keeps the scrim stationary',
+    async (height) => {
+      const change = jest.fn()
+      await render(sheet({ onOpenChange: change }))
+      expect(panel()).toHaveStyle({ opacity: 0 })
+      expect(runs).toHaveLength(0)
+      await measure(height)
+      const enter = runs[0]
+      expect(enter.from).toEqual([0, height])
+      expect(enter.targets).toEqual([1, 0])
+      for (const config of enter.configs) {
+        expect(config).toMatchObject({ duration: 250, useNativeDriver: true })
+        expect(config.easing(0.25)).toBeCloseTo(Easing.out(Easing.ease)(0.25))
+      }
+      await enter.sample(0.5)
+      position(height / 2)
+      expect(scrim()).toHaveStyle({ opacity: 0.5 })
+      expect(StyleSheet.flatten(scrim().props.style).transform).toBeUndefined()
+      await enter.sample(1)
+      await measure(height + 8)
+      await close()
+      const exit = runs[1]
+      expect(exit.targets).toEqual([0, height + 8])
+      for (const config of exit.configs) {
+        expect(config).toMatchObject({ duration: 200, useNativeDriver: true })
+        expect(config.easing(0.25)).toBeCloseTo(Easing.in(Easing.ease)(0.25))
+      }
+      await exit.sample(0.5)
+      position((height + 8) / 2)
+      await fireEvent.press(screen.getByTestId('sheet-viewport', { includeHiddenElements: true }))
+      expect(change.mock.calls).toEqual([[false]])
+      await exit.sample(1)
+      expect(screen.queryByTestId('sheet')).toBeNull()
+    },
+  )
+
+  test('fade changes both opacities without moving the panel', async () => {
+    await render(sheet({ transition: 'fade' }))
+    await measure()
+    await runs[0].sample(0.5)
+    for (const view of [panel(), scrim()]) expect(view).toHaveStyle({ opacity: 0.5 })
+    position(0)
+    await runs[0].sample(1)
+    await close()
+    await runs[1].sample(0.75)
+    expect(panel()).toHaveStyle({ opacity: 0.25 })
+    position(0)
+    await runs[1].sample(1)
+    expect(screen.queryByTestId('sheet')).toBeNull()
+  })
+
+  test('closing during entry and reopening during exit reuse the current position', async () => {
+    const change = jest.fn()
+    const tree = (open, mode = 'light') => (
+      <UI.ThemeProvider mode={mode}>
+        {sheet({ open, defaultOpen: undefined, onOpenChange: change })}
+      </UI.ThemeProvider>
+    )
+    await render(tree(true))
+    const original = panel()
+    await measure()
+    await runs[0].sample(0.5)
+    await screen.rerender(tree(false))
+    expect(runs[0].stop).toHaveBeenCalled()
+    expect(runs[1].from).toEqual([0.5, 150])
+    await runs[1].sample(0.5)
+    await screen.rerender(tree(true))
+    expect(runs[1].stop).toHaveBeenCalled()
+    expect(runs[2].from).toEqual([0.25, 225])
+    await act(async () => runs[1].complete({ finished: true }))
+    await screen.rerender(tree(true, 'dark'))
+    expect(runs).toHaveLength(3)
+    expect(panel()).toBe(original)
+    await runs[2].sample(1)
+    position(0)
+    expect(change).not.toHaveBeenCalled()
+  })
+
+  test.each([false, true])('drag continues from release when controlled=%s', async (controlled) => {
+    const change = jest.fn()
+    await render(sheet({ open: controlled ? true : undefined, onOpenChange: change }))
+    await measure()
+    await runs[0].sample(1)
+    await act(async () => {
+      fireGestureHandler(getByGestureTestId('sheet'), [
+        { translationY: 0, translationX: 0 },
+        { translationY: 92, translationX: 0 },
+      ])
+    })
+    expect(change.mock.calls).toEqual([[false]])
+    position(92)
+    const next = runs[1]
+    expect(next.targets).toEqual(controlled ? [0] : [0, 300])
+    expect(next.configs.at(-1).duration).toBe(200)
+    await next.sample(0.5)
+    position(controlled ? 46 : 196)
+    await next.sample(1)
+    if (controlled) position(0)
+    else expect(screen.queryByTestId('sheet')).toBeNull()
+  })
+
+  test.each(['none', 'fade', 'slide'])(
+    '%s shows and hides immediately when motion is disabled',
+    async (transition) => {
+      AccessibilityInfo.isReduceMotionEnabled.mockResolvedValueOnce(transition !== 'none')
+      await render(sheet({ transition }))
+      expect(panel()).toHaveStyle({ opacity: 0 })
+      expect(scrim()).toHaveStyle({ opacity: 0 })
+      await measure()
+      expect(scrim()).toHaveStyle({ opacity: 1 })
+      position(0)
+      await close()
+      expect(screen.queryByTestId('sheet')).toBeNull()
+      expect(runs).toHaveLength(0)
+    },
+  )
+
+  test.each(['enter', 'exit'])(
+    'reduce motion during %s completes the transition immediately',
+    async (phase) => {
+      await render(sheet())
+      await measure()
+      if (phase === 'exit') {
+        await runs[0].sample(1)
+        await close()
+      }
+      const run = runs.at(-1)
+      await run.sample(0.5)
+      const listener = AccessibilityInfo.addEventListener.mock.calls.findLast(
+        ([event]) => event === 'reduceMotionChanged',
+      )[1]
+      await act(async () => listener(true))
+      expect(run.stop).toHaveBeenCalled()
+      if (phase === 'enter') {
+        position(0)
+        expect(scrim()).toHaveStyle({ opacity: 1 })
+        await close()
+      }
+      expect(screen.queryByTestId('sheet')).toBeNull()
+    },
+  )
 })
 
 test('sheet uses modal safe area, caps its height and scrolls content', async () => {

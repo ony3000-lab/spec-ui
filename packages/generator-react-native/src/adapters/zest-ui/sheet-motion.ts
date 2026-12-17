@@ -29,7 +29,7 @@ function useSheetMotion(open: boolean, transition: Transition, onExited: () => v
   const reduced = useReduceMotion()
   const immediate = transition === 'none' || reduced === true
   const translateY = useAnimatedValue(0)
-  const opacity = useAnimatedValue(immediate ? 1 : 0)
+  const opacity = useAnimatedValue(0)
   const height = useRef(0)
   const [measured, setMeasured] = useState(false)
   const [moving, setMoving] = useState(false)
@@ -49,8 +49,8 @@ function useSheetMotion(open: boolean, transition: Transition, onExited: () => v
     const returning = open && releases !== lastRelease.current
     lastRelease.current = releases
     if (immediate || !measured || reduced === null) {
-      if (immediate || returning) translateY.setValue(0)
-      if (immediate) opacity.setValue(open ? 1 : 0)
+      if (open && (immediate || returning)) translateY.setValue(0)
+      if (immediate && measured) opacity.setValue(open ? 1 : 0)
       setMoving(false)
       if (!open) onExited()
       return
@@ -83,12 +83,11 @@ function useSheetMotion(open: boolean, transition: Transition, onExited: () => v
     }
   }, [open, measured, transition, opacity, translateY, onExited, releases, immediate, reduced])
 
-  const panelOpacity =
-    !immediate && (!measured || reduced === null)
-      ? { opacity: 0 }
-      : transition === 'fade'
-        ? { opacity }
-        : null
-  return { onLayout, translateY, opacity, panelOpacity, moving, release }
+  // A newly presented Android modal can report provisional bounds before layout.
+  // Reveal both layers in the same commit, even when skipping the animation.
+  const hidden = !measured || (immediate ? !open : reduced === null)
+  const panelOpacity = hidden ? { opacity: 0 } : transition === 'fade' && !immediate ? { opacity } : null
+  const scrimOpacity = hidden ? 0 : immediate ? 1 : opacity
+  return { onLayout, translateY, opacity: scrimOpacity, panelOpacity, moving, release }
 }
 `

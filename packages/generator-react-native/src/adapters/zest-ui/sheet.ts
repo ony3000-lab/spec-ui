@@ -41,7 +41,7 @@ export function bottomSheet(c: ComponentIR) {
 import {Children,useCallback,useEffect,useLayoutEffect,useMemo,useReducer,useRef,useState} from 'react'
 import {AccessibilityInfo,Animated,Easing,View,Text,StyleSheet,useAnimatedValue,type LayoutChangeEvent,type StyleProp,type ViewStyle} from 'react-native'
 import {Gesture,GestureDetector,ScrollView} from 'react-native-gesture-handler'
-import {SafeAreaProvider,useSafeAreaInsets,useSafeAreaFrame} from 'react-native-safe-area-context'
+import {SafeAreaInsetsContext,SafeAreaProvider,useSafeAreaInsets,useSafeAreaFrame} from 'react-native-safe-area-context'
 import {Dialog} from '@limonify/zest-ui/dialog'
 import {Drawer} from '@limonify/zest-ui/drawer'
 import {palettes,type ThemeTokens} from './tokens.js'
@@ -130,9 +130,12 @@ export function ${name}(props:${name}Props){
  {props.triggerLabel?<Drawer.Trigger accessibilityLabel={props.triggerLabel} style={state=>[layout.button,styles.SheetTrigger,state.pressed&&{opacity:0.8}]}>
  <Text style={[layout.label,styles.SheetTriggerText]}>{props.triggerLabel}</Text></Drawer.Trigger>:null}
  <Drawer.Portal modalProps={{animationType:'none'}}>
+ {/* A modal has its own window. Wait for its insets instead of laying out with the app window's bounds. */}
+ <SafeAreaInsetsContext.Provider value={null}>
  <SafeAreaProvider>
  <Panel {...props} open={open} transition={${value(c, '$props.transition')}} actionsRef={actionsRef} onExited={onExited}/>
  </SafeAreaProvider>
+ </SafeAreaInsetsContext.Provider>
  </Drawer.Portal>
  </Drawer.Root>
 }

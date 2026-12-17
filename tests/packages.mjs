@@ -86,12 +86,19 @@ for (const target of ['react', 'react-native']) {
 
         const [on,setOn]=useState(false)
         const [open,setOpen]=useState(false)
+        ${
+          native
+            ? `const transitions: BottomSheetProps['transition'][] = ['slide', 'fade', 'none']
+        // @ts-expect-error Only the declared transitions are public.
+        const invalidTransition: BottomSheetProps['transition'] = 'zoom'`
+            : ''
+        }
         const change:NonNullable<${overlay}Props['onOpenChange']>=next=>setOpen(next)
         const ref=React.useRef<${native ? "React.ComponentRef<typeof import('react-native').View>" : 'HTMLAnchorElement'}>(null)
         return <>
           ${
             native
-              ? `<BottomSheet ref={ref} triggerLabel="Show" title="Preferences" open={open} onOpenChange={change}>
+              ? `<BottomSheet ref={ref} transition={transitions[1]} triggerLabel="Show" title="Preferences" open={open} onOpenChange={change}>
           <Switch label="Alerts"/>
           </BottomSheet>
           <BottomSheet defaultOpen triggerLabel="More" title="Details">Summary</BottomSheet>`
