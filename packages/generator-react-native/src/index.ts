@@ -10,7 +10,7 @@ export default {
     return {
       'index.ts': indexSource(library) + "\nexport type {ThemeFonts} from './theme.js'",
       'font-style.ts': fontStyleSource,
-      ...themeFiles(library.themes, 'native'),
+      ...themeFiles(library, 'native'),
       ...Object.fromEntries(
         library.components.map((c) => [c.name + '.tsx', component(c, library.icons)]),
       ),

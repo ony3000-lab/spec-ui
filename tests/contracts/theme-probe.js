@@ -7,5 +7,9 @@ export function ThemeProbe() {
     window.setMode = theme.setMode
     window.snapshot = () => [theme.availableThemes, theme.tokens]
   }, [theme])
-  return createElement('span', { id: 'theme-state' }, theme.mode + ':' + theme.resolvedTheme)
+  return createElement(
+    'span',
+    { id: 'theme-state', style: theme.typography.heading },
+    theme.mode + ':' + theme.resolvedTheme,
+  )
 }

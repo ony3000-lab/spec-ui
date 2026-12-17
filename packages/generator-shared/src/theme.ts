@@ -1,4 +1,4 @@
-import { fontWeights, tokenValues, type ThemeCollection, type Token } from '@spec-ui/compiler'
+import { fontWeights, tokenValues, type LibraryIR, type Token } from '@spec-ui/compiler'
 
 const tokenTypes: Record<Token['type'], string> = {
   color: 'string',
@@ -10,8 +10,16 @@ const tokenTypes: Record<Token['type'], string> = {
   fontWeight: fontWeights.join(' | '),
 }
 
-export function themeFiles({ light, dark }: ThemeCollection, platform: 'web' | 'native') {
+export function themeFiles(
+  { themes: { light, dark }, typography }: LibraryIR,
+  platform: 'web' | 'native',
+) {
   const native = platform === 'native'
+  // React DOM treats numeric line-height as a multiplier. Native expects a length.
+  const styles = Object.entries(typography).map(([name, value]) => {
+    const style = native ? value : { ...value, lineHeight: value.lineHeight + 'px' }
+    return `${JSON.stringify(name)}: Object.freeze(${JSON.stringify(style)})`
+  })
   const fields = Object.keys(light.tokens).map(
     (k) => `readonly ${JSON.stringify(k)}: ${tokenTypes[light.tokens[k].type]}`,
   )
@@ -20,6 +28,17 @@ export function themeFiles({ light, dark }: ThemeCollection, platform: 'web' | '
       export type ResolvedTheme='light'|'dark'
       export type ThemeMode=ResolvedTheme|'system'
       export interface ThemeTokens { ${fields.join('\n')} }
+      export interface TypographyStyle {
+        readonly fontSize: number
+        readonly lineHeight: ${native ? 'number' : 'string'}
+        readonly letterSpacing: number
+      }
+      export type ThemeTypography = Readonly<Record<${
+        Object.keys(typography)
+          .map((name) => JSON.stringify(name))
+          .join(' | ') || 'never'
+      }, TypographyStyle>>
+      export const typography:ThemeTypography=Object.freeze({${styles.join(',')}})
       export const tokens:ThemeTokens=${JSON.stringify(tokenValues(light))}
       export const palettes:Record<ResolvedTheme,ThemeTokens>={
         light: tokens, dark: ${dark ? JSON.stringify(tokenValues(dark)) : 'tokens'}
@@ -29,7 +48,7 @@ export function themeFiles({ light, dark }: ThemeCollection, platform: 'web' | '
     'theme.tsx': `
       'use client'
       import {createContext,useContext,useCallback,useMemo,useState,type ReactNode} from 'react'
-      import {availableThemes,palettes,type ResolvedTheme,type ThemeMode,type ThemeTokens} from './tokens.js'
+      import {availableThemes,palettes,typography,type ThemeTypography,type ResolvedTheme,type ThemeMode,type ThemeTokens} from './tokens.js'
       ${native ? "import {useColorScheme as useSystemTheme} from 'react-native'" : webSystemHook}
       ${native ? nativeFonts : ''}
 
@@ -45,6 +64,7 @@ export function themeFiles({ light, dark }: ThemeCollection, platform: 'web' | '
         resolvedTheme:ResolvedTheme
         availableThemes:readonly ResolvedTheme[]
         tokens:ThemeTokens
+        readonly typography:ThemeTypography
         setMode:(mode:ThemeMode)=>void
       }
       const ThemeContext=createContext<ThemeContextValue | null>(null)
@@ -61,7 +81,7 @@ export function themeFiles({ light, dark }: ThemeCollection, platform: 'web' | '
           onModeChange?.(next)
         },[controlled,mode,onModeChange])
         const value=useMemo<ThemeContextValue>(()=>({
-          mode,resolvedTheme,availableThemes,tokens:palettes[resolvedTheme],setMode
+          mode,resolvedTheme,availableThemes,typography,tokens:palettes[resolvedTheme],setMode
         }),[mode,resolvedTheme,setMode])
         return <ThemeContext.Provider value={value}>
           ${native ? '<FontContext.Provider value={inheritedFonts}>{children}</FontContext.Provider>' : '<div data-theme={mode} style={{display:"contents"}}>{children}</div>'}

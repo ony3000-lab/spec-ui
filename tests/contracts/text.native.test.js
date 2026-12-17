@@ -1,7 +1,7 @@
 import React from 'react'
 import { Platform, StyleSheet, Text as NativeText } from 'react-native'
 import { fireEvent, render, screen } from '@testing-library/react-native'
-import { Text, ThemeProvider } from '@spec-ui/react-native'
+import { Text, ThemeProvider, useTheme } from '@spec-ui/react-native'
 import { External, Weights } from '../nativewind/.test-output/External.js'
 import * as Fixture from '../../packages/react-native/.test-output/dist/weights/index.js'
 import themes from '../../generated/themes.json'
@@ -13,6 +13,36 @@ const fonts = {
   bold: 'App-Bold',
 }
 const styleOf = (id) => StyleSheet.flatten(screen.getByTestId(id).props.style) ?? {}
+
+test('theme typography stays read-only and independent of the selected face', async () => {
+  function Sample() {
+    const { typography } = useTheme()
+    expect(Object.isFrozen(typography)).toBe(true)
+    expect(Object.isFrozen(typography.heading)).toBe(true)
+    expect(typography.heading).toEqual({ fontSize: 20, lineHeight: 28, letterSpacing: -0.4 })
+    return (
+      <Text testID="title" style={[typography.heading, { fontWeight: 600 }]}>
+        Title
+      </Text>
+    )
+  }
+  const tree = (mode) => (
+    <ThemeProvider mode={mode} fonts={fonts}>
+      <Sample />
+    </ThemeProvider>
+  )
+  await render(tree('light'))
+  for (const mode of ['light', 'dark']) {
+    await screen.rerender(tree(mode))
+    expect(styleOf('title')).toMatchObject({
+      fontSize: 20,
+      lineHeight: 28,
+      letterSpacing: -0.4,
+      fontFamily: fonts.semibold,
+    })
+    expect(styleOf('title').fontWeight).toBeUndefined()
+  }
+})
 
 test.each([
   [undefined, 'regular'],

@@ -221,6 +221,11 @@ try {
     ])
   }
   await state('system', dark)
+  const heading = await page.locator('#theme-state').evaluate((el) => {
+    const style = getComputedStyle(el)
+    return [style.fontSize, style.lineHeight, style.letterSpacing, el.style.fontWeight]
+  })
+  assert.deepEqual(heading, ['20px', '28px', '-0.4px', ''])
   assert.deepEqual(await page.evaluate(() => window.hydrationErrors), [])
   await page.emulateMedia({ colorScheme: 'light' })
   await state('system', 'light')

@@ -46,7 +46,7 @@ export function indexSource(library: LibraryIR) {
     .join('\n')
   return `${exports}
     export {ThemeProvider,useTheme,type ThemeProviderProps,type ThemeContextValue} from './theme.js'
-    export type {ThemeTokens,ThemeMode,ResolvedTheme} from './tokens.js'`
+    export type {ThemeTokens,ThemeMode,ResolvedTheme,TypographyStyle,ThemeTypography} from './tokens.js'`
 }
 
 // Compile each drawing to JSX. The consumer does not need an XML parser.
