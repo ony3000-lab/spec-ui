@@ -29,6 +29,12 @@ test('Tailwind maps the complete theme and preserves semantic aliases', () => {
     'radius.round': ['borderRadius', 'sui-round'],
     'text.size': ['fontSize', 'sui-base'],
     'text.height': ['lineHeight', 'sui-base'],
+    'font.weight.regular': ['fontWeight', 'sui-regular'],
+    'font.weight.medium': ['fontWeight', 'sui-medium'],
+    'font.weight.semibold': ['fontWeight', 'sui-semibold'],
+    'font.weight.bold': ['fontWeight', 'sui-bold'],
+    'action.labelWeight': ['fontWeight', 'sui-action-label-weight'],
+    'heading.weight': ['fontWeight', 'sui-heading-weight'],
     'opacity.disabled': ['opacity', 'sui-disabled'],
   }
   for (const [source, expected] of Object.entries(examples))
@@ -74,6 +80,12 @@ test('Tailwind rejects duplicate utilities after namespace, case and path conver
   check('action.labelPressed', 'action.label.pressed', 'text-sui-action-label-pressed')
   check('color.teal', 'teal', 'text-sui-teal')
   check('color.base', 'text.size', 'text-sui-base')
+  const weight = { type: 'fontWeight', value: 600 } as const
+  assert.throws(
+    () =>
+      mapTheme({ version: 1, name: 'test', tokens: { 'font.weight.bold': weight, bold: weight } }),
+    /font-sui-bold.*bold, font\.weight\.bold/,
+  )
 })
 
 test('all Tailwind entry points carry every token with stable, dependency-free output', () => {

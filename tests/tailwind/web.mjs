@@ -14,6 +14,7 @@ const utilities = {
   spacing: ['p', 'paddingLeft'],
   borderRadius: ['rounded', 'borderTopLeftRadius'],
   fontSize: ['text', 'fontSize'],
+  fontWeight: ['font', 'fontWeight'],
   lineHeight: ['leading', 'lineHeight'],
   opacity: ['opacity', 'opacity'],
 }
@@ -29,6 +30,7 @@ cases.push(
   ['gap-sui-sm', 'gap', tokens['spacing.sm'].value + 'px'],
   ['ring-sui-focus-ring', 'color', tokens['focus.ring'].value],
   ['p-4', 'paddingTop', '16px'],
+  ['font-semibold', 'fontWeight', '600'],
   ['p-team', 'paddingTop', '7px'],
   ['m-shared', 'marginLeft', '3px'],
   ['team-rule', 'marginRight', '9px'],

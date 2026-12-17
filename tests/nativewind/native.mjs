@@ -35,6 +35,13 @@ const checks = [
   ['opacity-sui-disabled', 'opacity', tokens['opacity.disabled']],
   ['text-sui-base', 'fontSize', tokens['text.size']],
   ['leading-sui-base', 'lineHeight', tokens['text.height']],
+  ['font-sui-regular', 'fontWeight', String(tokens['font.weight.regular'])],
+  ['font-sui-medium', 'fontWeight', String(tokens['font.weight.medium'])],
+  ['font-sui-semibold', 'fontWeight', String(tokens['font.weight.semibold'])],
+  ['font-sui-bold', 'fontWeight', String(tokens['font.weight.bold'])],
+  ['font-sui-heading-weight', 'fontWeight', String(tokens['heading.weight'])],
+  ['font-sui-action-label-weight', 'fontWeight', String(tokens['action.labelWeight'])],
+  ['font-semibold', 'fontWeight', '600'],
   ['mt-team', 'marginTop', 7],
   ['mb-4', 'marginBottom', 16],
 ]

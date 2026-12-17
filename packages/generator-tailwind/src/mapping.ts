@@ -6,6 +6,7 @@ export const namespaces = {
   spacing: 'spacing',
   borderRadius: 'radius',
   fontSize: 'text',
+  fontWeight: 'font-weight',
   lineHeight: 'leading',
   opacity: 'opacity',
 } as const
@@ -16,6 +17,7 @@ export type Entry = { source: string; section: Section; name: string; value: str
 function classify(key: string, type: Token['type']): [Section, string] {
   if (type === 'color') return ['colors', key.replace(/^color\./, '')]
   if (type === 'opacity') return ['opacity', key.replace(/^opacity\./, '')]
+  if (type === 'fontWeight') return ['fontWeight', key.replace(/^font\.weight\./, '')]
   if (key === 'text.size') return ['fontSize', 'base']
   if (key === 'text.height') return ['lineHeight', 'base']
   if (key.startsWith('radius.')) return ['borderRadius', key.slice('radius.'.length)]
@@ -42,6 +44,7 @@ export function mapTheme(theme: Theme): Entry[] {
       const prefix = {
         colors: 'text',
         fontSize: 'text',
+        fontWeight: 'font',
         spacing: 'p',
         borderRadius: 'rounded',
         lineHeight: 'leading',

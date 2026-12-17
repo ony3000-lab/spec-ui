@@ -58,9 +58,11 @@ try {
     const dark: string = preset.theme.extend.colors['sui-dark-action-primary']
     const dynamic: string = web.theme.extend.colors['sui-action-primary']
     const color: string = preset.theme.extend.colors['sui-action-primary']
+    const weight: string = preset.theme.extend.fontWeight['sui-semibold']
+    const heading: string = web.theme.extend.fontWeight['sui-heading-weight']
     // @ts-expect-error The declaration must preserve the generated token keys.
     preset.theme.extend.colors['sui-missing-token']
-    export = { content: [{ raw: 'bg-sui-action-primary' }], presets: [preset] } satisfies Config
+    export = { content: [{ raw: 'bg-sui-action-primary font-sui-semibold' }], presets: [preset] } satisfies Config
   `,
   )
   run(
@@ -86,11 +88,14 @@ try {
       const legacy = await postcss([v3(config)]).process('@tailwind utilities;', { from: undefined })
       const web = await postcss([v3({...config,presets:[require('@spec-ui/tailwind/v3-web')]})]).process('@tailwind base; @tailwind utilities;', { from: undefined })
       const modern = await postcss([v4()]).process(
-        '@import "tailwindcss" source(none); @import "@spec-ui/tailwind/v4.css"; @source inline("bg-sui-action-primary");',
+        '@import "tailwindcss" source(none); @import "@spec-ui/tailwind/v4.css"; @source inline("bg-sui-action-primary font-sui-semibold");',
         { from: 'global.css' }
       )
       for(const {css} of [web,modern]) assert(css.includes('data-theme')&&css.includes('var(--sui-'))
-      for (const {css} of [legacy, web, modern]) assert(css.includes('.bg-sui-action-primary'))
+      for (const {css} of [legacy, web, modern]) {
+        assert(css.includes('.bg-sui-action-primary'))
+        assert(css.includes('.font-sui-semibold'))
+      }
     }
     verify().catch(error => { console.error(error); process.exitCode = 1 })
   `,
