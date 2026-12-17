@@ -3,6 +3,8 @@
 YAML로 작성한 컴포넌트 사양에서 React 웹과 React Native용 TypeScript 컴포넌트, 스타일, API 문서, 테스트 사례를 생성합니다. 애플리케이션은 해당 플랫폼의 패키지만 설치합니다.
 
 > [아키텍처 살펴보기](docs/architecture.md) · 사양 정의부터 코드 생성, 플랫폼별 실행 구조까지
+>
+> [컴포넌트 추가 판단 가이드](docs/component-scope.md) · Spec UI와 제품 프로젝트의 책임을 구분하는 기준과 사례
 
 | 패키지                  | 기반 라이브러리                                           | 스타일                   | 컨트롤 전용 추가 속성    |
 | ----------------------- | --------------------------------------------------------- | ------------------------ | ------------------------ |
@@ -215,6 +217,8 @@ examples:
 웹은 CSS 변수 `--sui-foreground`를 상속하고 인라인 SVG의 `currentColor`에 반영합니다. 네이티브는 상태별 색상을 텍스트 스타일과 내부 Context에 전달하고 `react-native-svg`로 그립니다.
 
 ## 새 컴포넌트 만들기
+
+사양을 작성하기 전에 [컴포넌트 추가 판단 가이드](docs/component-scope.md)를 확인하세요. 아래 `Send`는 사양 작성 예제입니다. 전송 문구와 동작만 필요하면 앱에서 `<Button label="보내기" onPress={send} />`를 사용하세요.
 
 [Button](specs/components/button.yaml)과 [Switch](specs/components/switch.yaml)가 기준 예제입니다. 다음 내용을 `specs/components/send.yaml`로 저장하고 `pnpm build`를 실행하면 두 패키지가 `Send`와 `SendProps`를 내보냅니다. `pnpm test`는 새 예제도 실행합니다.
 

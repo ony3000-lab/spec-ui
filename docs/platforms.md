@@ -4,6 +4,8 @@
 
 ## 지원 플랫폼 선택
 
+먼저 [어떤 UI 규칙을 Spec UI에서 관리할지](component-scope.md) 정한 뒤 지원 플랫폼을 선택하세요. 아래 `OpenSettings`는 플랫폼 지정 예제입니다. 실제 설정 화면으로 이동하는 처리는 앱에서 `Button`의 `onPress`에 연결할 수 있습니다.
+
 | YAML                       | `@spec-ui/react` | `@spec-ui/react-native` |
 | -------------------------- | ---------------- | ----------------------- |
 | `platforms` 생략           | 포함             | 포함                    |
