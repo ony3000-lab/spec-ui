@@ -1,4 +1,23 @@
 import { layout, rules, tokenKey, value, type ComponentIR, type Part } from '@spec-ui/compiler'
+
+export const fontStyleSource = `
+  import type { TextStyle } from 'react-native'
+  import { useThemeFonts, type ThemeFonts } from './theme.js'
+
+  const systemFonts: Record<keyof ThemeFonts, TextStyle> = {
+    regular: {},
+    medium: { fontWeight: '500' },
+    semibold: { fontWeight: '600' },
+    bold: { fontWeight: '700' },
+  }
+
+  export function useFontStyle(weight: keyof ThemeFonts): TextStyle {
+    const fontFamily = useThemeFonts()[weight]
+    // A named face already identifies its weight. Never synthesize a second weight.
+    return fontFamily ? { fontFamily } : systemFonts[weight]
+  }
+`
+
 const names: Record<string, string> = {
   radius: 'borderRadius',
   background: 'backgroundColor',
@@ -45,7 +64,10 @@ export function stylesheet(c: ComponentIR) {
       })
       .filter(Boolean)
     colors.set(part.id, color)
-    if (part.type === 'Text' && color !== 'undefined') list.push(`{color:${color}}`)
+    if (part.type === 'Text') {
+      list.push('regularFont')
+      if (color !== 'undefined') list.push(`{color:${color}}`)
+    }
     part.children?.forEach((child) => visit(child, color))
     if (part === c.structure) list.push('props.style')
     bindings.set(part.id, `[${list.join(',')}]`)

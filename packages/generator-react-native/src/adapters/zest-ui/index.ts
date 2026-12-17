@@ -38,6 +38,7 @@ export function component(c: ComponentIR, icons: IconAsset[]) {
       </View>
     }`
   const sheet = stylesheet(c)
+  const hasText = c.parts.some((part) => part.type === 'Text')
   const callback = `props.${eventName(b.emit)}`
   const action = b.type === 'action'
   const events = action
@@ -65,6 +66,7 @@ export function component(c: ComponentIR, icons: IconAsset[]) {
     import { ${action ? 'Button' : 'Switch'} as Primitive } from '@limonify/zest-ui/${action ? 'button' : 'switch'}'
     import { palettes,type ThemeTokens } from './tokens.js'
     import {useResolvedTheme} from './theme.js'
+    ${hasText ? "import {useFontStyle} from './font-style.js'" : ''}
 
     export interface ${c.name}Props {
       ${publicProps(c)}
@@ -75,6 +77,7 @@ export function component(c: ComponentIR, icons: IconAsset[]) {
     ${sheet.code}
     function Control(props:${c.name}Props){
       const theme=useResolvedTheme()
+      ${hasText ? "const regularFont=useFontStyle('regular')" : ''}
       const tokens=palettes[theme]
       const styles=sheets[theme]
       return <${tag}
