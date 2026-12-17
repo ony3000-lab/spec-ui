@@ -263,6 +263,20 @@ footer {
   color: var(--muted);
   margin-right: 8px;
 }
+.type-samples {
+  margin: 24px 0 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+.type-samples > div {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  background: var(--canvas);
+  border-radius: 12px;
+  white-space: pre-line;
+}
 .tiles {
   margin: 24px 0 20px;
   display: grid;

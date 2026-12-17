@@ -23,7 +23,7 @@ function Profile() {
     </div>
   )
 }
-function Choices<T extends string>({
+export function Choices<T extends string>({
   label,
   items,
   value,

@@ -1,4 +1,4 @@
-import { PreviewDemo } from './preview'
+import { Choices, PreviewDemo } from './preview'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -15,7 +15,15 @@ import {
 } from '@spec-ui/react'
 import '@spec-ui/react/styles.css'
 import catalog from '../../../generated/icons.json'
-import { examples, code, iconCode, type Kind, type Sample } from '../../examples'
+import {
+  textSample,
+  textWeights,
+  examples,
+  code,
+  iconCode,
+  type Kind,
+  type Sample,
+} from '../../examples'
 import './app.css'
 
 function Preview({ kind, sample }: { kind: Kind; sample: Sample<IconProps> }) {
@@ -162,6 +170,40 @@ function Gallery() {
     </article>
   )
 }
+function TypographyDemo() {
+  const { typography, tokens } = useTheme()
+  const names = Object.keys(typography) as (keyof typeof typography)[]
+  const [name, select] = useState<keyof typeof typography>('body')
+  const style = typography[name]
+  return (
+    <article className="gallery">
+      <div className="tools">
+        <h2>Typography</h2>
+        <Choices label="용도" items={names} value={name} onChange={select} />
+      </div>
+      <div className="type-samples">
+        {textWeights.map((face) => {
+          const fontWeight = tokens[`font.weight.${face}`]
+          return (
+            <div key={face}>
+              <code>
+                {fontWeight} · {face}
+              </code>
+              <span style={{ ...style, fontWeight }}>{textSample}</span>
+            </div>
+          )
+        })}
+      </div>
+      <div className="inspect" aria-live="polite">
+        <code>typography.{name}</code>
+        <small>
+          크기 {style.fontSize}px · 줄 높이 {style.lineHeight} · 자간 {style.letterSpacing}px
+        </small>
+      </div>
+    </article>
+  )
+}
+
 function App() {
   const { mode, setMode, resolvedTheme, availableThemes } = useTheme()
   const [version, reset] = useState(0)
@@ -219,6 +261,7 @@ function App() {
         </div>
         <div key={version} className="grid">
           <PreviewDemo />
+          <TypographyDemo />
           <Gallery />
           <Panel kind="Button" />
           <Panel kind="Switch" />

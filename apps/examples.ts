@@ -1,5 +1,8 @@
 import contracts from '../generated/contracts.json'
 
+export const textWeights = ['regular', 'medium', 'semibold', 'bold'] as const
+export const textSample = '주문 내역 확인\nTotal 12,000 KRW'
+
 export type Kind = 'Button' | 'Switch'
 export type Sample<Glyph extends object = object> = {
   name: string

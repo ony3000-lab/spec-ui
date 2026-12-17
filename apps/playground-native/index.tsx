@@ -21,7 +21,15 @@ import {
   type IconSize,
 } from '@spec-ui/react-native'
 import catalog from '../../generated/icons.json'
-import { examples, code, iconCode, type Kind, type Sample } from '../examples'
+import {
+  textSample,
+  textWeights,
+  examples,
+  code,
+  iconCode,
+  type Kind,
+  type Sample,
+} from '../examples'
 
 function Preview({ kind, sample }: { kind: Kind; sample: Sample<IconProps> }) {
   const s = useStyles()
@@ -117,13 +125,32 @@ function Panel({ kind }: { kind: Kind }) {
 const items = catalog.items as { name: IconName; sizes: number[] }[]
 function TextDemo() {
   const s = useStyles()
-  const { tokens, mode } = useTheme()
+  const { tokens, mode, typography } = useTheme()
+  const names = Object.keys(typography) as (keyof typeof typography)[]
+  const [name, select] = useState<keyof typeof typography>('body')
+  const style = typography[name]
   const [custom, setCustom] = useState(true)
   const regular = Platform.OS === 'ios' ? 'Menlo-Regular' : 'monospace'
   return (
     <View style={s.card}>
       <Text accessibilityRole="header" style={s.title}>
-        Text
+        Text · Typography
+      </Text>
+      <View style={s.options}>
+        {names.map((item) => (
+          <Pressable
+            key={item}
+            accessibilityRole="button"
+            accessibilityState={{ selected: item === name }}
+            style={[s.chip, item === name && s.selected]}
+            onPress={() => select(item)}
+          >
+            <Text style={s.option}>{item}</Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={s.caption} accessibilityLiveRegion="polite">
+        크기 {style.fontSize} · 줄 높이 {style.lineHeight} · 자간 {style.letterSpacing}
       </Text>
       <View style={[s.row, s.options]}>
         <Text style={s.option}>regular · {regular}</Text>
@@ -131,15 +158,18 @@ function TextDemo() {
       </View>
       <ThemeProvider mode={mode} fonts={custom ? { regular } : undefined}>
         <View style={s.typeSamples}>
-          {(['regular', 'medium', 'semibold', 'bold'] as const).map((face) => {
+          {textWeights.map((face) => {
             const fontWeight = tokens[`font.weight.${face}`]
             return (
-              <SpecText key={face} style={[s.sampleText, { fontWeight }]}>
-                {fontWeight} · {face} · 저장하기
-              </SpecText>
+              <View key={face} style={s.row}>
+                <Text style={s.caption}>
+                  {fontWeight} · {face}
+                </Text>
+                <SpecText style={[s.sampleText, style, { fontWeight }]}>{textSample}</SpecText>
+              </View>
             )
           })}
-          <SpecText style={s.sampleText}>
+          <SpecText style={[s.sampleText, style]}>
             Total <SpecText style={s.amount}>12,000</SpecText>{' '}
             <SpecText style={{ fontWeight: tokens['font.weight.bold'] }}>KRW</SpecText>
           </SpecText>
@@ -480,11 +510,7 @@ function makeStyles(tokens: ThemeTokens) {
     light: { color: tokens['action.label'] },
     border: { borderColor: primary, borderWidth: 2 },
     typeSamples: { backgroundColor: canvas, gap: 10, padding: 12, borderRadius: 12 },
-    sampleText: {
-      fontSize: tokens['font.size.base'],
-      lineHeight: tokens['font.lineHeight.base'],
-      color: content,
-    },
+    sampleText: { color: content },
     amount: { color: primary },
     hint: { fontSize: 13, lineHeight: 19, color: muted, marginVertical: 12 },
     source: { fontSize: 13, color: muted, marginTop: 6 },
