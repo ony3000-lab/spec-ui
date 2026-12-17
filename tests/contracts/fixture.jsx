@@ -5,10 +5,11 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import * as controls from '@spec-ui/react'
 import '@spec-ui/react/styles.css'
+import { WeightButton } from '../../packages/react/.test-output/dist/index.js'
 
 const root = createRoot(document.getElementById('root'))
 window.mount = ({ component, props, callback }, key) => {
-  const Component = controls[component]
+  const Component = component === 'WeightButton' ? WeightButton : controls[component]
   window.calls = []
   flushSync(() =>
     root.render(

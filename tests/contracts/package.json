@@ -2,7 +2,7 @@
   "name": "@spec-ui/contracts",
   "private": true,
   "scripts": {
-    "test": "node web.mjs && jest --runInBand --watchman=false"
+    "test": "node weight-fixture.mjs && node web.mjs && jest --runInBand --watchman=false"
   },
   "devDependencies": {
     "@spec-ui/react": "workspace:*",

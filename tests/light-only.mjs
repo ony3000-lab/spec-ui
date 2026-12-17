@@ -53,13 +53,21 @@ try {
   pnpm('verify:packages')
 
   // Exercise the pre-theme single file format without adding fallback keys to the token API.
-  const { theme } = compile(join(cwd, 'specs'))
+  const { theme, components } = compile(join(cwd, 'specs'))
+  // Legacy sheet specifications used built-in weights and declared no weight tokens.
+  const { parts, ...sheet } = components.find((component) => component.name === 'BottomSheet')
+  for (const part of parts) if (part.styles) delete part.styles.fontWeight
+  writeFileSync(join(cwd, 'specs/components/bottom-sheet.yaml'), JSON.stringify(sheet))
+  for (const [key, token] of Object.entries(theme.tokens)) {
+    if (token.type === 'fontWeight') delete theme.tokens[key]
+  }
   for (const key of [...Object.keys(overlayFallbacks), 'surface.canvas']) delete theme.tokens[key]
   rmSync(join(cwd, 'specs/tokens/base.yaml'), { force: true })
   writeFileSync(join(cwd, 'specs/tokens/light.yaml'), JSON.stringify(theme))
   pnpm('build')
   pnpm('spec', 'check')
   const tokens = JSON.parse(readFileSync(join(cwd, 'generated/tokens.json'), 'utf8'))
+  assert(!Object.hasOwn(tokens, 'font.weight.bold'))
   for (const key of Object.keys(overlayFallbacks)) assert(!Object.hasOwn(tokens, key))
   pnpm('--filter', '@spec-ui/contracts', 'test')
 } finally {

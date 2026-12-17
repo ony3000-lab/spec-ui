@@ -4,6 +4,7 @@ import { GestureDetector } from 'react-native-gesture-handler'
 import React from 'react'
 import { act, render, screen, fireEvent } from '@testing-library/react-native'
 import * as UI from '@spec-ui/react-native'
+import * as WeightFixture from '../../packages/react-native/.test-output/dist/index.js'
 import {
   createGestureController,
   fireGestureHandler,
@@ -174,6 +175,33 @@ describe('native theme fonts', () => {
     expect(style.fontFamily).toBe(family)
     expect(style.fontWeight).toBe(weight)
   }
+
+  test('weight tokens resolve once after variant and state changes', async () => {
+    const tree = (props, faces) => (
+      <WeightFixture.ThemeProvider fonts={faces}>
+        <WeightFixture.WeightButton label="Weight" {...props} />
+      </WeightFixture.ThemeProvider>
+    )
+    const small = { size: 'sm' }
+    const partial = { regular: fonts.regular, semibold: fonts.semibold }
+    await render(tree({}))
+    expectFont('Weight', undefined, '500')
+    await screen.rerender(tree({}, fonts))
+    expectFont('Weight', fonts.medium)
+    await screen.rerender(tree(small, partial))
+    expectFont('Weight', fonts.semibold)
+    const target = () => screen.getByRole('button', { name: 'Weight' })
+    await fireEvent(target(), 'pressIn', {})
+    expectFont('Weight', undefined, '700')
+    await screen.rerender(tree(small, fonts))
+    expectFont('Weight', fonts.bold)
+    await fireEvent(target(), 'pressOut', {})
+    expectFont('Weight', fonts.semibold)
+    await screen.rerender(tree({ ...small, disabled: true }, partial))
+    expectFont('Weight', fonts.regular)
+    await screen.rerender(tree({ ...small, disabled: true }))
+    expectFont('Weight', undefined)
+  })
 
   test.each([
     ['without a provider', null],

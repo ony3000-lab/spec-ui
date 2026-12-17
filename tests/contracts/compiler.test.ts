@@ -25,6 +25,39 @@ test('bindings, roles, variants, tokens and states are validated before generati
   )
 })
 
+test('fontWeight accepts only weight references on text, including variants and states', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'spec-ui-weight-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  cpSync('specs/schemas', join(dir, 'schemas'), { recursive: true })
+  cpSync('tests/contracts/weights', dir, { recursive: true })
+  const {
+    theme,
+    components: [control],
+  } = compile(dir)
+  const { parts, ...spec } = control
+  const path = join(dir, 'components/weight-button.yaml')
+  const invalid = (patch: object, reason: RegExp) => {
+    writeFileSync(path, JSON.stringify({ ...spec, ...patch }))
+    assert.throws(() => compile(dir), reason)
+  }
+  invalid({ states: { pressed: { label: { fontWeight: 600 } } } }, /fontWeight.*string/)
+  invalid({ states: { pressed: { root: { fontWeight: '$tokens.strong' } } } }, /requires Text/)
+  invalid(
+    { states: { disabled: { label: { fontWeight: '$tokens.missing' } } } },
+    /expected fontWeight/,
+  )
+  const variants = structuredClone(spec.variants!)
+  variants.size.sm.label.fontWeight = '$tokens.control.md'
+  invalid({ variants }, /expected fontWeight/)
+  invalid({ states: { pressed: { label: { fontSize: '$tokens.strong' } } } }, /expected dimension/)
+  writeFileSync(path, JSON.stringify(spec))
+  for (const value of [650, '600']) {
+    theme.tokens.strong.value = value
+    writeFileSync(join(dir, 'tokens/light.yaml'), JSON.stringify(theme))
+    assert.throws(() => compile(dir), /light.yaml.*strong/)
+  }
+})
+
 test('YAML alone adds a composite control and a theme update reaches both outputs', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'spec-ui-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))

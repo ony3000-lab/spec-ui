@@ -94,6 +94,7 @@ for (const target of ['react', 'react-native']) {
         const tokens:ThemeTokens=theme.tokens
         const resolved:ResolvedTheme=theme.resolvedTheme
         const primary:string=tokens['action.primary']
+        const weight:400|500|600|700=tokens['action.labelWeight']
         const dark:boolean=theme.availableThemes.includes('dark')
         // @ts-expect-error The public mode is a closed union.
         const wrong:ThemeMode='auto'
@@ -146,6 +147,7 @@ for (const target of ['react', 'react-native']) {
       assert(entry.includes(overlay) && !entry.includes(other))
       assert(existsSync(join(installed, 'dist', overlay + '.' + ext)))
       assert(!existsSync(join(installed, 'dist', other + '.' + ext)))
+      assert(!existsSync(join(installed, 'dist', 'WeightButton.' + ext)))
     }
     if (!native)
       assert(!readFileSync(join(installed, 'dist', 'styles.css'), 'utf8').includes(other))

@@ -1,0 +1,35 @@
+version: 1
+name: WeightButton
+props:
+  label: { type: string, required: true }
+  size: { type: enum, values: [sm, md], default: md }
+  disabled: { type: boolean, default: false }
+events:
+  press: { payload: void }
+behavior:
+  type: action
+  disabled: $props.disabled
+  emit: press
+accessibility: { role: button, label: $props.label }
+structure:
+  type: Action
+  id: root
+  children:
+    - type: Text
+      id: label
+      content: $props.label
+      styles: { fontWeight: $tokens.body.weight }
+variants:
+  size:
+    sm:
+      label: { fontWeight: $tokens.action.labelWeight }
+    md:
+      root: { minHeight: $tokens.control.md }
+states:
+  pressed:
+    label: { fontWeight: $tokens.heading.weight }
+  disabled:
+    label: { fontWeight: $tokens.font.weight.regular }
+examples:
+  - name: 글자 굵기
+    props: { label: Weight }

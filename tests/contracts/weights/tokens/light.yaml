@@ -1,0 +1,9 @@
+version: 1
+name: light
+tokens:
+  control.md: { type: dimension, value: 44 }
+  font.weight.regular: { type: fontWeight, value: 400 }
+  body.weight: { type: fontWeight, value: 500 }
+  action.labelWeight: { type: fontWeight, value: 600 }
+  heading.weight: { type: fontWeight, value: $tokens.strong }
+  strong: { type: fontWeight, value: 700 }

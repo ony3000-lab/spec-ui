@@ -6,6 +6,7 @@ import { ThemeProbe } from './theme-probe.js'
 import { buttonColors } from './samples.js'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { readFileSync } from 'node:fs'
 import { createServer } from 'vite'
 import themes from '../../generated/themes.json' with { type: 'json' }
 import contracts from '../../generated/contracts.json' with { type: 'json' }
@@ -29,6 +30,38 @@ try {
   page.on('pageerror', (error) => console.error(error))
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForFunction(() => window.mount !== undefined)
+  await page.evaluate(() => {
+    document.body.style.fontWeight = '800'
+    window.mount({ component: 'Button', props: { label: 'Inherited' } })
+  })
+  assert.equal(
+    await page.locator('.sui-Button__label').evaluate((el) => getComputedStyle(el).fontWeight),
+    '800',
+  )
+  await page.evaluate(() => document.body.style.removeProperty('font-weight'))
+  const sheet = await page.addStyleTag({
+    content: readFileSync('../../packages/react/.test-output/src/styles.css', 'utf8'),
+  })
+  const mountWeight = (props) =>
+    page.evaluate(
+      (props) => window.mount({ component: 'WeightButton', props: { label: 'Weight', ...props } }),
+      props,
+    )
+  const label = page.locator('.sui-WeightButton__label')
+  const weight = () => label.evaluate((el) => getComputedStyle(el).fontWeight)
+  await mountWeight({})
+  assert.equal(await weight(), '500')
+  await mountWeight({ size: 'sm' })
+  assert.equal(await weight(), '600')
+  await label.hover()
+  await page.mouse.down()
+  assert.equal(await weight(), '700')
+  await page.mouse.up()
+  assert.equal(await weight(), '600')
+  await mountWeight({ size: 'sm', disabled: true })
+  assert.equal(await weight(), '400')
+  await sheet.evaluate((el) => el.remove())
+  console.log('Web font weights: inheritance, variant, pressed and disabled passed')
   for (const [mode, tokens] of Object.entries(themes)) {
     await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), mode)
     for (const [index, c] of cases.entries()) {
