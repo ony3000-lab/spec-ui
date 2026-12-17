@@ -243,9 +243,10 @@ export function validateComponent(
       const node = byId.get(id)
       check(node, `Unknown part: ${id}`)
       for (const [key, ref] of Object.entries(styles)) {
+        const textStyle = ['fontSize', 'lineHeight', 'letterSpacing', 'fontWeight'].includes(key)
         const expected = ['background', 'color', 'borderColor'].includes(key)
           ? 'color'
-          : key === 'opacity' || key === 'fontWeight'
+          : key === 'opacity' || textStyle
             ? key
             : 'dimension'
         check(
@@ -255,7 +256,7 @@ export function validateComponent(
         )
         if (node.type === 'Slot' || node.type === 'Icon')
           check(key === 'color', 'Only color overrides are supported on Icon and Slot')
-        if (['fontSize', 'lineHeight', 'fontWeight'].includes(key))
+        if (textStyle)
           check(
             [
               'Text',

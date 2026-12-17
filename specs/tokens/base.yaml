@@ -18,8 +18,8 @@ tokens:
   control.sm: { type: dimension, value: 36 }
   control.md: { type: dimension, value: 44 }
   control.lg: { type: dimension, value: 52 }
-  text.size: { type: dimension, value: 16 }
-  text.height: { type: dimension, value: 22 }
+  text.size: { type: fontSize, value: 16 }
+  text.height: { type: lineHeight, value: 22 }
   font.weight.regular: { type: fontWeight, value: 400 }
   font.weight.medium: { type: fontWeight, value: 500 }
   font.weight.semibold: { type: fontWeight, value: 600 }

@@ -115,4 +115,4 @@ export function iconChild(c: ComponentIR, p: Part, wrap: (jsx: string) => string
   return wrap(`<Icon name={${source}} ${size ? 'size={' + size + '}' : ''} />`)
 }
 
-export { variable, themeCSS, themeScopes } from './theme-css.ts'
+export { variable, themeCSS, themeScopes, cssValue } from './theme-css.ts'

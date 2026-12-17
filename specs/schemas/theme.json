@@ -19,7 +19,15 @@
         "type": "object",
         "properties": {
           "type": {
-            "enum": ["color", "dimension", "opacity", "fontWeight"]
+            "enum": [
+              "color",
+              "dimension",
+              "opacity",
+              "fontWeight",
+              "fontSize",
+              "lineHeight",
+              "letterSpacing"
+            ]
           },
           "value": {
             "anyOf": [
@@ -48,6 +56,26 @@
             }
           }
         },
+        "allOf": [
+          {
+            "if": {
+              "properties": { "type": { "enum": ["fontSize", "lineHeight", "letterSpacing"] } }
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "anyOf": [{ "type": "number" }, { "type": "string", "pattern": "^\\$tokens\\." }]
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "type": { "enum": ["fontSize", "lineHeight"] } } },
+            "then": {
+              "properties": { "value": { "type": ["number", "string"], "exclusiveMinimum": 0 } }
+            }
+          }
+        ],
         "required": ["type", "value"],
         "additionalProperties": false
       },

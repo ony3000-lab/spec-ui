@@ -23,7 +23,8 @@ export function resolveTheme(theme: Theme): Theme {
         ? typeof value !== 'string'
         : typeof value !== 'number' ||
           !Number.isFinite(value) ||
-          value < 0 ||
+          (token.type !== 'letterSpacing' && value < 0) ||
+          ((token.type === 'fontSize' || token.type === 'lineHeight') && value === 0) ||
           (token.type === 'opacity' && value > 1) ||
           (token.type === 'fontWeight' && !fontWeights.some((weight) => weight === value))
     )

@@ -1,4 +1,5 @@
 import type { Theme, Token } from '@spec-ui/compiler'
+import { cssValue } from '@spec-ui/generator-shared'
 
 // Tailwind v3 theme keys and their v4 CSS variable namespaces.
 export const namespaces = {
@@ -54,7 +55,7 @@ export function mapTheme(theme: Theme): Entry[] {
       const previous = sources.get(utility)
       if (previous) throw Error(`Tailwind utility collision: ${utility} (${previous}, ${source})`)
       sources.set(utility, source)
-      const value = String(token.value) + (token.type === 'dimension' ? 'px' : '')
+      const value = cssValue(token)
       return { source, section, name, value }
     })
 }

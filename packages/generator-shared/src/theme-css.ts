@@ -1,5 +1,10 @@
-import type { ThemeCollection, Theme } from '@spec-ui/compiler'
+import type { ThemeCollection, Theme, Token } from '@spec-ui/compiler'
 export const variable = (key: string) => '--sui-' + key.replaceAll('.', '-')
+
+export function cssValue(token: Token) {
+  const length = ['dimension', 'fontSize', 'lineHeight', 'letterSpacing'].includes(token.type)
+  return String(token.value) + (length ? 'px' : '')
+}
 
 export function themeScopes({ light, dark }: ThemeCollection) {
   const base = ':root, [data-theme="light"], [data-theme="system"]'
@@ -25,10 +30,7 @@ export function themeCSS(themes: ThemeCollection, colorsOnly = false) {
     .map(({ selector, theme, media }) => {
       const declarations = Object.entries(theme.tokens)
         .filter(([, token]) => token.type === 'color' || (!colorsOnly && theme === themes.light))
-        .map(
-          ([key, token]) =>
-            `${variable(key)}: ${token.value}${token.type === 'dimension' ? 'px' : ''};`,
-        )
+        .map(([key, token]) => `${variable(key)}: ${cssValue(token)};`)
       const rule = `${selector}{${declarations.join('')}}`
       return media ? `${media}{${rule}}` : rule
     })

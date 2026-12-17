@@ -3,6 +3,37 @@ import assert from 'node:assert/strict'
 import { resolveTheme, resolveThemes } from './theme.ts'
 import type { Theme, Token } from './types.ts'
 
+test('typography lengths are finite, typed and shared, including negative tracking', () => {
+  const sample = (type: Token['type'], value: Token['value']): Theme => ({
+    name: 'light',
+    version: 1,
+    tokens: { source: { type, value }, alias: { type, value: '$tokens.source' } },
+  })
+  for (const type of ['fontSize', 'lineHeight', 'letterSpacing'] as const) {
+    const theme = sample(type, 12.5)
+    assert.equal(resolveTheme(theme).tokens.alias.value, 12.5)
+    for (const value of [
+      NaN,
+      Infinity,
+      -Infinity,
+      '12px',
+      ...(type === 'letterSpacing' ? [] : [0, -1]),
+    ]) {
+      assert.throws(() => resolveTheme(sample(type, value)), /invalid/)
+    }
+    theme.tokens.alias.type = 'dimension'
+    assert.throws(() => resolveTheme(theme), /incompatible alias/)
+    assert.throws(
+      () => resolveThemes({ light: sample(type, 12), dark: { ...sample(type, 14), name: 'dark' } }),
+      /shared/,
+    )
+  }
+  for (const value of [0, -0.4, 0.4]) {
+    assert.equal(resolveTheme(sample('letterSpacing', value)).tokens.alias.value, value)
+  }
+  assert.throws(() => resolveTheme(sample('dimension', -0.4)), /invalid/)
+})
+
 test('font weights are shared, discrete numeric values with typed aliases', () => {
   const weight = (value: Token['value']): Token => ({ type: 'fontWeight', value })
   const theme: Theme = {

@@ -3,6 +3,9 @@ import { fontWeights, tokenValues, type ThemeCollection, type Token } from '@spe
 const tokenTypes: Record<Token['type'], string> = {
   color: 'string',
   dimension: 'number',
+  fontSize: 'number',
+  lineHeight: 'number',
+  letterSpacing: 'number',
   opacity: 'number',
   fontWeight: fontWeights.join(' | '),
 }

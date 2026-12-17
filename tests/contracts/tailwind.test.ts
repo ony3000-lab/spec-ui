@@ -41,7 +41,12 @@ test('Tailwind maps the complete theme and preserves semantic aliases', () => {
     assert.deepEqual(byKey[source].slice(0, 2), expected)
   for (const { source, value } of entries) {
     const token = theme.tokens[source]
-    assert.equal(value, token.type === 'dimension' ? token.value + 'px' : String(token.value))
+    assert.equal(
+      value,
+      ['dimension', 'fontSize', 'lineHeight', 'letterSpacing'].includes(token.type)
+        ? token.value + 'px'
+        : String(token.value),
+    )
   }
   const tokens: Theme['tokens'] = {
     'color.main': { type: 'color', value: '#123456' },

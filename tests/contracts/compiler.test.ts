@@ -49,7 +49,7 @@ test('fontWeight accepts only weight references on text, including variants and 
   const variants = structuredClone(spec.variants!)
   variants.size.sm.label.fontWeight = '$tokens.control.md'
   invalid({ variants }, /expected fontWeight/)
-  invalid({ states: { pressed: { label: { fontSize: '$tokens.strong' } } } }, /expected dimension/)
+  invalid({ states: { pressed: { label: { fontSize: '$tokens.strong' } } } }, /expected fontSize/)
   writeFileSync(path, JSON.stringify(spec))
   for (const value of [650, '600']) {
     theme.tokens.strong.value = value

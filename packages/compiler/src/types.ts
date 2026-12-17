@@ -70,7 +70,14 @@ export interface Component {
   examples: { name: string; props: Record<string, Value> }[]
 }
 export type Token = {
-  type: 'color' | 'dimension' | 'opacity' | 'fontWeight'
+  type:
+    | 'color'
+    | 'dimension'
+    | 'opacity'
+    | 'fontWeight'
+    | 'fontSize'
+    | 'lineHeight'
+    | 'letterSpacing'
   value: string | number
 }
 export type Theme = { version: 1; name: string; tokens: Record<string, Token> }
