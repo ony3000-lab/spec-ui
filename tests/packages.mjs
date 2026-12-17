@@ -8,12 +8,16 @@ function read(path) {
   return JSON.parse(readFileSync(path, 'utf8'))
 }
 
-for (const target of ['react', 'react-native']) {
+for (const scenario of ['react', 'react-native', 'nativewind']) {
+  const nativewind = scenario === 'nativewind'
+  const target = nativewind ? 'react-native' : scenario
   const native = target === 'react-native'
   const overlay = native ? 'BottomSheet' : 'HoverCard'
   const other = native ? 'HoverCard' : 'BottomSheet'
   const lib = read(`packages/${target}/package.json`)
   const playground = read('apps/playground-' + (native ? 'native' : 'web') + '/package.json')
+  const wind = read('tests/nativewind/package.json').devDependencies
+  const tailwind = read('packages/tailwind/package.json')
   const archive = resolve(`dist/spec-ui-${target}-${lib.version}.tgz`)
   const dir = mkdtempSync(join(tmpdir(), 'spec-ui-consumer-'))
   const write = (name, file) =>
@@ -26,15 +30,42 @@ for (const target of ['react', 'react-native']) {
     })
   try {
     write('package.json', {
-      name: 'consumer-' + target,
+      name: 'consumer-' + scenario,
       private: true,
       main: 'index.tsx',
-      dependencies: { ...playground.dependencies, [lib.name]: 'file:' + archive },
+      dependencies: {
+        ...playground.dependencies,
+        [lib.name]: 'file:' + archive,
+        ...(nativewind && { nativewind: wind.nativewind }),
+      },
       devDependencies: {
         ...playground.devDependencies,
+        ...(nativewind && {
+          '@spec-ui/tailwind':
+            'file:' + resolve('dist/spec-ui-tailwind-' + tailwind.version + '.tgz'),
+          tailwindcss: wind.tailwindcss,
+          '@babel/core': wind['@babel/core'],
+          'babel-preset-expo': '58.0.30',
+        }),
         typescript: read('package.json').devDependencies.typescript,
       },
     })
+    if (nativewind) {
+      write(
+        'babel.config.js',
+        `module.exports = {
+        presets: ['babel-preset-expo'],
+        plugins: [['nativewind/babel', { allowModuleTransform: ['*', '@spec-ui/react-native'] }]],
+      }`,
+      )
+      write(
+        'tailwind.config.js',
+        `module.exports = {
+        content: ['./index.tsx'],
+        presets: [require('@spec-ui/tailwind/v3')],
+      }`,
+      )
+    }
     write('tsconfig.json', {
       compilerOptions: {
         strict: true,
@@ -43,7 +74,7 @@ for (const target of ['react', 'react-native']) {
         moduleResolution: 'bundler',
         target: 'es2022',
         skipLibCheck: true,
-        types: native ? ['react'] : ['vite/client'],
+        types: nativewind ? ['react', 'nativewind/types'] : native ? ['react'] : ['vite/client'],
       },
       include: ['index.tsx'],
     })
@@ -55,14 +86,22 @@ for (const target of ['react', 'react-native']) {
       import {${overlay}, type ${overlay}Props} from '${lib.name}'
       ${
         native
-          ? `import type {ThemeFonts} from '${lib.name}'
+          ? `import {Text, type TextProps, type ThemeFonts} from '${lib.name}'
+      const textRef=React.createRef<React.ComponentRef<typeof import('react-native').Text>>()
+      const textProps:TextProps={ref:textRef, selectable:true, numberOfLines:2, onPress:()=>{}}
+      // @ts-expect-error Native text style has no arbitrary font weights.
+      const invalidText=<Text style={{fontWeight:'invalid'}} />
       const fonts:ThemeFonts={regular:'Regular',medium:'Medium',semibold:'SemiBold',bold:'Bold'}
       const partial:ThemeFonts={bold:'Bold'}
       // @ts-expect-error Registered names are strings.
       const invalidFonts:ThemeFonts={regular:400}
       // @ts-expect-error The face names are closed.
       const unknownWeight:ThemeFonts={light:'Light'}`
-          : `// @ts-expect-error The web package has no native font map.
+          : `// @ts-expect-error Text is native-only.
+      import type {Text} from '${lib.name}'
+      // @ts-expect-error TextProps is native-only.
+      import type {TextProps} from '${lib.name}'
+      // @ts-expect-error The web package has no native font map.
       import type {ThemeFonts} from '${lib.name}'
       // @ts-expect-error Only the native provider accepts fonts.
       const nativeFonts=<ThemeProvider fonts={{regular:'Regular'}}><Button label="Save"/></ThemeProvider>`
@@ -113,7 +152,10 @@ for (const target of ['react', 'react-native']) {
         return <>
           ${
             native
-              ? `<BottomSheet ref={ref} transition={transitions[1]} triggerLabel="Show" title="Preferences" open={open} onOpenChange={change}>
+              ? `<Text {...textProps} ${nativewind ? 'className="font-sui-semibold text-sui-base"' : 'style={{fontWeight:weight}}'}>
+            Total <Text style={{color:primary}}>42</Text>
+          </Text>
+          <BottomSheet ref={ref} transition={transitions[1]} triggerLabel="Show" title="Preferences" open={open} onOpenChange={change}>
           <Switch label="Alerts"/>
           </BottomSheet>
           <BottomSheet defaultOpen triggerLabel="More" title="Details">Summary</BottomSheet>`
@@ -144,6 +186,7 @@ for (const target of ['react', 'react-native']) {
     assert.equal(peerDependencies['react-native-safe-area-context'], native ? '^5.0.0' : undefined)
     for (const ext of ['js', 'd.ts']) {
       const entry = readFileSync(join(installed, 'dist', 'index.' + ext), 'utf8')
+      assert.equal(existsSync(join(installed, 'dist', 'Text.' + ext)), native)
       assert(entry.includes(overlay) && !entry.includes(other))
       assert(existsSync(join(installed, 'dist', overlay + '.' + ext)))
       assert(!existsSync(join(installed, 'dist', other + '.' + ext)))
@@ -153,10 +196,28 @@ for (const target of ['react', 'react-native']) {
       assert(!readFileSync(join(installed, 'dist', 'styles.css'), 'utf8').includes(other))
     assert.deepEqual(Object.keys(deps), native ? ['@limonify/zest-ui'] : ['@base-ui/react'])
     for (const name of ['src', 'specs', 'generated']) assert(!existsSync(join(installed, name)))
+    assert.equal(existsSync(join(dir, 'node_modules/nativewind')), nativewind)
+    assert(!('nativewind' in peerDependencies))
     run('exec', 'tsc', '--noEmit')
+    if (nativewind) {
+      // Expo can bundle an untransformed className without applying it.
+      run(
+        'exec',
+        'node',
+        '-e',
+        `
+        const {code}=require('@babel/core').transformFileSync('index.tsx', {
+          caller: {name:'metro', platform:'android'},
+        })
+        const assert=require('node:assert/strict')
+        assert.match(code, /StyledComponent/)
+        assert.match(code, /font-sui-semibold["']?\\s*:\\s*\\{\\s*["']?fontWeight["']?\\s*:\\s*["']600["']/)
+      `,
+      )
+    }
     if (native) run('exec', 'expo', 'export', '--platform', 'all', '--max-workers', '3')
     else run('exec', 'vite', 'build', '--logLevel', 'error')
-    console.log(lib.name, 'standalone build passed')
+    console.log(scenario, 'standalone build passed')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

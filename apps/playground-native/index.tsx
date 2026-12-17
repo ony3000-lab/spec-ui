@@ -6,6 +6,7 @@ import { Pressable, View, Text, StyleSheet, ScrollView, StatusBar, Platform } fr
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import {
   ThemeProvider,
+  Text as SpecText,
   useTheme,
   Button,
   BottomSheet,
@@ -114,6 +115,41 @@ function Panel({ kind }: { kind: Kind }) {
 }
 
 const items = catalog.items as { name: IconName; sizes: number[] }[]
+function TextDemo() {
+  const s = useStyles()
+  const { tokens, mode } = useTheme()
+  const [custom, setCustom] = useState(true)
+  const regular = Platform.OS === 'ios' ? 'Menlo-Regular' : 'monospace'
+  return (
+    <View style={s.card}>
+      <Text accessibilityRole="header" style={s.title}>
+        Text
+      </Text>
+      <View style={[s.row, s.options]}>
+        <Text style={s.option}>regular · {regular}</Text>
+        <Switch label="기본 굵기에 고정폭 폰트 사용" checked={custom} onCheckedChange={setCustom} />
+      </View>
+      <ThemeProvider mode={mode} fonts={custom ? { regular } : undefined}>
+        <View style={s.typeSamples}>
+          {(['regular', 'medium', 'semibold', 'bold'] as const).map((face) => {
+            const fontWeight = tokens[`font.weight.${face}`]
+            return (
+              <SpecText key={face} style={[s.sampleText, { fontWeight }]}>
+                {fontWeight} · {face} · 저장하기
+              </SpecText>
+            )
+          })}
+          <SpecText style={s.sampleText}>
+            Total <SpecText style={s.amount}>12,000</SpecText>{' '}
+            <SpecText style={{ fontWeight: tokens['font.weight.bold'] }}>KRW</SpecText>
+          </SpecText>
+        </View>
+      </ThemeProvider>
+      <Text style={s.hint}>금액은 상위 폰트를 상속하고 KRW는 시스템 굵기 700을 사용합니다.</Text>
+    </View>
+  )
+}
+
 function Gallery() {
   const s = useStyles()
   const [name, select] = useState<IconName>('search')
@@ -383,6 +419,7 @@ function Playground() {
           )}
           <View key={version} style={s.stack}>
             <SheetDemo />
+            <TextDemo />
             <Gallery />
             <Panel kind="Button" />
             <Panel kind="Switch" />
@@ -442,6 +479,14 @@ function makeStyles(tokens: ThemeTokens) {
     dark: { backgroundColor: content },
     light: { color: tokens['action.label'] },
     border: { borderColor: primary, borderWidth: 2 },
+    typeSamples: { backgroundColor: canvas, gap: 10, padding: 12, borderRadius: 12 },
+    sampleText: {
+      fontSize: tokens['text.size'],
+      lineHeight: tokens['text.height'],
+      color: content,
+    },
+    amount: { color: primary },
+    hint: { fontSize: 13, lineHeight: 19, color: muted, marginVertical: 12 },
     source: { fontSize: 13, color: muted, marginTop: 6 },
     caption: { fontSize: 12, color: muted },
     brand: { fontWeight: '800', fontSize: 27, letterSpacing: -1, color: content },
