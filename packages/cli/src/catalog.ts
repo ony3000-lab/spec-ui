@@ -1,6 +1,6 @@
 import { eventName, propName, tokenValues, type LibraryIR } from '@spec-ui/compiler'
 
-export function catalog({ components, theme, themes, icons }: LibraryIR) {
+export function catalog({ components, theme, themes, typography, icons }: LibraryIR) {
   const files: Record<string, string> = {}
   const cases = components.flatMap((c) => {
     const b = c.behavior
@@ -73,6 +73,7 @@ export function catalog({ components, theme, themes, icons }: LibraryIR) {
   })
   files['contracts.json'] = JSON.stringify(cases, null, 2) + '\n'
   const values = tokenValues(theme)
+  files['typography.json'] = JSON.stringify(typography, null, 2) + '\n'
   files['tokens.json'] = JSON.stringify(values, null, 2) + '\n'
   files['themes.json'] =
     JSON.stringify({ light: values, dark: themes.dark && tokenValues(themes.dark) }, null, 2) + '\n'

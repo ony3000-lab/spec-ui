@@ -2,7 +2,24 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Spec UI theme v1",
   "type": "object",
+  "definitions": {
+    "tokenRef": { "type": "string", "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$" }
+  },
   "properties": {
+    "typography": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "fontSize": { "$ref": "#/definitions/tokenRef" },
+          "lineHeight": { "$ref": "#/definitions/tokenRef" },
+          "letterSpacing": { "$ref": "#/definitions/tokenRef" }
+        },
+        "required": ["fontSize", "lineHeight", "letterSpacing"],
+        "additionalProperties": false
+      }
+    },
     "version": {
       "const": 1
     },
@@ -31,10 +48,7 @@
           },
           "value": {
             "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
-              },
+              { "$ref": "#/definitions/tokenRef" },
               {
                 "type": "number"
               },

@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { Ajv } from 'ajv'
 import { parse } from 'yaml'
-import { resolveThemes } from './theme.ts'
+import { resolveThemes, resolveTypography } from './theme.ts'
 import { check, validateComponent } from './validate.ts'
 import type { Component, Theme, LibraryIR } from './types.ts'
 
@@ -54,12 +54,16 @@ export function compile(dir: string): LibraryIR {
       sources.set(doc.name, doc)
     })
   }
+  const base = sources.get('base')
   const light = sources.get('light')
   check(light, 'Missing tokens/light.yaml')
   const themes = at(join(dir, 'tokens'), () =>
-    resolveThemes({ light, base: sources.get('base'), dark: sources.get('dark') }),
+    resolveThemes({ light, base, dark: sources.get('dark') }),
   )
   const theme = themes.light
+  const typography = at(join(dir, 'tokens', base ? 'base.yaml' : 'light.yaml'), () =>
+    resolveTypography(theme),
+  )
   const names = new Set<string>()
   const documents = files('components').map((path) => ({
     path,
@@ -82,7 +86,7 @@ export function compile(dir: string): LibraryIR {
     }),
   )
   check(components.length, 'No components in components/')
-  return { theme, themes, components, icons }
+  return { theme, themes, typography, components, icons }
 }
 
 export * from './output.ts'

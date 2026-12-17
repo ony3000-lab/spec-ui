@@ -80,7 +80,13 @@ export type Token = {
     | 'letterSpacing'
   value: string | number
 }
-export type Theme = { version: 1; name: string; tokens: Record<string, Token> }
+export type Typography<T> = Record<'fontSize' | 'lineHeight' | 'letterSpacing', T>
+export type Theme = {
+  version: 1
+  name: string
+  tokens: Record<string, Token>
+  typography?: Record<string, Typography<string>>
+}
 export type ComponentIR = Component & { platforms: Platform[]; parts: Part[] }
 export interface ThemeCollection {
   light: Theme
@@ -88,6 +94,7 @@ export interface ThemeCollection {
 }
 export interface LibraryIR {
   themes: ThemeCollection
+  typography: Record<string, Typography<number>>
   theme: Theme
   components: ComponentIR[]
   icons: IconAsset[]

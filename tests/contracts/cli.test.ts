@@ -29,7 +29,7 @@ function addDark(cwd: string, value: string) {
   tokens['action.primary'] = { type: 'color', value }
   writeFileSync(
     join(cwd, 'specs/tokens/dark.yaml'),
-    JSON.stringify({ ...theme, name: 'dark', tokens }),
+    JSON.stringify({ version: 1, name: 'dark', tokens }),
   )
 }
 

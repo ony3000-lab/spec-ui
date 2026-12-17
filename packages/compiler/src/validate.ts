@@ -24,6 +24,8 @@ export function validateComponent(
   theme: Theme,
   assets: Assets = { icons: [] },
 ): ComponentIR {
+  // Expand into a private copy so validation never rewrites the caller's specification.
+  c = structuredClone(c)
   const { props, behavior: b, accessibility: a, structure: root } = c
   const platforms: Platform[] = c.platforms ?? ['web', 'native']
   const overlay = 'open' in b
@@ -242,6 +244,18 @@ export function validateComponent(
     for (const [id, styles] of Object.entries(overrides)) {
       const node = byId.get(id)
       check(node, `Unknown part: ${id}`)
+      if (styles.typography !== undefined) {
+        const { typography, ...individual } = styles
+        const name = typography.slice('$typography.'.length)
+        check(
+          typography.startsWith('$typography.') &&
+            theme.typography &&
+            Object.hasOwn(theme.typography, name),
+          `${id}: unknown typography ${typography}`,
+        )
+        delete styles.typography
+        Object.assign(styles, theme.typography[name], individual)
+      }
       for (const [key, ref] of Object.entries(styles)) {
         const textStyle = ['fontSize', 'lineHeight', 'letterSpacing', 'fontWeight'].includes(key)
         const expected = ['background', 'color', 'borderColor'].includes(key)
