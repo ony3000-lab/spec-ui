@@ -158,7 +158,36 @@ return (
 
 각 키에는 **해당 굵기까지 구분하는 등록 이름**을 넣으세요. 예를 들어 `bold`에 `Pretendard-Bold`를 전달하면 내부 Text에는 `fontFamily`만 지정합니다. 같은 패밀리 이름을 네 키에 반복해도 Spec UI가 별도로 `fontWeight`를 지정하지 않습니다.
 
-**빠진 굵기는 시스템 폰트와 원래 굵기를 유지합니다.** 앱 최상위에서 `regular`만 설정하면 제목은 시스템 700, 시트 버튼은 시스템 600으로 표시됩니다. 폰트 설정이 전혀 없으면 기존 스타일을 유지합니다. 앱이 직접 전달한 `<Text>`는 앱 스타일을 따르고, 같은 본문에 넣은 Spec UI의 `<Button>`은 Provider 설정을 따릅니다.
+**빠진 굵기는 시스템 폰트와 원래 굵기를 유지합니다.** 앱 최상위에서 `regular`만 설정하면 제목은 시스템 700, 시트 버튼은 시스템 600으로 표시됩니다. 폰트 설정이 전혀 없으면 기존 스타일을 유지합니다. 시트 본문에서도 `react-native`의 `Text`는 앱 스타일을 따르고 `@spec-ui/react-native`의 `Text`는 Provider 설정을 사용합니다.
+
+### Text의 폰트 선택
+
+```tsx
+import { Text, ThemeProvider, type TextProps } from '@spec-ui/react-native'
+
+const amount: TextProps = { selectable: true, numberOfLines: 1 }
+
+export function Total() {
+  return (
+    <ThemeProvider fonts={{ regular: 'Pretendard-Regular', semibold: 'Pretendard-SemiBold' }}>
+      <Text {...amount} style={{ fontWeight: 600 }}>
+        합계 <Text style={{ color: '#007765' }}>12,000원</Text>
+        <Text style={{ fontWeight: '700' }}> (세금 포함)</Text>
+      </Text>
+    </ThemeProvider>
+  )
+}
+```
+
+“합계”는 `semibold`를 사용합니다. 금액에는 색상만 지정했으므로 같은 폰트를 상속합니다. “(세금 포함)”은 굵기를 다시 지정했고 `bold`가 등록되지 않아 시스템 폰트 700으로 표시됩니다.
+
+- 최상위 Text에서 굵기를 생략하면 `regular`를 사용합니다. 글자 크기, 줄 높이, 색상은 React Native의 기본 동작을 따릅니다.
+- 숫자와 문자열 굵기를 모두 받습니다. `normal`은 400, `bold`는 700에 대응합니다. 네 가지 지원 값 밖의 굵기는 원래 값을 유지합니다.
+- [NativeWind 클래스](tailwind.md#spec-ui-text와-nativewind-v2)와 `style`을 합친 결과에 `fontFamily`가 있으면 앱이 지정한 폰트와 굵기를 보존합니다. 등록 폰트를 선택한 경우에만 `fontWeight`를 제거합니다.
+- 중첩된 Spec UI Text는 굵기와 폰트를 생략하면 상위 텍스트를 상속합니다. 굵기를 지정하면 가장 가까운 Provider의 등록 목록에서 다시 선택합니다.
+- `TextProps`는 React Native의 텍스트 속성과 `ref`를 지원합니다. `onPress`, `accessibilityLabel`, `selectable` 등은 그대로 전달됩니다.
+
+Expo 플레이그라운드의 **Text** 카드에서 `regular` 스위치를 전환하면 기기 내장 고정폭 폰트와 시스템 폰트의 차이를 확인할 수 있습니다.
 
 ### Expo에서 등록하기
 

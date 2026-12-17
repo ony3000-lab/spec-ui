@@ -113,7 +113,7 @@ React Native에서 라이트 색상을 고정하는 예제입니다. NativeWind�
 </View>
 ```
 
-기본 테마에서 두 예제는 배경색 `#007765`, 안쪽 여백 16, 모서리 반경 10, 글자 크기 16, 줄 높이 22를 사용합니다. 컴포넌트 패키지를 함께 설치해도 `@spec-ui/react`의 스타일시트는 별도로 가져옵니다. `@spec-ui/react-native`의 컴포넌트에는 기존 `style` 속성을 사용합니다.
+기본 테마에서 두 예제는 배경색 `#007765`, 안쪽 여백 16, 모서리 반경 10, 글자 크기 16, 줄 높이 22를 사용합니다. 컴포넌트 패키지를 함께 설치해도 `@spec-ui/react`의 스타일시트는 별도로 가져옵니다. `@spec-ui/react-native`의 컴포넌트는 기존 `style`을 지원합니다. `Text`에서 `className`을 사용하려면 [Babel 설정](#spec-ui-text와-nativewind-v2)을 추가하세요.
 
 ### 글자 굵기
 
@@ -134,7 +134,54 @@ v3, v3-web, v4에서 아래 클래스를 사용할 수 있습니다. `font-semib
 
 위 클래스는 [별칭 토큰](themes.md#글자-굵기-토큰)에서 굵기를 가져옵니다. 예를 들어 `action.labelWeight`의 참조를 `$tokens.font.weight.medium`으로 바꾸고 패키지와 앱을 다시 빌드하면 같은 클래스로 500을 적용합니다.
 
-NativeWind v2는 일반 `Text`에 `fontWeight`를 적용합니다. `ThemeProvider.fonts`의 등록 이름은 Spec UI 내부 텍스트에만 적용됩니다. 앱의 일반 `Text`에서 굵기별로 등록한 폰트 이름을 사용할 때는 앱이 해당 `fontFamily`를 직접 지정하세요.
+### Spec UI Text와 NativeWind v2
+
+`react-native`의 `Text`에 `font-sui-semibold`를 지정하면 NativeWind가 `fontWeight: '600'`을 전달합니다. [제품 앱에서 등록한 폰트](themes.md#react-native-앱-폰트)를 자동으로 선택하려면 [네이티브 패키지](../README.md#react-native)도 설치하고 `Text`를 `@spec-ui/react-native`에서 가져오세요.
+
+**설치한 패키지**의 경우 NativeWind 2.0.11은 기본 설정에서 이 경로의 JSX를 변환하지 않습니다. 기존 `babel.config.js`의 `plugins` 배열에서 `nativewind/babel` 항목을 아래처럼 갱신하세요. 별도의 허용 목록을 사용한다면 그 목록에 `@spec-ui/react-native`만 추가하세요.
+
+```js
+// babel.config.js (Expo 예제)
+module.exports = {
+  presets: ['babel-preset-expo'],
+  plugins: [['nativewind/babel', { allowModuleTransform: ['*', '@spec-ui/react-native'] }]],
+}
+```
+
+**워크스페이스에서 직접 연결한 패키지**의 진입 파일이 `node_modules` 밖에 있으면 NativeWind v2는 이를 로컬 소스로 처리합니다. 패키지를 먼저 빌드한 다음 앱의 기존 `content` 목록에 `require.resolve('@spec-ui/react-native')`를 추가하세요.
+
+```js
+// tailwind.config.js
+module.exports = {
+  content: [
+    './App.{js,jsx,ts,tsx}',
+    './src/**/*.{js,ts,jsx,tsx}',
+    require.resolve('@spec-ui/react-native'),
+  ],
+  presets: [require('@spec-ui/tailwind/v3')],
+}
+```
+
+```tsx
+import { Text, ThemeProvider } from '@spec-ui/react-native'
+
+export function SaveLabel() {
+  return (
+    <ThemeProvider fonts={{ semibold: 'Pretendard-SemiBold', bold: 'Pretendard-Bold' }}>
+      <Text className="text-sui-base font-sui-semibold">저장하기</Text>
+      <Text className="font-sui-semibold" style={{ fontWeight: 700 }}>
+        변경 사항 저장
+      </Text>
+    </ThemeProvider>
+  )
+}
+```
+
+첫 문구는 `semibold`, 두 번째 문구는 인라인 스타일이 우선하여 `bold`를 사용합니다. `font-semibold`이나 `font-sui-action-label-weight`도 최종 굵기가 600이면 동일한 폰트를 선택합니다. 클래스 또는 인라인 스타일에서 `fontFamily`를 직접 지정하면 그 폰트와 굵기를 유지합니다.
+
+Spec UI의 `TextProps`에는 `className`이 포함됩니다. 일반 React Native 요소에서도 `className`을 사용하고 `tsconfig.json`의 `compilerOptions.types`를 직접 지정하는 앱은 기존 목록에 `nativewind/types`를 추가하세요.
+
+`className`이 적용되지 않으면 해당 JSX 파일이 `content`에 포함되는지 확인하세요. 설정 변경 후 Expo에서는 `npx expo start --clear`로 Metro 캐시를 비우고 다시 시작할 수 있습니다. Spec UI는 클래스 이름을 직접 해석하지 않으며 NativeWind를 사용하지 않는 앱에서는 `style={{ fontWeight: 600 }}`으로 같은 폰트를 선택할 수 있습니다.
 
 ## 토큰 이름과 값
 
@@ -199,4 +246,4 @@ pnpm --filter @spec-ui/tailwind build
 
 개발 중에는 `pnpm spec watch --target tailwind`로 설정 파일과 타입 선언을 자동 갱신합니다. `pnpm build`는 두 컴포넌트 패키지와 Tailwind 설정을 함께 갱신합니다. 값은 빌드 시점에 결정되므로 설치 파일을 사용하는 앱에는 새 패키지를 설치한 뒤 앱의 스타일 빌드를 다시 실행하세요.
 
-`pnpm test`는 두 Tailwind 버전의 브라우저 계산 스타일과 NativeWind의 Babel 변환 결과를 확인합니다. `pnpm verify:packages`는 설치 파일을 빈 프로젝트에 설치해 타입 선언과 두 형식의 설정을 검증합니다.
+`pnpm test`는 두 Tailwind 버전의 브라우저 계산 스타일과 NativeWind로 변환한 Text의 폰트 선택을 검증합니다. `pnpm verify:packages`는 별도 프로젝트에서 타입 선언과 설정을 확인하고 NativeWind를 사용하는 Expo 앱과 사용하지 않는 Expo 앱을 각각 빌드합니다.

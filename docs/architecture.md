@@ -46,7 +46,7 @@ flowchart TD
     NativeGen --> NativeAdapter["Zest UI Adapter"]
 
     WebAdapter --> Web["@spec-ui/react<br/>공통 + HoverCard"]
-    NativeAdapter --> Native["@spec-ui/react-native<br/>공통 + BottomSheet"]
+    NativeAdapter --> Native["@spec-ui/react-native<br/>공통 + BottomSheet · Text"]
 
     Catalog --> Docs["API Documentation"]
     Catalog --> Contracts["Contract Cases<br/>platforms · behavior"]
@@ -141,7 +141,7 @@ flowchart TD
 - **웹**에서는 Base UI 컨트롤에 CSS 상태 선택자를 적용합니다. 텍스트는 `color`를 상속하고, 인라인 SVG는 상속된 `--sui-foreground`를 `currentColor`에 반영해 채움과 선을 그립니다.
 - **네이티브**에서는 Zest UI가 전달한 상태에 따라 `StyleSheet` 스타일과 전경색을 결정합니다. 텍스트에 색상을 직접 적용하고, 아이콘에는 내부 Context로 색상을 전달해 `react-native-svg`로 그립니다.
 
-[플랫폼 전용 컴포넌트](platforms.md)도 같은 테마를 사용합니다. HoverCard는 링크의 가장 가까운 `data-theme`를 포털 위치 요소에 반영합니다. BottomSheet는 Zest UI의 모달 안에서 안전 영역과 사용 가능한 높이를 측정하고 현재 테마의 스타일을 적용합니다.
+[플랫폼 전용 컴포넌트](platforms.md)도 같은 테마를 사용합니다. 네이티브 [Text](themes.md#text의-폰트-선택)는 React Native의 Text에 최종 굵기와 일치하는 등록 폰트를 적용합니다. [NativeWind v2](tailwind.md#spec-ui-text와-nativewind-v2)는 소비 앱에서 클래스 이름을 스타일로 변환합니다. HoverCard는 링크의 가장 가까운 `data-theme`를 포털 위치 요소에 반영합니다. BottomSheet는 Zest UI의 모달 안에서 안전 영역과 사용 가능한 높이를 측정하고 현재 테마의 스타일을 적용합니다.
 
 컴포넌트의 구조와 벡터 도형은 이미 JavaScript에 포함되어 있습니다. 앱을 실행할 때 컴파일러와 생성기를 설치하거나 YAML과 SVG 원본을 읽을 필요가 없습니다. 플레이그라운드가 예제 선택과 갤러리에 사용하는 JSON도 일반 앱에는 필요하지 않습니다.
 

@@ -45,6 +45,12 @@ examples:
 
 `pnpm spec generate --target react-native`는 네이티브 생성기와 공통 카탈로그만 실행합니다. 어떤 생성기를 선택해도 컴파일러는 전체 사양을 검증합니다. 지원 플랫폼을 변경한 뒤에는 `pnpm build`로 모든 패키지를 새로 만들어 이전 플랫폼의 소스와 배포 파일까지 정리하세요.
 
+## 네이티브 Text
+
+[Text 사양](../specs/components/text.yaml)은 `platforms: [native]`와 `behavior: { type: text }`를 사용합니다. 선택 속성 `children`의 타입은 `content`입니다. 루트 `Text`의 `content`와 `accessibility.label`은 모두 `$props.children`에 연결합니다. 사양 예제에는 문자열을 넣고 앱에서는 중첩 텍스트도 전달할 수 있습니다.
+
+이 동작은 별도 이벤트나 상태를 선언하지 않습니다. 앱의 텍스트 속성은 React Native로 전달하고 최종 굵기에 맞춰 [등록한 폰트](themes.md#text의-폰트-선택)를 선택합니다.
+
 ## 본문과 열림 상태
 
 `preview`와 `sheet`는 다음 선언을 공유합니다. 실제 동작에는 각각 `type: preview` 또는 `type: sheet`를 지정하세요.

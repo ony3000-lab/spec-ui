@@ -11,7 +11,7 @@ YAML로 작성한 컴포넌트 사양에서 React 웹과 React Native용 TypeScr
 | `@spec-ui/react`        | [Base UI](https://base-ui.com/react/handbook/composition) | CSS 변수와 상태 선택자   | `className`, `id`, `ref` |
 | `@spec-ui/react-native` | [Zest UI](https://github.com/limonify/zest-ui) 0.12.8     | `StyleSheet`와 상태 함수 | `style`, `testID`, `ref` |
 
-두 패키지는 Button, IconButton, Switch, Icon을 공유합니다. **HoverCard는 웹**, **BottomSheet는 네이티브** 패키지에서만 제공합니다. [플랫폼별 사양 작성 가이드](docs/platforms.md)에서 `platforms`, `children`과 제어 방식의 예제를 확인하세요.
+두 패키지는 Button, IconButton, Switch, Icon을 공유합니다. **HoverCard는 웹**, **BottomSheet와 Text는 네이티브** 패키지에서만 제공합니다. [플랫폼별 사양 작성 가이드](docs/platforms.md)에서 `platforms`, `children`과 제어 방식의 예제를 확인하세요.
 
 앱의 일반 요소에도 같은 디자인 토큰을 적용하려면 독립 패키지 `@spec-ui/tailwind`를 사용하세요. [Tailwind CSS v3·v4 및 NativeWind v2 연동 가이드](docs/tailwind.md)에서 설정과 클래스 이름을 확인할 수 있습니다.
 
@@ -68,7 +68,7 @@ pnpm add ./spec-ui-react-native-0.1.0.tgz
 ```
 
 ```tsx
-import { Button, Icon, IconButton, Switch } from '@spec-ui/react-native'
+import { Button, Icon, IconButton, Switch, Text } from '@spec-ui/react-native'
 ```
 
 기존 앱을 업데이트할 때도 `react-native-safe-area-context` 5.x가 필요합니다. `GestureHandlerRootView`로 앱을 감싸고 네이티브 모듈을 새로 설치했다면 개발 빌드를 갱신하세요.
@@ -122,7 +122,7 @@ export function Preferences() {
 제품 앱에서 등록한 폰트 이름을 `@spec-ui/react-native`의 `ThemeProvider`에 전달하세요. Expo에서는 `expo-font`로 로드한 이름을, 일반 React Native 앱에서는 iOS와 Android에 등록한 이름을 사용합니다.
 
 ```tsx
-import { ThemeProvider, type ThemeFonts } from '@spec-ui/react-native'
+import { Text, ThemeProvider, type ThemeFonts } from '@spec-ui/react-native'
 
 const fonts: ThemeFonts = {
   regular: 'Pretendard-Regular',
@@ -132,13 +132,25 @@ const fonts: ThemeFonts = {
 export function Root() {
   return (
     <ThemeProvider defaultMode="system" fonts={fonts}>
+      <Text>주문 내역</Text>
+      <Text style={{ fontWeight: 700 }}>결제 금액</Text>
       <App />
     </ThemeProvider>
   )
 }
 ```
 
-이 예제에서는 일반 Button과 시트 본문에 `regular`, 시트 제목에 `bold`를 적용합니다. `semibold`를 생략했으므로 시트 열기·닫기 버튼은 시스템 폰트 600을 유지합니다. [앱 폰트 등록과 굵기별 적용](docs/themes.md#react-native-앱-폰트)에서 Expo 로딩 예제와 중첩 설정을 확인하세요.
+이 예제에서 “주문 내역”과 일반 Button, 시트 본문에는 `regular`가 적용됩니다. “결제 금액”과 시트 제목에는 `bold`가 적용됩니다. `semibold`를 생략했으므로 시트 열기·닫기 버튼은 시스템 폰트 600을 유지합니다. [앱 폰트 등록과 굵기별 적용](docs/themes.md#react-native-앱-폰트)에서 Expo 로딩 예제와 중첩 설정을 확인하세요.
+
+[NativeWind v2 설정](docs/tailwind.md#spec-ui-text와-nativewind-v2)을 적용하면 같은 `Text`에서 굵기 클래스를 사용할 수 있습니다. 아래 예제는 앱이 등록한 세미볼드 폰트를 선택합니다.
+
+```tsx
+<ThemeProvider fonts={{ semibold: 'Pretendard-SemiBold' }}>
+  <Text className="font-sui-semibold text-sui-base">저장하기</Text>
+</ThemeProvider>
+```
+
+`react-native`에서 직접 가져온 `Text`도 클래스의 굵기와 크기를 받지만 `ThemeProvider.fonts`를 읽지 않습니다. Spec UI의 `Text`는 NativeWind 없이도 `style`을 지원합니다.
 
 ### 공통 API
 
@@ -324,9 +336,10 @@ examples:
 
 - 파일 하나에 컴포넌트 하나를 작성합니다. 이름은 영문 대문자로 시작하고 속성, 이벤트, 요소 ID는 영문 소문자로 시작합니다. 전체 필드 목록은 [JSON Schema](specs/schemas/component.json)에 있습니다.
 - `platforms: [web]` 또는 `platforms: [native]`로 지원 대상을 지정합니다. 생략하면 두 플랫폼에서 생성합니다.
-- 속성 타입은 `string`, `boolean`, `number`, `enum`, `asset`, `slot`, `content`입니다. `content`는 `preview`와 `sheet`의 `children`에 사용합니다. 한 enum에는 문자열 또는 숫자 한 종류만 사용합니다. `variants`는 enum 값별로 요소 ID에 스타일을 연결합니다. 기본 스타일 → 선언 순서의 변형 → pressed 또는 checked → disabled 순서로 적용합니다.
+- 속성 타입은 `string`, `boolean`, `number`, `enum`, `asset`, `slot`, `content`입니다. `content`는 `preview`, `sheet`, `text`의 `children`에 사용합니다. 한 enum에는 문자열 또는 숫자 한 종류만 사용합니다. `variants`는 enum 값별로 요소 ID에 스타일을 연결합니다. 기본 스타일 → 선언 순서의 변형 → pressed 또는 checked → disabled 순서로 적용합니다.
 - 기본 컨트롤은 루트가 `Action`인 `action`과 `Toggle`인 `toggle`을 지원합니다. 전자는 `void`, 후자는 `boolean` 이벤트 하나를 선언합니다. `emit: submit`은 `onSubmit`이 됩니다.
-- `static`은 이벤트와 상태가 없는 Icon에 사용합니다. `Box`, `Text`, `Icon`, `Slot`을 하위 요소로 조합합니다. [IconButton](specs/components/icon-button.yaml)처럼 아이콘 이름만 받으려면 `type: asset`과 `collection: icons`를 선언하고 `Icon.source`에 연결합니다. Toggle에는 `ToggleThumb`이 하나 필요합니다. 루트 안에 다른 동작 요소를 중첩할 수 없습니다. Text에는 고정 문자열이나 `$props.title` 같은 문자열 바인딩을 사용합니다.
+- `static`은 이벤트와 상태가 없는 Icon에 사용합니다. `Box`, `Text`, `Icon`, `Slot`을 하위 요소로 조합합니다. [IconButton](specs/components/icon-button.yaml)처럼 아이콘 이름만 받으려면 `type: asset`과 `collection: icons`를 선언하고 `Icon.source`에 연결합니다. Toggle에는 `ToggleThumb`이 하나 필요합니다. 루트 안에 다른 동작 요소를 중첩할 수 없습니다. 컨트롤 안의 Text에는 고정 문자열이나 `$props.title` 같은 문자열 바인딩을 사용합니다.
+- [네이티브 Text 사양](specs/components/text.yaml)은 `behavior.type: text`와 루트 `Text`를 사용합니다. 본문과 접근성 이름을 `$props.children`에 연결합니다.
 - [테마 스키마](specs/schemas/theme.json)에 맞춰 [공통 토큰](specs/tokens/base.yaml)에 치수·투명도·글자 굵기·공통 색상을, [라이트](specs/tokens/light.yaml)와 선택 파일 `dark.yaml`에 색상을 정의합니다. 기존 `light.yaml` 단일 파일도 지원합니다. 색상은 6자리 HEX, 치수는 0 이상의 숫자, 투명도는 0~1, 글자 굵기는 400·500·600·700 중 하나입니다. 같은 타입의 토큰끼리 참조할 수 있습니다. 예를 들어 `color.teal`을 변경하면 생성 시 라이트 테마의 버튼과 켜진 스위치가 함께 변경됩니다.
 - 치수는 CSS px와 네이티브 논리 단위로 변환합니다. 스위치 손잡이 이동 거리는 트랙 너비에서 손잡이 지름과 양쪽 여백을 뺀 값입니다. 운영체제별 글꼴과 터치 피드백에는 차이가 있습니다.
 
