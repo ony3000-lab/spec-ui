@@ -162,6 +162,100 @@ test.each(themedCases)('$theme $component $name', async (c) => {
   }
 })
 
+describe('native theme fonts', () => {
+  const fonts = {
+    regular: 'Product-Regular',
+    medium: 'Product-Medium',
+    semibold: 'Product-SemiBold',
+    bold: 'Product-Bold',
+  }
+  function expectFont(text, family, weight) {
+    const style = StyleSheet.flatten(screen.getByText(text).props.style)
+    expect(style.fontFamily).toBe(family)
+    expect(style.fontWeight).toBe(weight)
+  }
+
+  test.each([
+    ['without a provider', null],
+    ['without fonts', undefined],
+    ['all faces', fonts],
+    ['regular only', { regular: fonts.regular }],
+    ['bold only', { bold: fonts.bold }],
+    ['no semibold', { regular: fonts.regular, bold: fonts.bold }],
+  ])('%s uses only exact weight matches', async (_, faces) => {
+    const sheet = (
+      <UI.BottomSheet
+        title="Title"
+        triggerLabel="Show"
+        closeLabel="Close"
+        transition="none"
+        testID="sheet"
+      >
+        Body
+        <Text style={{ fontFamily: 'App-Font', fontWeight: '500' }}>Custom</Text>
+        <UI.Button label="Save" />
+      </UI.BottomSheet>
+    )
+    await render(
+      faces === null ? sheet : <UI.ThemeProvider fonts={faces}>{sheet}</UI.ThemeProvider>,
+    )
+    expectFont('Show', faces?.semibold, faces?.semibold ? undefined : '600')
+    await fireEvent.press(screen.getByRole('button', { name: 'Show' }), {})
+    await fireEvent.layout(screen.getByTestId('sheet'), { height: 280 })
+    expectFont('Title', faces?.bold, faces?.bold ? undefined : '700')
+    expectFont('Close', faces?.semibold, faces?.semibold ? undefined : '600')
+    expectFont('Body', faces?.regular)
+    expectFont('Save', faces?.regular)
+    expectFont('Custom', 'App-Font', '500')
+    expect(screen.getByText('Save')).toHaveStyle({
+      fontSize: themes.light['text.size'],
+      lineHeight: themes.light['text.height'],
+    })
+  })
+
+  test('nested overrides, theme changes and font removal preserve the open sheet and control state', async () => {
+    const change = jest.fn()
+    const tree = (outer, inner, mode = 'light') => (
+      <UI.ThemeProvider fonts={outer}>
+        <UI.ThemeProvider mode={mode} fonts={inner}>
+          <UI.BottomSheet
+            defaultOpen
+            title="Title"
+            transition="none"
+            testID="sheet"
+            onOpenChange={change}
+          >
+            Body
+            <UI.Button label="Save" />
+            <UI.Switch label="Alerts" />
+          </UI.BottomSheet>
+        </UI.ThemeProvider>
+      </UI.ThemeProvider>
+    )
+    const override = { bold: 'Inner-Bold' }
+    await render(tree(fonts, override))
+    await fireEvent.layout(screen.getByTestId('sheet'), { height: 280 })
+    await fireEvent.press(screen.getByRole('switch'), {})
+    expectFont('Title', override.bold)
+    expectFont('Body', fonts.regular)
+    expectFont('닫기', fonts.semibold)
+    await screen.rerender(tree(fonts, override, 'dark'))
+    expectFont('Title', override.bold)
+    expectFont('Save', fonts.regular)
+    const tokens = themes.dark ?? themes.light
+    expect(screen.getByText('Save')).toHaveStyle({ color: tokens['action.label'] })
+    await screen.rerender(tree({ ...fonts, regular: 'New-Regular' }))
+    expectFont('Title', fonts.bold)
+    expectFont('Save', 'New-Regular')
+    await screen.rerender(tree())
+    expectFont('Title', undefined, '700')
+    expectFont('닫기', undefined, '600')
+    expectFont('Save', undefined)
+    expect(screen.getByRole('switch')).toBeChecked()
+    expect(change).not.toHaveBeenCalled()
+  })
+})
+
 test('system changes, light fallback, nested and controlled requests preserve Switch state', async () => {
   const system = jest
     .spyOn(require('react-native/Libraries/Utilities/useColorScheme'), 'default')

@@ -53,6 +53,20 @@ for (const target of ['react', 'react-native']) {
       import {ThemeProvider,useTheme,type ThemeMode,type ThemeContextValue,type ThemeProviderProps,type ResolvedTheme,type ThemeTokens,Button,Switch,Icon,IconButton,type IconName,type IconSize,type IconColor} from '${lib.name}'
       ${native ? "import {registerRootComponent} from 'expo'" : "import '@spec-ui/react/styles.css'; import {createRoot} from 'react-dom/client'"}
       import {${overlay}, type ${overlay}Props} from '${lib.name}'
+      ${
+        native
+          ? `import type {ThemeFonts} from '${lib.name}'
+      const fonts:ThemeFonts={regular:'Regular',medium:'Medium',semibold:'SemiBold',bold:'Bold'}
+      const partial:ThemeFonts={bold:'Bold'}
+      // @ts-expect-error Registered names are strings.
+      const invalidFonts:ThemeFonts={regular:400}
+      // @ts-expect-error The face names are closed.
+      const unknownWeight:ThemeFonts={light:'Light'}`
+          : `// @ts-expect-error The web package has no native font map.
+      import type {ThemeFonts} from '${lib.name}'
+      // @ts-expect-error Only the native provider accepts fonts.
+      const nativeFonts=<ThemeProvider fonts={{regular:'Regular'}}><Button label="Save"/></ThemeProvider>`
+      }
       // @ts-expect-error The opposite platform's component is absent.
       import type {${other}} from '${lib.name}'
       // @ts-expect-error The opposite platform's props are absent.
@@ -72,7 +86,7 @@ for (const target of ['react', 'react-native']) {
       const badSlot=<Button label="X" startIcon="check"/>
       function App(){
         const [mode,setMode]=useState<ThemeMode>('system')
-        const props:ThemeProviderProps={mode,onModeChange:setMode,children:<Content/>}
+        const props:ThemeProviderProps={mode,onModeChange:setMode,${native ? 'fonts,' : ''}children:<Content/>}
         return <ThemeProvider {...props}/>
       }
       function Content(){
