@@ -7,7 +7,7 @@ export default {
   generate(source) {
     const library = forPlatform(source, 'native')
     return {
-      'index.ts': indexSource(library),
+      'index.ts': indexSource(library) + "\nexport type {ThemeFonts} from './theme.js'",
       ...themeFiles(library.themes, 'native'),
       ...Object.fromEntries(
         library.components.map((c) => [c.name + '.tsx', component(c, library.icons)]),

@@ -22,12 +22,14 @@ export function themeFiles({ light, dark }: ThemeCollection, platform: 'web' | '
       import {createContext,useContext,useCallback,useMemo,useState,type ReactNode} from 'react'
       import {availableThemes,palettes,type ResolvedTheme,type ThemeMode,type ThemeTokens} from './tokens.js'
       ${native ? "import {useColorScheme as useSystemTheme} from 'react-native'" : webSystemHook}
+      ${native ? nativeFonts : ''}
 
       export interface ThemeProviderProps {
         children:ReactNode
         mode?: ThemeMode
         defaultMode?: ThemeMode
         onModeChange?: (mode:ThemeMode)=>void
+        ${native ? 'fonts?:ThemeFonts' : ''}
       }
       export interface ThemeContextValue {
         mode:ThemeMode
@@ -37,7 +39,8 @@ export function themeFiles({ light, dark }: ThemeCollection, platform: 'web' | '
         setMode:(mode:ThemeMode)=>void
       }
       const ThemeContext=createContext<ThemeContextValue | null>(null)
-      export function ThemeProvider({children,mode:controlled,defaultMode='light',onModeChange}:ThemeProviderProps){
+      export function ThemeProvider({children,mode:controlled,defaultMode='light',onModeChange${native ? ',fonts' : ''}}:ThemeProviderProps){
+        ${native ? 'const inheritedFonts=useInheritedFonts(fonts)' : ''}
         const [local,setLocal]=useState<ThemeMode>(defaultMode)
         const mode=controlled??local
         const system=useSystemTheme()
@@ -52,7 +55,7 @@ export function themeFiles({ light, dark }: ThemeCollection, platform: 'web' | '
           mode,resolvedTheme,availableThemes,tokens:palettes[resolvedTheme],setMode
         }),[mode,resolvedTheme,setMode])
         return <ThemeContext.Provider value={value}>
-          ${native ? '{children}' : '<div data-theme={mode} style={{display:"contents"}}>{children}</div>'}
+          ${native ? '<FontContext.Provider value={inheritedFonts}>{children}</FontContext.Provider>' : '<div data-theme={mode} style={{display:"contents"}}>{children}</div>'}
         </ThemeContext.Provider>
       }
       export function useTheme():ThemeContextValue{
@@ -64,6 +67,29 @@ export function themeFiles({ light, dark }: ThemeCollection, platform: 'web' | '
     `,
   }
 }
+
+const nativeFonts = `
+  export interface ThemeFonts {
+    readonly regular?: string
+    readonly medium?: string
+    readonly semibold?: string
+    readonly bold?: string
+  }
+  const FontContext=createContext<ThemeFonts>({})
+  export function useThemeFonts() {
+    return useContext(FontContext)
+  }
+  function useInheritedFonts(fonts:ThemeFonts = {}) {
+    const parent=useThemeFonts()
+    const {
+      regular=parent.regular,
+      medium=parent.medium,
+      semibold=parent.semibold,
+      bold=parent.bold,
+    }=fonts
+    return useMemo(()=>({regular,medium,semibold,bold}),[regular,medium,semibold,bold])
+  }
+`
 
 // Keep the server snapshot stable. CSS handles the first system-mode paint.
 const webSystemHook = `
