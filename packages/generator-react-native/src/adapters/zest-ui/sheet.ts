@@ -1,5 +1,6 @@
 import { overlayFallbacks, tokenKey, value, type ComponentIR } from '@spec-ui/compiler'
 import { publicProps } from '@spec-ui/generator-shared'
+import { sheetMotion } from './sheet-motion.ts'
 
 const property: Record<string, string> = {
   background: 'backgroundColor',
@@ -37,8 +38,8 @@ const sheets={light,dark:palettes.light===palettes.dark?light:makeStyles(palette
 export function bottomSheet(c: ComponentIR) {
   const name = c.name
   return `import type {ReactNode,Ref,RefObject,ComponentRef} from 'react'
-import {Children,useMemo,useRef} from 'react'
-import {Animated,View,Text,StyleSheet,useAnimatedValue,type StyleProp,type ViewStyle} from 'react-native'
+import {Children,useCallback,useLayoutEffect,useMemo,useRef,useState} from 'react'
+import {Animated,Easing,View,Text,StyleSheet,useAnimatedValue,type LayoutChangeEvent,type StyleProp,type ViewStyle} from 'react-native'
 import {Gesture,GestureDetector,ScrollView} from 'react-native-gesture-handler'
 import {SafeAreaProvider,useSafeAreaInsets,useSafeAreaFrame} from 'react-native-safe-area-context'
 import {Dialog} from '@limonify/zest-ui/dialog'
@@ -63,10 +64,12 @@ title:{fontWeight:'700',fontSize:19},
 close:{marginTop:12,minWidth:44,maxWidth:'45%',alignItems:'center',justifyContent:'center'},
 scroll:{flexGrow:0,flexShrink:1},
 })
+type Transition=NonNullable<${name}Props['transition']>
+${sheetMotion}
 const swipeThreshold=40
-function Panel(props:${name}Props & {actionsRef:RefObject<Drawer.Root.Actions|null>}){
+function Panel(props:${name}Props & {open:boolean;transition:Transition;actionsRef:RefObject<Drawer.Root.Actions|null>;onExited:()=>void}){
 const {actionsRef,testID}=props
-const translateY=useAnimatedValue(0)
+const {onLayout,translateY,opacity,panelOpacity}=useSheetMotion(props.open,props.transition,props.onExited)
 const pan=useMemo(()=>{
  const move=({translationY}:{translationY:number})=>translateY.setValue(Math.max(0,translationY))
  return Gesture.Pan().withTestId(testID??'sheet-header')
@@ -83,13 +86,15 @@ const {left,right,top,bottom}=useSafeAreaInsets()
 const {height}=useSafeAreaFrame()
 const maxHeight=Math.max(0,height-top-bottom)*0.9
 return <View style={layout.viewport}>
+ <Animated.View pointerEvents="none" testID={testID?testID+'-scrim':undefined} style={[StyleSheet.absoluteFill,{opacity}]}>
  <Drawer.Backdrop style={styles.SheetBackdrop}/>
+ </Animated.View>
  {/* Keep the outside press target behind the panel. An ancestor claiming the JS
      responder blocks native scrolling on iOS, even without Drawer.Popup's pan. */}
  <Drawer.Viewport testID={testID?testID+'-viewport':undefined}/>
- <Dialog.Popup testID={testID} ref={props.ref} style={[styles.SheetPanel,props.style,{maxHeight}]}
+ <Dialog.Popup onLayout={onLayout} testID={testID} ref={props.ref} style={[styles.SheetPanel,props.style,{maxHeight}]}
  render={view=><Animated.View {...view} onStartShouldSetResponder={undefined}
- style={[view.style,{transform:[{translateY}]}]}/>}>
+ style={[view.style,panelOpacity,{transform:[{translateY}]}]}/>}>
  <View style={[layout.header,{marginLeft:left,marginRight:right}]}>
  <GestureDetector gesture={pan}>
  <View style={layout.drag} collapsable={false}>
@@ -111,12 +116,23 @@ return <View style={layout.viewport}>
 export function ${name}(props:${name}Props){
  const styles=sheets[useResolvedTheme()]
  const actionsRef=useRef<Drawer.Root.Actions>(null)
- return <Drawer.Root actionsRef={actionsRef} open={props.open} defaultOpen={props.open===undefined?${value(c, '$props.defaultOpen')}:undefined}
- onOpenChange={open=>props.onOpenChange?.(open)} swipeDirection="down">
+ const [internalOpen,setInternalOpen]=useState(${value(c, '$props.defaultOpen')})
+ const open=props.open??internalOpen
+ const [present,setPresent]=useState(open)
+ const onExited=useCallback(()=>setPresent(false),[])
+ useLayoutEffect(()=>{if(open) setPresent(true)},[open])
+ function requestOpen(next:boolean){
+   if(next===open) return
+   if(props.open===undefined) setInternalOpen(next)
+   props.onOpenChange?.(next)
+ }
+ return <Drawer.Root actionsRef={actionsRef} open={open||present} onOpenChange={requestOpen} swipeDirection="down">
  {props.triggerLabel?<Drawer.Trigger accessibilityLabel={props.triggerLabel} style={state=>[layout.button,styles.SheetTrigger,state.pressed&&{opacity:0.8}]}>
  <Text style={[layout.label,styles.SheetTriggerText]}>{props.triggerLabel}</Text></Drawer.Trigger>:null}
- <Drawer.Portal modalProps={{animationType:'fade'}}>
- <SafeAreaProvider><Panel {...props} actionsRef={actionsRef}/></SafeAreaProvider>
+ <Drawer.Portal modalProps={{animationType:'none'}}>
+ <SafeAreaProvider>
+ <Panel {...props} open={open} transition={${value(c, '$props.transition')}} actionsRef={actionsRef} onExited={onExited}/>
+ </SafeAreaProvider>
  </Drawer.Portal>
  </Drawer.Root>
 }
