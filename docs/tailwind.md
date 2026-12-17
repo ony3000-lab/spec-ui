@@ -29,7 +29,15 @@ module.exports = {
 }
 ```
 
-`v3-web`은 `@tailwind base;`에서 색상별 RGB 변수를 선언합니다. 앱의 CSS 진입점에 `@tailwind base;`와 `@tailwind utilities;`를 포함하세요. `bg-sui-action-primary/50`처럼 불투명도를 함께 지정할 수 있습니다. 기존 `@spec-ui/tailwind/v3`는 색상을 고정해야 하는 앱에서도 계속 사용할 수 있습니다.
+`v3-web`은 `@tailwind base;`에서 색상별 RGB 변수를 선언합니다. `bg-sui-action-primary/50`처럼 불투명도를 함께 지정할 수 있습니다. 기존 `@spec-ui/tailwind/v3`는 색상을 고정해야 하는 앱에서도 계속 사용할 수 있습니다.
+
+두 v3 프리셋 모두 `addComponents`로 타이포그래피 조합을 등록합니다. 웹 CSS 진입점에 `@tailwind components;`를 포함하고 개별 유틸리티를 그 다음에 배치하세요.
+
+```css
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+```
 
 프리셋은 [`theme.extend` 병합 규칙](https://v3.tailwindcss.com/docs/presets)을 사용합니다. 앱에서 사용하는 다른 프리셋, `content`, `theme.extend`, `plugins`는 그대로 유지하세요. `sui-`는 추가한 테마 값의 이름에만 붙습니다. Tailwind 전체의 `prefix` 설정은 바뀌지 않습니다.
 
@@ -68,7 +76,7 @@ module.exports = {
 }
 ```
 
-NativeWind v2는 Babel 변환 때 색상값을 확정합니다. `dark:` 조건에 `sui-dark-` 색상을 명시하세요. 치수·투명도·글자 굵기는 두 모드가 공유합니다.
+NativeWind v2는 Babel 변환 때 색상값을 확정합니다. `dark:` 조건에 `sui-dark-` 색상을 명시하세요. 치수·투명도·타이포그래피·글자 굵기는 두 모드가 공유합니다.
 
 ```tsx
 <View className="bg-sui-surface-canvas p-sui-md dark:bg-sui-dark-surface-canvas">
@@ -114,6 +122,20 @@ React Native에서 라이트 색상을 고정하는 예제입니다. NativeWind�
 ```
 
 기본 테마에서 두 예제는 배경색 `#007765`, 안쪽 여백 16, 모서리 반경 10, 글자 크기 16, 줄 높이 22를 사용합니다. 컴포넌트 패키지를 함께 설치해도 `@spec-ui/react`의 스타일시트는 별도로 가져옵니다. `@spec-ui/react-native`의 컴포넌트는 기존 `style`을 지원합니다. `Text`에서 `className`을 사용하려면 [Babel 설정](#spec-ui-text와-nativewind-v2)을 추가하세요.
+
+### 타이포그래피 조합
+
+`typo-sui-caption`, `typo-sui-body`, `typo-sui-label`, `typo-sui-heading`은 [용도별 조합](themes.md#타이포그래피-토큰)의 글자 크기·줄 높이·자간만 설정합니다. 굵기는 `font-sui-*`로 따로 선택합니다. v4에서는 가져온 CSS의 `@utility`가 이 조합을 제공합니다.
+
+```tsx
+<Text className="typo-sui-heading font-sui-bold">주문 내역</Text>
+<Text className="typo-sui-body font-sui-regular">주문 정보를 확인하세요.</Text>
+<Text className="typo-sui-body tracking-sui-tight font-sui-semibold">결제 금액</Text>
+```
+
+**NativeWind v2에서는 재정의할 클래스를 조합 뒤에 작성하세요.** 클래스 순서대로 스타일을 병합하므로 마지막 예제의 자간은 -0.4가 됩니다. [Spec UI Text](#spec-ui-text와-nativewind-v2)는 최종 굵기 600에 등록된 폰트를 선택합니다. 웹에서는 같은 클래스 이름을 `<p>`나 `<span>`에 적용할 수 있습니다.
+
+조합 없이 `text-sui-base leading-sui-base tracking-sui-normal`을 사용하면 `typo-sui-body`와 동일한 세 값을 지정합니다. 크기와 줄 높이에는 `xs`, `sm`, `base`, `lg`, `xl`이 있고, 자간에는 `tight`, `normal`, `wide`가 있습니다.
 
 ### 글자 굵기
 
@@ -185,27 +207,28 @@ Spec UI의 `TextProps`에는 `className`이 포함됩니다. 일반 React Native
 
 ## 토큰 이름과 값
 
-| 원본 예시              | v3 `theme.extend` | v4 변수                            | 유틸리티 예시                   |
-| ---------------------- | ----------------- | ---------------------------------- | ------------------------------- |
-| `color.teal`           | `colors`          | `--color-sui-teal`                 | `bg-sui-teal`                   |
-| `action.primary`       | `colors`          | `--color-sui-action-primary`       | `bg-sui-action-primary`         |
-| `action.labelPressed`  | `colors`          | `--color-sui-action-label-pressed` | `text-sui-action-label-pressed` |
-| `focus.ring`           | `colors`          | `--color-sui-focus-ring`           | `ring-sui-focus-ring`           |
-| `icon.color.muted`     | `colors`          | `--color-sui-icon-color-muted`     | `text-sui-icon-color-muted`     |
-| `spacing.sm`           | `spacing`         | `--spacing-sui-sm`                 | `gap-sui-sm`                    |
-| `spacing.md`           | `spacing`         | `--spacing-sui-md`                 | `p-sui-md`                      |
-| `radius.md`            | `borderRadius`    | `--radius-sui-md`                  | `rounded-sui-md`                |
-| `radius.round`         | `borderRadius`    | `--radius-sui-round`               | `rounded-sui-round`             |
-| `control.md`           | `spacing`         | `--spacing-sui-control-md`         | `h-sui-control-md`              |
-| `switch.width`         | `spacing`         | `--spacing-sui-switch-width`       | `w-sui-switch-width`            |
-| `font.size.base`       | `fontSize`        | `--text-sui-base`                  | `text-sui-base`                 |
-| `font.lineHeight.base` | `lineHeight`      | `--leading-sui-base`               | `leading-sui-base`              |
-| `font.weight.semibold` | `fontWeight`      | `--font-weight-sui-semibold`       | `font-sui-semibold`             |
-| `opacity.disabled`     | `opacity`         | `--opacity-sui-disabled`           | `opacity-sui-disabled`          |
+| 원본 예시                  | v3 `theme.extend` | v4 변수                            | 유틸리티 예시                   |
+| -------------------------- | ----------------- | ---------------------------------- | ------------------------------- |
+| `color.teal`               | `colors`          | `--color-sui-teal`                 | `bg-sui-teal`                   |
+| `action.primary`           | `colors`          | `--color-sui-action-primary`       | `bg-sui-action-primary`         |
+| `action.labelPressed`      | `colors`          | `--color-sui-action-label-pressed` | `text-sui-action-label-pressed` |
+| `focus.ring`               | `colors`          | `--color-sui-focus-ring`           | `ring-sui-focus-ring`           |
+| `icon.color.muted`         | `colors`          | `--color-sui-icon-color-muted`     | `text-sui-icon-color-muted`     |
+| `spacing.sm`               | `spacing`         | `--spacing-sui-sm`                 | `gap-sui-sm`                    |
+| `spacing.md`               | `spacing`         | `--spacing-sui-md`                 | `p-sui-md`                      |
+| `radius.md`                | `borderRadius`    | `--radius-sui-md`                  | `rounded-sui-md`                |
+| `radius.round`             | `borderRadius`    | `--radius-sui-round`               | `rounded-sui-round`             |
+| `control.md`               | `spacing`         | `--spacing-sui-control-md`         | `h-sui-control-md`              |
+| `switch.width`             | `spacing`         | `--spacing-sui-switch-width`       | `w-sui-switch-width`            |
+| `font.size.base`           | `fontSize`        | `--text-sui-base`                  | `text-sui-base`                 |
+| `font.letterSpacing.tight` | `letterSpacing`   | `--tracking-sui-tight`             | `tracking-sui-tight`            |
+| `font.lineHeight.base`     | `lineHeight`      | `--leading-sui-base`               | `leading-sui-base`              |
+| `font.weight.semibold`     | `fontWeight`      | `--font-weight-sui-semibold`       | `font-sui-semibold`             |
+| `opacity.disabled`         | `opacity`         | `--opacity-sui-disabled`           | `opacity-sui-disabled`          |
 
-- 토큰 경로의 점과 camelCase 단어 경계를 하이픈으로 바꾸고 소문자로 표기합니다. 해당 분류의 맨 앞에 있는 `color.`, `spacing.`, `radius.`, `opacity.`, `font.weight.`는 생략합니다.
-- `font.size.base`와 `font.lineHeight.base`는 각각 기본 글자 크기와 줄 높이입니다. 반경과 이 두 값을 제외한 치수는 `spacing`으로 매핑합니다. `control`과 `switch` 같은 경로는 이름에 남습니다.
-- 정적 프리셋의 색상은 HEX, 웹 테마 색상은 CSS 변수, 치수는 `px`, 투명도와 글자 굵기는 단위 없는 값으로 생성합니다. 별칭은 자신의 이름을 유지합니다. 라이트의 `color.teal`과 이를 참조하는 `action.primary`는 값이 같아도 서로 다른 클래스를 제공합니다.
+- 토큰 경로의 점과 camelCase 단어 경계를 하이픈으로 바꾸고 소문자로 표기합니다. 해당 분류의 맨 앞에 있는 `color.`, `spacing.`, `radius.`, `opacity.`, `font.size.`, `font.lineHeight.`, `font.letterSpacing.`, `font.weight.`는 생략합니다.
+- `font.size.sheetTitle`은 `text-sui-sheet-title`로 사용할 수 있습니다. 반경을 제외한 `dimension` 토큰은 `spacing`으로 매핑합니다. `control`과 `switch` 같은 경로는 이름에 남습니다.
+- 정적 프리셋의 색상은 HEX, 웹 테마 색상은 CSS 변수, 치수와 크기·줄 높이·자간은 `px`, 투명도와 글자 굵기는 단위 없는 값으로 생성합니다. 별칭은 자신의 이름을 유지합니다. 라이트의 `color.teal`과 이를 참조하는 `action.primary`는 값이 같아도 서로 다른 클래스를 제공합니다.
 - `action.labelPressed`와 `action.label.pressed`처럼 같은 클래스 이름을 만드는 토큰은 검증 단계에서 두 이름과 함께 오류를 표시합니다. 원본 토큰 이름을 구분하고 참조도 갱신하세요.
 - 플랫폼에서 지원하는 스타일 속성에 맞는 클래스를 사용하세요. 예를 들어 `ring-sui-focus-ring`은 웹 포커스 표시용입니다.
 

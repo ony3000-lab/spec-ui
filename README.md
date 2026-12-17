@@ -117,6 +117,24 @@ export function Preferences() {
 
 `specs/tokens/dark.yaml`을 제외하고 `pnpm build`를 실행해도 같은 코드를 사용할 수 있습니다. 이때 `useTheme().mode`는 요청한 모드를 유지하고 `resolvedTheme`은 항상 `light`입니다. 웹에서는 `<html data-theme="dark">`로 CSS 전역 테마를 설정할 수도 있습니다.
 
+### 타이포그래피
+
+두 플랫폼 모두 `ThemeProvider` 안에서 `useTheme().typography`로 `caption`, `body`, `label`, `heading`을 읽습니다. 각 조합은 글자 크기·줄 높이·자간을 함께 설정합니다. 글자 굵기는 독립적으로 선택합니다.
+
+```tsx
+// React Native
+import { Text, useTheme } from '@spec-ui/react-native'
+
+function OrderTitle() {
+  const { typography, tokens } = useTheme()
+  return (
+    <Text style={[typography.heading, { fontWeight: tokens['font.weight.bold'] }]}>주문 내역</Text>
+  )
+}
+```
+
+웹에서는 `<h2 style={typography.heading}>주문 내역</h2>`처럼 사용합니다. 같은 제목을 Tailwind로 표현하려면 `typo-sui-heading font-sui-bold`를 사용하세요. [타이포그래피 토큰 작성법](docs/themes.md#타이포그래피-토큰)과 [클래스 조합 예제](docs/tailwind.md#타이포그래피-조합)를 참고하세요.
+
 ### React Native 앱의 폰트 사용
 
 제품 앱에서 등록한 폰트 이름을 `@spec-ui/react-native`의 `ThemeProvider`에 전달하세요. Expo에서는 `expo-font`로 로드한 이름을, 일반 React Native 앱에서는 iOS와 Android에 등록한 이름을 사용합니다.
@@ -315,6 +333,7 @@ structure:
           content: $props.title
           styles:
             color: $tokens.action.label
+            typography: $typography.body
             fontWeight: $tokens.action.labelWeight
 states:
   pressed:
@@ -330,7 +349,7 @@ examples:
 
 `<Send title="보내기" onSubmit={send} />`로 사용할 수 있습니다. 새 컴포넌트를 플레이그라운드에 전시하려면 해당 앱에도 추가하세요.
 
-위 예제에서 글자 굵기는 기본 600, 누르는 동안 700, 비활성 상태에서 400입니다. `styles.fontWeight`에는 [글자 굵기 토큰](docs/themes.md#글자-굵기-토큰)을 참조하세요. 웹은 CSS 변수로, 네이티브는 최종 굵기에 대응하는 `ThemeProvider.fonts`의 등록 이름이나 시스템 폰트로 표시합니다. 앱의 일반 요소에서도 [Tailwind 유틸리티](docs/tailwind.md#글자-굵기)로 같은 토큰을 사용할 수 있습니다.
+위 예제에서 글자 크기 16, 줄 높이 22, 자간 0은 모든 상태에서 유지됩니다. 글자 굵기는 기본 600, 누르는 동안 700, 비활성 상태에서 400입니다. `styles.fontWeight`에는 [글자 굵기 토큰](docs/themes.md#글자-굵기-토큰)을 참조하세요. 웹은 CSS 변수로, 네이티브는 최종 굵기에 대응하는 `ThemeProvider.fonts`의 등록 이름이나 시스템 폰트로 표시합니다. 앱의 일반 요소에서도 [Tailwind 유틸리티](docs/tailwind.md#글자-굵기)로 같은 토큰을 사용할 수 있습니다.
 
 ### 작성 규칙
 
@@ -340,7 +359,7 @@ examples:
 - 기본 컨트롤은 루트가 `Action`인 `action`과 `Toggle`인 `toggle`을 지원합니다. 전자는 `void`, 후자는 `boolean` 이벤트 하나를 선언합니다. `emit: submit`은 `onSubmit`이 됩니다.
 - `static`은 이벤트와 상태가 없는 Icon에 사용합니다. `Box`, `Text`, `Icon`, `Slot`을 하위 요소로 조합합니다. [IconButton](specs/components/icon-button.yaml)처럼 아이콘 이름만 받으려면 `type: asset`과 `collection: icons`를 선언하고 `Icon.source`에 연결합니다. Toggle에는 `ToggleThumb`이 하나 필요합니다. 루트 안에 다른 동작 요소를 중첩할 수 없습니다. 컨트롤 안의 Text에는 고정 문자열이나 `$props.title` 같은 문자열 바인딩을 사용합니다.
 - [네이티브 Text 사양](specs/components/text.yaml)은 `behavior.type: text`와 루트 `Text`를 사용합니다. 본문과 접근성 이름을 `$props.children`에 연결합니다.
-- [테마 스키마](specs/schemas/theme.json)에 맞춰 [공통 토큰](specs/tokens/base.yaml)에 치수·투명도·글자 굵기·공통 색상을, [라이트](specs/tokens/light.yaml)와 선택 파일 `dark.yaml`에 색상을 정의합니다. 기존 `light.yaml` 단일 파일도 지원합니다. 색상은 6자리 HEX, 치수는 0 이상의 숫자, 투명도는 0~1, 글자 굵기는 400·500·600·700 중 하나입니다. 같은 타입의 토큰끼리 참조할 수 있습니다. 예를 들어 `color.teal`을 변경하면 생성 시 라이트 테마의 버튼과 켜진 스위치가 함께 변경됩니다.
+- [테마 스키마](specs/schemas/theme.json)에 맞춰 [공통 토큰](specs/tokens/base.yaml)에 치수·투명도·타이포그래피·글자 굵기·공통 색상을, [라이트](specs/tokens/light.yaml)와 선택 파일 `dark.yaml`에 색상을 정의합니다. 기존 `light.yaml` 단일 파일도 지원합니다. 색상은 6자리 HEX, 치수는 0 이상의 숫자, 투명도는 0~1, 글자 굵기는 400·500·600·700 중 하나입니다. 같은 타입의 토큰끼리 참조할 수 있습니다. 예를 들어 `color.teal`을 변경하면 생성 시 라이트 테마의 버튼과 켜진 스위치가 함께 변경됩니다.
 - 치수는 CSS px와 네이티브 논리 단위로 변환합니다. 스위치 손잡이 이동 거리는 트랙 너비에서 손잡이 지름과 양쪽 여백을 뺀 값입니다. 운영체제별 글꼴과 터치 피드백에는 차이가 있습니다.
 
 ## 구현과 검증
@@ -351,7 +370,7 @@ examples:
 - `packages/generator-react-native`는 Zest UI 하위 경로에서 두 컨트롤을 가져옵니다. 스위치가 꺼져도 손잡이가 보이도록 어댑터에서 `keepMounted`를 설정합니다.
 - `packages/generator-shared`가 두 React 생성기에 공통으로 필요한 속성 타입, 테마 API와 벡터 JSX를 생성합니다. SVG 파서와 원본 파일은 앱에 필요하지 않습니다.
 - `packages/generator-tailwind`는 해석된 테마를 v3 프리셋과 타입 선언, v4 테마 CSS로 변환합니다.
-- `generated/`에는 컴포넌트별 Markdown, `contracts.json`, 갤러리용 `icons.json`, 라이트 값 `tokens.json`, 제공되는 모든 테마의 값 `themes.json`이 생성됩니다. 패키지의 `generated/`에는 소스가, `dist/`에는 배포 파일이 생성됩니다. 생성 전용 디렉토리는 다시 생성할 때 덮어쓰거나 정리되므로 직접 수정하지 않습니다.
+- `generated/`에는 컴포넌트별 Markdown, `contracts.json`, 갤러리용 `icons.json`, 라이트 값 `tokens.json`, 제공되는 모든 테마의 값 `themes.json`, 해석된 조합 `typography.json`이 생성됩니다. 패키지의 `generated/`에는 소스가, `dist/`에는 배포 파일이 생성됩니다. 생성 전용 디렉토리는 다시 생성할 때 덮어쓰거나 정리되므로 직접 수정하지 않습니다.
 - 새 동작이나 요소를 추가할 때는 스키마와 IR, 검증기, 지원 대상 어댑터, 계약 테스트를 같이 확장합니다. 새 플랫폼을 연결할 때는 `Generator` 타입, CLI의 대상 목록, 생성기와 출력 패키지, 빌드·검증 명령을 확장합니다.
 
 Chromium을 처음 설치할 때는 `pnpm --filter @spec-ui/contracts exec playwright install chromium`을 실행합니다. 로컬 Chrome을 사용하려면 `CHROME_CHANNEL=chrome pnpm test`로 실행할 수 있습니다.

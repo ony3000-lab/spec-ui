@@ -6,13 +6,13 @@
 
 [토큰 디렉토리](../specs/tokens)의 파일명과 `name`을 일치시킵니다. [테마 스키마](../specs/schemas/theme.json)는 각 파일의 구조를 검사하고 컴파일러가 병합한 결과를 검증합니다.
 
-| 파일         | 필수 여부 | 작성할 내용                                                              |
-| ------------ | --------- | ------------------------------------------------------------------------ |
-| `base.yaml`  | 선택      | 공통 색상, 별칭, 모든 치수·투명도·글자 굵기                              |
-| `light.yaml` | 필수      | 라이트 색상. 공통 파일을 생략하면 치수·투명도·글자 굵기도 여기에 둡니다. |
-| `dark.yaml`  | 선택      | 다크 색상. 병합 후 라이트와 토큰 이름 및 타입이 같아야 합니다.           |
+| 파일         | 필수 여부 | 작성할 내용                                                                           |
+| ------------ | --------- | ------------------------------------------------------------------------------------- |
+| `base.yaml`  | 선택      | 공통 색상, 별칭, 모든 치수·투명도·타이포그래피·글자 굵기                              |
+| `light.yaml` | 필수      | 라이트 색상. 공통 파일을 생략하면 치수·투명도·타이포그래피·글자 굵기도 여기에 둡니다. |
+| `dark.yaml`  | 선택      | 다크 색상. 병합 후 라이트와 토큰 이름 및 타입이 같아야 합니다.                        |
 
-기존 `light.yaml` 단일 구성은 그대로 사용할 수 있습니다. 이 구성에 다크 파일만 추가하면 라이트의 치수·투명도·글자 굵기를 공유하며 모든 색상을 다크에도 선언해야 합니다. 두 테마에 같은 색상이나 참조가 많다면 `base.yaml`로 옮기세요.
+기존 `light.yaml` 단일 구성은 그대로 사용할 수 있습니다. 이 구성에 다크 파일만 추가하면 라이트의 치수·투명도·타이포그래피·글자 굵기를 공유하며 모든 색상을 다크에도 선언해야 합니다. 두 테마에 같은 색상이나 참조가 많다면 `base.yaml`로 옮기세요.
 
 다음 세 조각은 버튼과 스위치의 색상 관계를 보여 줍니다. 실제 사양을 편집할 때는 나머지 토큰도 유지하세요.
 
@@ -46,6 +46,83 @@ tokens:
 공통 토큰 위에 각 팔레트의 색상을 덮어쓴 다음 참조를 해석합니다. 위 예제에서 `switch.on`은 라이트에서 `#007765`, 다크에서 `#5EEAD4`입니다. 다크 색상을 라이트에서 암묵적으로 가져오지 않습니다. 다크 파일이 존재하면 빈 파일, 잘못된 타입, 누락된 키, 순환 참조는 모두 오류입니다.
 
 앱의 배경에는 `surface.canvas`, 카드에는 `surface.raised`, 제목과 부가 설명에는 `content.default`와 `content.muted`, 경계선에는 `border.default`를 사용하세요. 기존 버튼과 스위치의 치수는 테마와 관계없이 유지됩니다.
+
+## 타이포그래피 토큰
+
+[공통 사양](../specs/tokens/base.yaml)의 `tokens`에 개별 값을 정의하고, 같은 파일의 최상위 `typography`에 용도별 조합을 정의합니다. `base.yaml`을 생략할 때는 두 영역을 `light.yaml`에 작성합니다. 다크 테마도 같은 값을 사용합니다.
+
+| 토큰 경로              | 타입            | 기본 제공 값                                       |
+| ---------------------- | --------------- | -------------------------------------------------- |
+| `font.size.*`          | `fontSize`      | xs 12, sm 14, base 16, lg 18, xl 20, sheetTitle 19 |
+| `font.lineHeight.*`    | `lineHeight`    | xs 16, sm 20, base 22, lg 26, xl 28                |
+| `font.letterSpacing.*` | `letterSpacing` | tight -0.4, normal 0, wide 0.4                     |
+
+글자 크기와 줄 높이는 양수입니다. 자간에는 음수와 0도 사용할 수 있습니다. 단위 없이 유한한 숫자를 쓰거나 같은 타입의 토큰을 참조하세요. 조합에는 세 속성을 모두 토큰 참조로 작성합니다. 굵기와 다른 속성은 조합에 넣을 수 없습니다.
+
+```yaml
+tokens:
+  font.size.base: { type: fontSize, value: 16 }
+  font.lineHeight.base: { type: lineHeight, value: 22 }
+  font.letterSpacing.normal: { type: letterSpacing, value: 0 }
+  article.size: { type: fontSize, value: $tokens.font.size.base }
+
+typography:
+  body:
+    fontSize: $tokens.font.size.base
+    lineHeight: $tokens.font.lineHeight.base
+    letterSpacing: $tokens.font.letterSpacing.normal
+```
+
+| 조합      | 글자 크기 | 줄 높이 | 자간 |
+| --------- | --------: | ------: | ---: |
+| `caption` |        12 |      16 |    0 |
+| `body`    |        16 |      22 |    0 |
+| `label`   |        14 |      20 |    0 |
+| `heading` |        20 |      28 | -0.4 |
+
+### 컴포넌트 사양에서 적용
+
+컴파일러가 `$typography.*`를 세 속성으로 펼칩니다. 같은 선언의 개별 속성이 YAML 작성 순서와 관계없이 우선합니다. 이 규칙은 기본 스타일과 각 변형 및 상태에 따로 적용됩니다.
+
+```yaml
+# Text 요소의 기본 스타일
+styles:
+  typography: $typography.body
+  letterSpacing: $tokens.font.letterSpacing.tight
+  fontWeight: $tokens.font.weight.semibold
+```
+
+위 텍스트는 크기 16, 줄 높이 22, 자간 -0.4, 굵기 600입니다. 예를 들어 `states.pressed.label`에 `typography: $typography.label`을 지정하면 누르는 동안 크기 14, 줄 높이 20, 자간 0이 적용되고 굵기는 600으로 유지됩니다. 텍스트를 표시하는 요소에만 이러한 스타일을 지정할 수 있습니다.
+
+일부 속성만 필요하면 개별 토큰을 사용하세요. [Button](../specs/components/button.yaml)은 크기와 줄 높이만 지정하고, [BottomSheet](../specs/components/bottom-sheet.yaml) 제목은 크기 19와 굵기 700을 지정해 줄 높이를 기기 기본값에 맡깁니다. 웹 CSS에서는 `var(--sui-font-size-base)`, `var(--sui-font-lineHeight-base)`, `var(--sui-font-letterSpacing-tight)`처럼 참조합니다.
+
+### 앱에서 조합 사용
+
+`ThemeProvider` 하위에서 `useTheme().typography`를 읽으세요. 두 패키지는 사양의 이름을 키로 갖는 읽기 전용 `ThemeTypography`와 각 조합의 타입 `TypographyStyle`을 내보냅니다. 웹은 숫자 줄 높이를 배수로 해석하므로 훅에서 줄 높이만 `'28px'`처럼 제공합니다. 네이티브에서는 세 값 모두 숫자입니다.
+
+```tsx
+import { useTheme } from '@spec-ui/react'
+
+function WebTitle() {
+  const { typography, tokens } = useTheme()
+  return (
+    <h2 style={{ ...typography.heading, fontWeight: tokens['font.weight.bold'] }}>주문 내역</h2>
+  )
+}
+```
+
+```tsx
+import { Text, useTheme } from '@spec-ui/react-native'
+
+function NativeTitle() {
+  const { typography, tokens } = useTheme()
+  return (
+    <Text style={[typography.heading, { fontWeight: tokens['font.weight.bold'] }]}>주문 내역</Text>
+  )
+}
+```
+
+네이티브 예제에서는 `ThemeProvider.fonts.bold`가 등록돼 있으면 해당 폰트를 사용합니다. [Tailwind 조합 클래스](tailwind.md#타이포그래피-조합)로도 같은 스타일을 적용할 수 있습니다.
 
 ## 글자 굵기 토큰
 
@@ -187,7 +264,7 @@ export function Total() {
 - 중첩된 Spec UI Text는 굵기와 폰트를 생략하면 상위 텍스트를 상속합니다. 굵기를 지정하면 가장 가까운 Provider의 등록 목록에서 다시 선택합니다.
 - `TextProps`는 React Native의 텍스트 속성과 `ref`를 지원합니다. `onPress`, `accessibilityLabel`, `selectable` 등은 그대로 전달됩니다.
 
-Expo 플레이그라운드의 **Text** 카드에서 `regular` 스위치를 전환하면 기기 내장 고정폭 폰트와 시스템 폰트의 차이를 확인할 수 있습니다.
+Expo 플레이그라운드의 **Text · Typography** 카드에서 `regular` 스위치를 전환하면 기기 내장 고정폭 폰트와 시스템 폰트의 차이를 확인할 수 있습니다.
 
 ### Expo에서 등록하기
 
@@ -257,7 +334,7 @@ pnpm verify:packages
 pnpm verify:light
 ```
 
-`pnpm spec generate`는 소스를 생성하고 `pnpm build`는 생성과 패키지 빌드를 함께 수행합니다. `generated/tokens.json`은 라이트 값, `generated/themes.json`은 제공한 테마별 값입니다. `pnpm spec watch`는 다크 파일의 추가, 수정, 삭제를 감지합니다.
+`pnpm spec generate`는 소스를 생성하고 `pnpm build`는 생성과 패키지 빌드를 함께 수행합니다. `generated/tokens.json`은 라이트 값, `generated/themes.json`은 제공한 테마별 값입니다. `generated/typography.json`에는 세 속성을 숫자로 해석한 조합이 담깁니다. `pnpm spec watch`는 다크 파일의 추가, 수정, 삭제를 감지합니다.
 
 `pnpm verify:light`는 임시 복사본에서 다크 사양을 제외하고 회귀 테스트, 웹·Expo 예제 빌드, 세 패키지의 독립 설치와 소비 앱 빌드를 수행합니다. 실제 배포용 파일은 원하는 사양으로 `pnpm pack:ui`를 실행해 만드세요.
 

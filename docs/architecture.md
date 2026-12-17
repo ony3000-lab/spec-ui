@@ -29,7 +29,7 @@ flowchart TD
     Assets --> Compiler
     Schema --> Compiler
 
-    Compiler["Compiler<br/>파싱 · 테마 병합 · 검증"] --> IR["Library IR<br/>platforms · themes · icons"]
+    Compiler["Compiler<br/>파싱 · 테마 병합 · 검증"] --> IR["Library IR<br/>platforms · themes · typography · icons"]
 
     IR --> WebFilter["platforms · web"] --> WebGen["React Generator"]
     IR --> NativeFilter["platforms · native"] --> NativeGen["React Native Generator"]
@@ -66,11 +66,11 @@ flowchart TD
 ### 사양에서 패키지까지
 
 1. **입력과 검증** — [컴포넌트 YAML](../specs/components)은 구조, 동작, 접근성, 예제를 정의합니다. [테마 YAML](../specs/tokens)은 스타일 값과 토큰 간 참조를, [SVG 원본](../specs/assets/icons)은 아이콘의 모양을 제공합니다. 컴파일러는 YAML을 [JSON Schema](../specs/schemas)로 검사한 뒤 속성 바인딩, 슬롯 타입, 토큰과 자산 참조를 검증합니다.
-2. **공통 중간 표현** — 컴파일러는 [테마 해석기](../packages/compiler/src/theme.ts)에서 선택 파일 `base.yaml`을 필수 `light.yaml` 및 선택 파일 `dark.yaml`과 각각 병합합니다. 병합 후 각 테마에서 참조를 해석하고 SVG를 벡터 노드로 변환합니다. [LibraryIR](../packages/compiler/src/types.ts)은 검증된 컴포넌트, 테마 집합 `themes`, 아이콘을 담습니다. `theme`은 기존과 같이 `themes.light`를 가리키고 `themes.dark`는 다크 사양이 있을 때만 존재합니다. 플랫폼별 어댑터가 이 데이터를 읽어 웹에서는 `Action`을 Base UI의 Button으로, 네이티브에서는 Zest UI의 Button으로 구현합니다.
+2. **공통 중간 표현** — 컴파일러는 [테마 해석기](../packages/compiler/src/theme.ts)에서 선택 파일 `base.yaml`을 필수 `light.yaml` 및 선택 파일 `dark.yaml`과 각각 병합합니다. 병합 후 각 테마에서 참조를 해석하고 SVG를 벡터 노드로 변환합니다. [LibraryIR](../packages/compiler/src/types.ts)은 검증된 컴포넌트, 테마 집합 `themes`, 공통 타이포그래피 조합 `typography`, 아이콘을 담습니다. 컴파일러는 컴포넌트 스타일의 조합 참조를 글자 크기·줄 높이·자간 토큰 참조로 펼칩니다. `theme`은 기존과 같이 `themes.light`를 가리키고 `themes.dark`는 다크 사양이 있을 때만 존재합니다. 플랫폼별 어댑터가 이 데이터를 읽어 웹에서는 `Action`을 Base UI의 Button으로, 네이티브에서는 Zest UI의 Button으로 구현합니다.
 3. **소스 생성** — `pnpm spec generate`는 각 플랫폼 패키지의 `generated/`에 TypeScript 소스(`.ts`, `.tsx`)를 씁니다. 두 패키지에는 `theme.tsx`와 `tokens.ts`를, 웹에는 `styles.css`도 생성합니다. `--target`으로 특정 패키지만 선택해도 공통 문서와 사례는 함께 갱신합니다.
 4. **패키지 빌드** — `pnpm build`는 소스 생성 후 두 패키지의 TypeScript를 컴파일합니다. 각 패키지의 `dist/`에 JavaScript와 타입 선언을 출력하며, 웹에는 CSS도 복사합니다. Tailwind 패키지는 생성된 `v3.cjs`, `v3.d.cts`, `v3-web.cjs`, `v3-web.d.cts`, `v4.css`를 `dist/`로 복사합니다.
 
-[Tailwind 생성기](../packages/generator-tailwind)는 `LibraryIR.themes`에서 토큰의 이름과 타입을 해석합니다. `spacing.md`를 예로 들면 v3의 `theme.extend.spacing`에 `sui-md`를, v4의 `@theme inline`에 `--spacing-sui-md`를 추가합니다. 두 버전에서 `p-sui-md`를 사용할 수 있습니다. 이 설정은 앱의 스타일 빌드 과정에서 사용합니다. [Tailwind 연동 가이드](tailwind.md)에서 플랫폼별 설정을 확인하세요.
+[Tailwind 생성기](../packages/generator-tailwind)는 `LibraryIR.themes`에서 토큰의 이름과 타입을 해석합니다. `spacing.md`를 예로 들면 v3의 `theme.extend.spacing`에 `sui-md`를, v4의 `@theme inline`에 `--spacing-sui-md`를 추가합니다. 두 버전에서 `p-sui-md`를 사용할 수 있습니다. `LibraryIR.typography`의 조합은 v3의 `addComponents`와 v4의 `@utility`를 통해 `typo-sui-*` 클래스로 제공합니다. 이 설정은 앱의 스타일 빌드 과정에서 사용합니다. [Tailwind 연동 가이드](tailwind.md)에서 플랫폼별 설정을 확인하세요.
 
 ### 문서와 검증에 쓰이는 데이터
 
@@ -81,6 +81,7 @@ flowchart TD
 | 컴포넌트별 Markdown | 각 컴포넌트의 속성, 기본값, 이벤트와 예제를 설명합니다.                                                                                                 |
 | `contracts.json`    | [계약 테스트](../tests/contracts)가 `platforms`와 `behavior`를 읽어 해당 플랫폼의 테스트를 실행합니다. 두 플레이그라운드도 이 파일에서 예제를 읽습니다. |
 | `tokens.json`       | 라이트 테마를 사용하는 기존 소비자에게 토큰 값을 제공합니다.                                                                                            |
+| `typography.json`   | 공통 조합별로 글자 크기·줄 높이·자간을 숫자로 제공합니다.                                                                                               |
 | `themes.json`       | 제공되는 테마별로 계약 테스트에서 실제 색상과 크기를 해석된 토큰 값과 비교합니다.                                                                       |
 | `icons.json`        | 두 플레이그라운드의 갤러리가 아이콘 목록, 선택 가능한 크기와 색상, 크기별 원본 유무를 표시합니다.                                                       |
 
