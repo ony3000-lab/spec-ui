@@ -20,6 +20,12 @@ tokens:
   control.lg: { type: dimension, value: 52 }
   text.size: { type: dimension, value: 16 }
   text.height: { type: dimension, value: 22 }
+  font.weight.regular: { type: fontWeight, value: 400 }
+  font.weight.medium: { type: fontWeight, value: 500 }
+  font.weight.semibold: { type: fontWeight, value: 600 }
+  font.weight.bold: { type: fontWeight, value: 700 }
+  heading.weight: { type: fontWeight, value: $tokens.font.weight.bold }
+  action.labelWeight: { type: fontWeight, value: $tokens.font.weight.semibold }
   opacity.disabled: { type: opacity, value: 0.45 }
   spacing.sm: { type: dimension, value: 8 }
   icon.color.default: { type: color, value: $tokens.content.default }

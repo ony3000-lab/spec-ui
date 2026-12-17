@@ -29,6 +29,7 @@ structure:
       styles:
         background: $tokens.action.primary
         color: $tokens.action.label
+        fontWeight: $tokens.font.weight.semibold
         minHeight: $tokens.control.md
         paddingInline: $tokens.spacing.md
         radius: $tokens.radius.md
@@ -49,7 +50,7 @@ structure:
         - id: heading
           type: SheetTitle
           source: $props.title
-          styles: { color: $tokens.content.default }
+          styles: { color: $tokens.content.default, fontWeight: $tokens.font.weight.bold }
         - id: body
           type: Content
           source: $props.children
@@ -57,7 +58,10 @@ structure:
         - id: close
           type: SheetClose
           source: $props.closeLabel
-          styles: { color: $tokens.action.primary, minHeight: $tokens.control.md }
+          styles:
+            color: $tokens.action.primary
+            fontWeight: $tokens.font.weight.semibold
+            minHeight: $tokens.control.md
 examples:
   - name: 기본
     props: { triggerLabel: 공유하기, title: 공유 방법 선택, children: 공유할 방법을 선택하세요. }
