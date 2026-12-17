@@ -30,7 +30,9 @@ function sheetStyles(c: ComponentIR) {
       } else if (key === 'radius' && part.type === 'SheetPanel') {
         view.push(`borderTopLeftRadius:${input},borderTopRightRadius:${input}`)
       } else {
-        const list = ['color', 'fontSize', 'lineHeight'].includes(key) ? text : view
+        const list = ['color', 'fontSize', 'lineHeight', 'letterSpacing'].includes(key)
+          ? text
+          : view
         list.push(`${property[key] ?? key}:${input}`)
       }
     }
@@ -70,11 +72,9 @@ ${sheetStyles(c)}
 const layout=StyleSheet.create({
 viewport:{flex:1,justifyContent:'flex-end'},
 button:{alignItems:'center',justifyContent:'center'},
-label:{fontSize:16},
 header:{flexDirection:'row',gap:8},
 handle:{position:'absolute',top:0,left:'50%',marginLeft:-19,width:38,height:4,borderRadius:2},
 drag:{flex:1,paddingTop:12,justifyContent:'center'},
-title:{fontSize:19},
 close:{marginTop:12,minWidth:44,maxWidth:'45%',alignItems:'center',justifyContent:'center'},
 scroll:{flexGrow:0,flexShrink:1},
 })
@@ -113,13 +113,13 @@ return <View style={layout.viewport}>
  <View style={[layout.header,{marginLeft:left,marginRight:right}]}>
  <GestureDetector gesture={pan}>
  <View style={layout.drag} collapsable={false}>
- <Drawer.Title style={[layout.title,styles.SheetTitle,styles.SheetTitleText,fonts[weights.SheetTitle]]}>{props.title}</Drawer.Title>
+ <Drawer.Title style={[styles.SheetTitle,styles.SheetTitleText,fonts[weights.SheetTitle]]}>{props.title}</Drawer.Title>
  </View>
  </GestureDetector>
  {/* Center the grip across the header and let touches reach the drag area beneath it. */}
  <View accessible={false} pointerEvents="none" style={[layout.handle,{backgroundColor:styles.SheetPanel.borderColor}]}/>
  <Drawer.Close accessibilityLabel={${value(c, '$props.closeLabel')}} style={state=>[layout.close,styles.SheetClose,state.pressed&&{opacity:0.7}]}>
- <Text style={[layout.label,styles.SheetCloseText,fonts[weights.SheetClose]]}>{${value(c, '$props.closeLabel')}}</Text>
+ <Text style={[styles.SheetCloseText,fonts[weights.SheetClose]]}>{${value(c, '$props.closeLabel')}}</Text>
  </Drawer.Close>
  </View>
  <ScrollView style={layout.scroll} contentContainerStyle={[styles.Content,{paddingBottom:bottom,paddingLeft:left,paddingRight:right}]} keyboardShouldPersistTaps="handled">
@@ -144,7 +144,7 @@ export function ${name}(props:${name}Props){
  }
  return <Drawer.Root actionsRef={actionsRef} open={open||present} onOpenChange={requestOpen} swipeDirection="down">
  {props.triggerLabel?<Drawer.Trigger accessibilityLabel={props.triggerLabel} style={state=>[layout.button,styles.SheetTrigger,state.pressed&&{opacity:0.8}]}>
- <Text style={[layout.label,styles.SheetTriggerText,fonts[weights.SheetTrigger]]}>{props.triggerLabel}</Text></Drawer.Trigger>:null}
+ <Text style={[styles.SheetTriggerText,fonts[weights.SheetTrigger]]}>{props.triggerLabel}</Text></Drawer.Trigger>:null}
  <Drawer.Portal modalProps={{animationType:'none'}}>
  {/* A modal has its own window. Wait for its insets instead of laying out with the app window's bounds. */}
  <SafeAreaInsetsContext.Provider value={null}>

@@ -9,6 +9,7 @@ export const namespaces = {
   fontSize: 'text',
   fontWeight: 'font-weight',
   lineHeight: 'leading',
+  letterSpacing: 'tracking',
   opacity: 'opacity',
 } as const
 
@@ -19,8 +20,9 @@ function classify(key: string, type: Token['type']): [Section, string] {
   if (type === 'color') return ['colors', key.replace(/^color\./, '')]
   if (type === 'opacity') return ['opacity', key.replace(/^opacity\./, '')]
   if (type === 'fontWeight') return ['fontWeight', key.replace(/^font\.weight\./, '')]
-  if (key === 'text.size') return ['fontSize', 'base']
-  if (key === 'text.height') return ['lineHeight', 'base']
+  if (type === 'fontSize') return [type, key.replace(/^font\.size\./, '')]
+  if (type === 'lineHeight') return [type, key.replace(/^font\.lineHeight\./, '')]
+  if (type === 'letterSpacing') return [type, key.replace(/^font\.letterSpacing\./, '')]
   if (key.startsWith('radius.')) return ['borderRadius', key.slice('radius.'.length)]
   return ['spacing', key.replace(/^spacing\./, '')]
 }
@@ -49,6 +51,7 @@ export function mapTheme(theme: Theme): Entry[] {
         spacing: 'p',
         borderRadius: 'rounded',
         lineHeight: 'leading',
+        letterSpacing: 'tracking',
         opacity: 'opacity',
       }[section]
       const utility = prefix + '-' + name

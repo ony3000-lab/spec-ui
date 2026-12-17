@@ -29,6 +29,7 @@ structure:
       styles:
         background: $tokens.action.primary
         color: $tokens.action.label
+        fontSize: $tokens.font.size.base
         fontWeight: $tokens.font.weight.semibold
         minHeight: $tokens.control.md
         paddingInline: $tokens.spacing.md
@@ -50,7 +51,10 @@ structure:
         - id: heading
           type: SheetTitle
           source: $props.title
-          styles: { color: $tokens.content.default, fontWeight: $tokens.font.weight.bold }
+          styles:
+            color: $tokens.content.default
+            fontSize: $tokens.font.size.sheetTitle
+            fontWeight: $tokens.font.weight.bold
         - id: body
           type: Content
           source: $props.children
@@ -60,6 +64,7 @@ structure:
           source: $props.closeLabel
           styles:
             color: $tokens.action.primary
+            fontSize: $tokens.font.size.base
             fontWeight: $tokens.font.weight.semibold
             minHeight: $tokens.control.md
 examples:

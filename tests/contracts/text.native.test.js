@@ -204,8 +204,8 @@ if (themes.light['font.weight.semibold']) {
     expect(styleOf('external')).toMatchObject({
       fontFamily: fonts.semibold,
       color: themes.light['action.label'],
-      fontSize: themes.light['text.size'],
-      lineHeight: themes.light['text.height'],
+      fontSize: themes.light['font.size.base'],
+      lineHeight: themes.light['font.lineHeight.base'],
     })
     const input = Object.freeze({ fontWeight: '700' })
     await screen.rerender(tree([null, [false, input]]))

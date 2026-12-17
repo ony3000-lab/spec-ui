@@ -1,6 +1,24 @@
 # yaml-language-server: $schema=../schemas/theme.json
 version: 1
 name: base
+typography:
+  caption:
+    fontSize: $tokens.font.size.xs
+    lineHeight: $tokens.font.lineHeight.xs
+    letterSpacing: $tokens.font.letterSpacing.normal
+  body:
+    fontSize: $tokens.font.size.base
+    lineHeight: $tokens.font.lineHeight.base
+    letterSpacing: $tokens.font.letterSpacing.normal
+  label:
+    fontSize: $tokens.font.size.sm
+    lineHeight: $tokens.font.lineHeight.sm
+    letterSpacing: $tokens.font.letterSpacing.normal
+  heading:
+    fontSize: $tokens.font.size.xl
+    lineHeight: $tokens.font.lineHeight.xl
+    letterSpacing: $tokens.font.letterSpacing.tight
+
 tokens:
   color.teal: { type: color, value: '#007765' }
   color.tealDark: { type: color, value: '#00584B' }
@@ -18,8 +36,24 @@ tokens:
   control.sm: { type: dimension, value: 36 }
   control.md: { type: dimension, value: 44 }
   control.lg: { type: dimension, value: 52 }
-  text.size: { type: fontSize, value: 16 }
-  text.height: { type: lineHeight, value: 22 }
+
+  font.size.xs: { type: fontSize, value: 12 }
+  font.size.sm: { type: fontSize, value: 14 }
+  font.size.base: { type: fontSize, value: 16 }
+  font.size.lg: { type: fontSize, value: 18 }
+  font.size.xl: { type: fontSize, value: 20 }
+  font.size.sheetTitle: { type: fontSize, value: 19 }
+
+  font.lineHeight.xs: { type: lineHeight, value: 16 }
+  font.lineHeight.sm: { type: lineHeight, value: 20 }
+  font.lineHeight.base: { type: lineHeight, value: 22 }
+  font.lineHeight.lg: { type: lineHeight, value: 26 }
+  font.lineHeight.xl: { type: lineHeight, value: 28 }
+
+  font.letterSpacing.tight: { type: letterSpacing, value: -0.4 }
+  font.letterSpacing.normal: { type: letterSpacing, value: 0 }
+  font.letterSpacing.wide: { type: letterSpacing, value: 0.4 }
+
   font.weight.regular: { type: fontWeight, value: 400 }
   font.weight.medium: { type: fontWeight, value: 500 }
   font.weight.semibold: { type: fontWeight, value: 600 }

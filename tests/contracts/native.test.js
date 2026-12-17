@@ -267,8 +267,8 @@ describe('native theme fonts', () => {
     expectFont('Save', faces?.regular)
     expectFont('Custom', 'App-Font', '500')
     expect(screen.getByText('Save')).toHaveStyle({
-      fontSize: themes.light['text.size'],
-      lineHeight: themes.light['text.height'],
+      fontSize: themes.light['font.size.base'],
+      lineHeight: themes.light['font.lineHeight.base'],
     })
   })
 

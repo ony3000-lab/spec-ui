@@ -68,8 +68,8 @@ tokens:
   id: label
   content: $props.label
   styles:
-    fontSize: $tokens.text.size
-    lineHeight: $tokens.text.height
+    fontSize: $tokens.font.size.base
+    lineHeight: $tokens.font.lineHeight.base
     fontWeight: $tokens.action.labelWeight
 ```
 

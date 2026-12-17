@@ -481,8 +481,8 @@ function makeStyles(tokens: ThemeTokens) {
     border: { borderColor: primary, borderWidth: 2 },
     typeSamples: { backgroundColor: canvas, gap: 10, padding: 12, borderRadius: 12 },
     sampleText: {
-      fontSize: tokens['text.size'],
-      lineHeight: tokens['text.height'],
+      fontSize: tokens['font.size.base'],
+      lineHeight: tokens['font.lineHeight.base'],
       color: content,
     },
     amount: { color: primary },

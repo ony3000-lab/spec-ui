@@ -16,6 +16,7 @@ const utilities = {
   fontSize: ['text', 'fontSize'],
   fontWeight: ['font', 'fontWeight'],
   lineHeight: ['leading', 'lineHeight'],
+  letterSpacing: ['tracking', 'letterSpacing'],
   opacity: ['opacity', 'opacity'],
 }
 const cases = mapTheme(theme).map(({ section, name, value }) => {

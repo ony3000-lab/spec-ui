@@ -198,13 +198,13 @@ Spec UI의 `TextProps`에는 `className`이 포함됩니다. 일반 React Native
 | `radius.round`         | `borderRadius`    | `--radius-sui-round`               | `rounded-sui-round`             |
 | `control.md`           | `spacing`         | `--spacing-sui-control-md`         | `h-sui-control-md`              |
 | `switch.width`         | `spacing`         | `--spacing-sui-switch-width`       | `w-sui-switch-width`            |
-| `text.size`            | `fontSize`        | `--text-sui-base`                  | `text-sui-base`                 |
-| `text.height`          | `lineHeight`      | `--leading-sui-base`               | `leading-sui-base`              |
+| `font.size.base`       | `fontSize`        | `--text-sui-base`                  | `text-sui-base`                 |
+| `font.lineHeight.base` | `lineHeight`      | `--leading-sui-base`               | `leading-sui-base`              |
 | `font.weight.semibold` | `fontWeight`      | `--font-weight-sui-semibold`       | `font-sui-semibold`             |
 | `opacity.disabled`     | `opacity`         | `--opacity-sui-disabled`           | `opacity-sui-disabled`          |
 
 - 토큰 경로의 점과 camelCase 단어 경계를 하이픈으로 바꾸고 소문자로 표기합니다. 해당 분류의 맨 앞에 있는 `color.`, `spacing.`, `radius.`, `opacity.`, `font.weight.`는 생략합니다.
-- `text.size`와 `text.height`는 각각 기본 글자 크기와 줄 높이입니다. 반경과 이 두 값을 제외한 치수는 `spacing`으로 매핑합니다. `control`과 `switch` 같은 경로는 이름에 남습니다.
+- `font.size.base`와 `font.lineHeight.base`는 각각 기본 글자 크기와 줄 높이입니다. 반경과 이 두 값을 제외한 치수는 `spacing`으로 매핑합니다. `control`과 `switch` 같은 경로는 이름에 남습니다.
 - 정적 프리셋의 색상은 HEX, 웹 테마 색상은 CSS 변수, 치수는 `px`, 투명도와 글자 굵기는 단위 없는 값으로 생성합니다. 별칭은 자신의 이름을 유지합니다. 라이트의 `color.teal`과 이를 참조하는 `action.primary`는 값이 같아도 서로 다른 클래스를 제공합니다.
 - `action.labelPressed`와 `action.label.pressed`처럼 같은 클래스 이름을 만드는 토큰은 검증 단계에서 두 이름과 함께 오류를 표시합니다. 원본 토큰 이름을 구분하고 참조도 갱신하세요.
 - 플랫폼에서 지원하는 스타일 속성에 맞는 클래스를 사용하세요. 예를 들어 `ring-sui-focus-ring`은 웹 포커스 표시용입니다.
