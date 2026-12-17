@@ -213,11 +213,17 @@ if (themes.light['font.weight.semibold']) {
       Heading: 'bold',
       Bold: 'bold',
       Standard: 'semibold',
+      Composed: 'semibold',
     })) {
       const style = StyleSheet.flatten(screen.getByText(label).props.style)
       expect(style.fontFamily).toBe(fonts[key])
       expect(style.fontWeight).toBeUndefined()
     }
+    expect(screen.getByText('Composed')).toHaveStyle({
+      fontSize: 20,
+      lineHeight: 28,
+      letterSpacing: 0.4,
+    })
     expect(screen.getByText('Product')).toHaveStyle({ fontFamily: 'App-Face', fontWeight: '600' })
   })
   test('NativeWind passes ref and style arrays, preserving its cached class across overrides', async () => {

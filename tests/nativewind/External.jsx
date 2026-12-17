@@ -9,6 +9,7 @@ export function Weights() {
       <Text className="font-sui-heading-weight">Heading</Text>
       <Text className="font-sui-bold">Bold</Text>
       <Text className="font-semibold">Standard</Text>
+      <Text className="typo-sui-heading tracking-sui-wide font-sui-semibold">Composed</Text>
       <Text className="font-product font-semibold">Product</Text>
     </>
   )

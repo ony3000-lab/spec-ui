@@ -81,7 +81,7 @@ for (const scenario of ['react', 'react-native', 'nativewind']) {
     write(
       'index.tsx',
       `import React, {useState} from 'react'
-      import {ThemeProvider,useTheme,type ThemeMode,type ThemeContextValue,type ThemeProviderProps,type ResolvedTheme,type ThemeTokens,Button,Switch,Icon,IconButton,type IconName,type IconSize,type IconColor} from '${lib.name}'
+      import {ThemeProvider,useTheme,type ThemeMode,type ThemeContextValue,type ThemeProviderProps,type ResolvedTheme,type ThemeTokens,type TypographyStyle,type ThemeTypography,Button,Switch,Icon,IconButton,type IconName,type IconSize,type IconColor} from '${lib.name}'
       ${native ? "import {registerRootComponent} from 'expo'" : "import '@spec-ui/react/styles.css'; import {createRoot} from 'react-dom/client'"}
       import {${overlay}, type ${overlay}Props} from '${lib.name}'
       ${
@@ -131,6 +131,17 @@ for (const scenario of ['react', 'react-native', 'nativewind']) {
       function Content(){
         const theme:ThemeContextValue=useTheme()
         const tokens:ThemeTokens=theme.tokens
+        const typography:ThemeTypography=theme.typography
+        const heading:TypographyStyle=typography.heading
+        const height:${native ? 'number' : 'string'}=heading.lineHeight
+        // @ts-expect-error Only declared names are available.
+        typography.unknown
+        // @ts-expect-error The font weight is independent.
+        heading.fontWeight
+        if(false) {
+          // @ts-expect-error Recipes are read-only.
+          heading.letterSpacing=1
+        }
         const resolved:ResolvedTheme=theme.resolvedTheme
         const primary:string=tokens['action.primary']
         const weight:400|500|600|700=tokens['action.labelWeight']
@@ -152,14 +163,15 @@ for (const scenario of ['react', 'react-native', 'nativewind']) {
         return <>
           ${
             native
-              ? `<Text {...textProps} ${nativewind ? 'className="font-sui-semibold text-sui-base"' : 'style={{fontWeight:weight}}'}>
+              ? `<Text {...textProps} ${nativewind ? 'className="typo-sui-heading font-sui-semibold"' : 'style={[heading,{fontWeight:weight}]}'}>
             Total <Text style={{color:primary}}>42</Text>
           </Text>
           <BottomSheet ref={ref} transition={transitions[1]} triggerLabel="Show" title="Preferences" open={open} onOpenChange={change}>
           <Switch label="Alerts"/>
           </BottomSheet>
           <BottomSheet defaultOpen triggerLabel="More" title="Details">Summary</BottomSheet>`
-              : `<HoverCard label="Profile" ref={ref} href="#user" side="right" align="end" openDelay={100} open={open} onOpenChange={change}>
+              : `<h2 style={{...heading,fontWeight:weight}}>Title</h2>
+          <HoverCard label="Profile" ref={ref} href="#user" side="right" align="end" openDelay={100} open={open} onOpenChange={change}>
           <strong>Details</strong>
           </HoverCard>`
           }
@@ -211,6 +223,7 @@ for (const scenario of ['react', 'react-native', 'nativewind']) {
         })
         const assert=require('node:assert/strict')
         assert.match(code, /StyledComponent/)
+        assert.match(code, /typo-sui-heading["']?\\s*:\\s*\\{[^}]*letterSpacing["']?\\s*:\\s*-0.4/)
         assert.match(code, /font-sui-semibold["']?\\s*:\\s*\\{\\s*["']?fontWeight["']?\\s*:\\s*["']600["']/)
       `,
       )

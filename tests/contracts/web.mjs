@@ -54,20 +54,24 @@ try {
       props,
     )
   const label = page.locator('.sui-WeightButton__label')
-  const weight = () => label.evaluate((el) => getComputedStyle(el).fontWeight)
+  const metrics = () =>
+    label.evaluate((el) => {
+      const { fontSize, lineHeight, letterSpacing, fontWeight } = getComputedStyle(el)
+      return [fontSize, lineHeight, letterSpacing, fontWeight]
+    })
   await mountWeight({})
-  assert.equal(await weight(), '500')
+  assert.deepEqual(await metrics(), ['17px', '24px', '-0.4px', '500'])
   await mountWeight({ size: 'sm' })
-  assert.equal(await weight(), '600')
+  assert.deepEqual(await metrics(), ['14px', '20px', 'normal', '600'])
   await label.hover()
   await page.mouse.down()
-  assert.equal(await weight(), '700')
+  assert.deepEqual(await metrics(), ['17px', '24px', '0.5px', '700'])
   await page.mouse.up()
-  assert.equal(await weight(), '600')
+  assert.deepEqual(await metrics(), ['14px', '20px', 'normal', '600'])
   await mountWeight({ size: 'sm', disabled: true })
-  assert.equal(await weight(), '400')
+  assert.deepEqual(await metrics(), ['14px', '20px', 'normal', '400'])
   await sheet.evaluate((el) => el.remove())
-  console.log('Web font weights: inheritance, variant, pressed and disabled passed')
+  console.log('Web typography: inheritance, variant, pressed and disabled passed')
 
   const slotSheet = await page.addStyleTag({
     content: readFileSync('../../packages/react/.test-output/src/slots/styles.css', 'utf8'),

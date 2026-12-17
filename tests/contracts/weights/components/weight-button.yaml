@@ -18,16 +18,19 @@ structure:
     - type: Text
       id: label
       content: $props.label
-      styles: { fontWeight: $tokens.body.weight }
+      styles: { typography: $typography.sample, fontWeight: $tokens.body.weight }
 variants:
   size:
     sm:
-      label: { fontWeight: $tokens.action.labelWeight }
+      label: { typography: $typography.small, fontWeight: $tokens.action.labelWeight }
     md:
       root: { minHeight: $tokens.control.md }
 states:
   pressed:
-    label: { fontWeight: $tokens.heading.weight }
+    label:
+      letterSpacing: $tokens.positive
+      typography: $typography.sample
+      fontWeight: $tokens.heading.weight
   disabled:
     label: { fontWeight: $tokens.font.weight.regular }
 examples:

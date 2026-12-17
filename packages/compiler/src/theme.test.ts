@@ -34,6 +34,23 @@ test('typography lengths are finite, typed and shared, including negative tracki
   assert.throws(() => resolveTheme(sample('dimension', -0.4)), /invalid/)
 })
 
+test('typography is owned by the shared theme or a standalone light theme', () => {
+  const light: Theme = { version: 1, name: 'light', tokens: {} }
+  const dark = { ...light, name: 'dark' }
+  const base = { ...light, name: 'base', typography: {} }
+  assert.throws(
+    () => resolveThemes({ base, light: { ...light, typography: {} } }),
+    /light.yaml: typography must be shared/,
+  )
+  assert.throws(
+    () => resolveThemes({ light, dark: { ...dark, typography: {} } }),
+    /dark.yaml: typography must be shared/,
+  )
+  const resolved = resolveThemes({ base, light, dark })
+  assert.equal(resolved.dark?.typography, base.typography)
+  assert.equal(resolved.light.typography, base.typography)
+})
+
 test('font weights are shared, discrete numeric values with typed aliases', () => {
   const weight = (value: Token['value']): Token => ({ type: 'fontWeight', value })
   const theme: Theme = {

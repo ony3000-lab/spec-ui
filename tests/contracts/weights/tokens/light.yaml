@@ -1,6 +1,22 @@
 version: 1
 name: light
+typography:
+  sample:
+    fontSize: $tokens.sampleSize
+    lineHeight: $tokens.sampleHeight
+    letterSpacing: $tokens.sampleTracking
+  small:
+    fontSize: $tokens.smallSize
+    lineHeight: $tokens.smallHeight
+    letterSpacing: $tokens.smallTracking
 tokens:
+  sampleSize: { type: fontSize, value: 17 }
+  sampleHeight: { type: lineHeight, value: 24 }
+  sampleTracking: { type: letterSpacing, value: -0.4 }
+  smallSize: { type: fontSize, value: 14 }
+  smallHeight: { type: lineHeight, value: 20 }
+  smallTracking: { type: letterSpacing, value: 0 }
+  positive: { type: letterSpacing, value: 0.5 }
   control.md: { type: dimension, value: 44 }
   font.weight.regular: { type: fontWeight, value: 400 }
   body.weight: { type: fontWeight, value: 500 }

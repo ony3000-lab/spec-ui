@@ -29,7 +29,7 @@ function fixture(t: TestContext) {
   const save = (fields: object = body) => {
     writeFileSync(
       join(root, 'tokens/light.yaml'),
-      JSON.stringify({ ...ir.theme, typography: { body: fields } }),
+      JSON.stringify({ ...ir.theme, typography: { ...ir.theme.typography, body: fields } }),
     )
     writeFileSync(join(root, 'components/weight-button.yaml'), JSON.stringify(button))
     return compile(root)
@@ -43,15 +43,23 @@ test('single light theme expands type styles per rule and exports only the three
     letterSpacing: '$tokens.wide',
     typography: '$typography.body',
   }
-  button.variants!.size.sm.label.typography = '$typography.body'
-  button.states!.pressed!.label.typography = '$typography.body'
+  button.variants!.size.sm.label = {
+    typography: '$typography.body',
+    fontWeight: '$tokens.action.labelWeight',
+  }
+  button.states!.pressed!.label = {
+    typography: '$typography.body',
+    fontWeight: '$tokens.heading.weight',
+  }
   const ir = save()
   const c = ir.components.find((c) => c.name === button.name)!
   assert.deepEqual(c.parts[1].styles, { ...body, letterSpacing: '$tokens.wide' })
   assert.deepEqual(c.variants!.size.sm.label, { ...body, fontWeight: '$tokens.action.labelWeight' })
   assert.deepEqual(c.states!.pressed!.label, { ...body, fontWeight: '$tokens.heading.weight' })
-  assert.deepEqual(JSON.parse(catalog(ir)['typography.json']), {
-    body: { fontSize: 16, lineHeight: 22, letterSpacing: -0.4 },
+  assert.deepEqual(JSON.parse(catalog(ir)['typography.json']).body, {
+    fontSize: 16,
+    lineHeight: 22,
+    letterSpacing: -0.4,
   })
 })
 

@@ -216,19 +216,26 @@ describe('native theme fonts', () => {
     const small = { size: 'sm' }
     const partial = { regular: fonts.regular, semibold: fonts.semibold }
     await render(tree({}))
+    const metrics = (fontSize, lineHeight, letterSpacing) =>
+      expect(screen.getByText('Weight')).toHaveStyle({ fontSize, lineHeight, letterSpacing })
+    metrics(17, 24, -0.4)
     expectFont('Weight', undefined, '500')
     await screen.rerender(tree({}, fonts))
     expectFont('Weight', fonts.medium)
     await screen.rerender(tree(small, partial))
+    metrics(14, 20, 0)
     expectFont('Weight', fonts.semibold)
     const target = () => screen.getByRole('button', { name: 'Weight' })
     await fireEvent(target(), 'pressIn', {})
+    metrics(17, 24, 0.5)
     expectFont('Weight', undefined, '700')
     await screen.rerender(tree(small, fonts))
     expectFont('Weight', fonts.bold)
     await fireEvent(target(), 'pressOut', {})
+    metrics(14, 20, 0)
     expectFont('Weight', fonts.semibold)
     await screen.rerender(tree({ ...small, disabled: true }, partial))
+    metrics(14, 20, 0)
     expectFont('Weight', fonts.regular)
     await screen.rerender(tree({ ...small, disabled: true }))
     expectFont('Weight', undefined)
@@ -265,6 +272,16 @@ describe('native theme fonts', () => {
     expectFont('Close', faces?.semibold, faces?.semibold ? undefined : '600')
     expectFont('Body', faces?.regular)
     expectFont('Save', faces?.regular)
+    for (const [label, fontSize] of [
+      ['Show', 16],
+      ['Close', 16],
+      ['Title', 19],
+    ]) {
+      const style = StyleSheet.flatten(screen.getByText(label).props.style)
+      expect(style.fontSize).toBe(fontSize)
+      expect(style.lineHeight).toBeUndefined()
+    }
+    expect(screen.getByText('Save')).toHaveStyle({ fontSize: 16, lineHeight: 22 })
     expectFont('Custom', 'App-Font', '500')
     expect(screen.getByText('Save')).toHaveStyle({
       fontSize: themes.light['font.size.base'],
