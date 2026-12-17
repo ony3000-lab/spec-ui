@@ -311,6 +311,10 @@
           "type": "string",
           "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
         },
+        "fontWeight": {
+          "type": "string",
+          "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"
+        },
         "lineHeight": {
           "type": "string",
           "pattern": "^\\$tokens\\.[a-z][a-zA-Z0-9]*(\\.[a-zA-Z0-9]+)*$"

@@ -229,8 +229,8 @@ export function validateComponent(
       for (const [key, ref] of Object.entries(styles)) {
         const expected = ['background', 'color', 'borderColor'].includes(key)
           ? 'color'
-          : key === 'opacity'
-            ? 'opacity'
+          : key === 'opacity' || key === 'fontWeight'
+            ? key
             : 'dimension'
         check(
           (theme.tokens[tokenKey(ref)] ?? (overlay ? overlayFallbacks[tokenKey(ref)] : undefined))
@@ -239,7 +239,7 @@ export function validateComponent(
         )
         if (node.type === 'Slot' || node.type === 'Icon')
           check(key === 'color', 'Only color overrides are supported on Icon and Slot')
-        if (['fontSize', 'lineHeight'].includes(key))
+        if (['fontSize', 'lineHeight', 'fontWeight'].includes(key))
           check(
             [
               'Text',

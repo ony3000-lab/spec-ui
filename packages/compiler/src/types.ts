@@ -68,7 +68,10 @@ export interface Component {
   states?: Partial<Record<'checked' | 'pressed' | 'disabled', Overrides>>
   examples: { name: string; props: Record<string, Value> }[]
 }
-export type Token = { type: 'color' | 'dimension' | 'opacity'; value: string | number }
+export type Token = {
+  type: 'color' | 'dimension' | 'opacity' | 'fontWeight'
+  value: string | number
+}
 export type Theme = { version: 1; name: string; tokens: Record<string, Token> }
 export type ComponentIR = Component & { platforms: Platform[]; parts: Part[] }
 export interface ThemeCollection {

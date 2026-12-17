@@ -1,7 +1,39 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { resolveTheme, resolveThemes } from './theme.ts'
-import type { Theme } from './types.ts'
+import type { Theme, Token } from './types.ts'
+
+test('font weights are shared, discrete numeric values with typed aliases', () => {
+  const weight = (value: Token['value']): Token => ({ type: 'fontWeight', value })
+  const theme: Theme = {
+    version: 1,
+    name: 'light',
+    tokens: {
+      body: weight(400),
+      label: weight('$tokens.body'),
+      title: weight('$tokens.label'),
+    },
+  }
+  for (const value of [400, 500, 600, 700]) {
+    theme.tokens.body = weight(value)
+    const { light, dark } = resolveThemes({
+      light: theme,
+      dark: { ...theme, name: 'dark', tokens: {} },
+    })
+    assert.deepEqual(light.tokens.title, weight(value))
+    assert.deepEqual(dark?.tokens.title, weight(value))
+  }
+  for (const value of [0, 300, 450, 600.5, 800, '600', '#112233']) {
+    theme.tokens.body = weight(value)
+    assert.throws(() => resolveTheme(theme), /body: invalid fontWeight/)
+  }
+  theme.tokens.body = { type: 'dimension', value: 400 }
+  assert.throws(() => resolveTheme(theme), /incompatible alias/)
+  theme.tokens.body = weight('$tokens.title')
+  assert.throws(() => resolveTheme(theme), /Circular token/)
+  theme.tokens.body = weight('$tokens.unknown')
+  assert.throws(() => resolveTheme(theme), /Unknown token/)
+})
 
 test('aliases resolve recursively and reject missing or circular references', () => {
   const theme: Theme = {
@@ -48,13 +80,12 @@ test('light works alone or with shared tokens, and aliases bind to each palette'
       .dark?.tokens.gap.value,
     8,
   )
-  const change =
-    (key: string, type: 'color' | 'dimension' | 'opacity', value: string | number) => () =>
-      resolveThemes({
-        base,
-        light,
-        dark: { ...dark, tokens: { ...dark.tokens, [key]: { type, value } } },
-      })
+  const change = (key: string, type: Token['type'], value: string | number) => () =>
+    resolveThemes({
+      base,
+      light,
+      dark: { ...dark, tokens: { ...dark.tokens, [key]: { type, value } } },
+    })
   assert.throws(change('other', 'color', '#FFFFFF'), /dark.yaml.*other/)
   assert.throws(change('ink', 'color', '$tokens.alias'), /dark.yaml.*Circular/)
   assert.throws(change('ink', 'color', '$tokens.unknown'), /dark.yaml.*Unknown/)
@@ -62,6 +93,7 @@ test('light works alone or with shared tokens, and aliases bind to each palette'
   assert.throws(change('gap', 'dimension', 4), /shared/)
   assert.throws(change('gap', 'color', '#ffffff'), /incompatible/)
   assert.throws(change('fade', 'opacity', 0.8), /shared/)
+  assert.throws(change('weight', 'fontWeight', 600), /shared/)
   assert.throws(
     () =>
       resolveThemes({

@@ -23,7 +23,8 @@ export function resolveTheme(theme: Theme): Theme {
         : typeof value !== 'number' ||
           !Number.isFinite(value) ||
           value < 0 ||
-          (token.type === 'opacity' && value > 1)
+          (token.type === 'opacity' && value > 1) ||
+          (token.type === 'fontWeight' && ![400, 500, 600, 700].includes(value))
     )
       throw Error(`${name}: invalid ${token.type}`)
     active.delete(name)

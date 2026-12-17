@@ -19,7 +19,7 @@
         "type": "object",
         "properties": {
           "type": {
-            "enum": ["color", "dimension", "opacity"]
+            "enum": ["color", "dimension", "opacity", "fontWeight"]
           },
           "value": {
             "anyOf": [
@@ -35,6 +35,17 @@
                 "pattern": "^#[0-9a-fA-F]{6}$"
               }
             ]
+          }
+        },
+        "if": { "properties": { "type": { "const": "fontWeight" } } },
+        "then": {
+          "properties": {
+            "value": {
+              "anyOf": [
+                { "enum": [400, 500, 600, 700] },
+                { "type": "string", "pattern": "^\\$tokens\\." }
+              ]
+            }
           }
         },
         "required": ["type", "value"],
