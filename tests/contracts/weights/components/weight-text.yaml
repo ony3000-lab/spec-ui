@@ -1,0 +1,15 @@
+version: 1
+name: WeightText
+platforms: [native]
+props:
+  children: { type: content }
+behavior: { type: text }
+accessibility: { role: text, label: $props.children }
+structure:
+  type: Text
+  id: root
+  content: $props.children
+  styles: { fontWeight: $tokens.heading.weight }
+examples:
+  - name: 제목
+    props: { children: Heading }

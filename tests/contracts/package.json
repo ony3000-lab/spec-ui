@@ -27,7 +27,8 @@
   "jest": {
     "preset": "@react-native/jest-preset",
     "testMatch": [
-      "**/native.test.js"
+      "**/native.test.js",
+      "**/text.native.test.js"
     ],
     "transformIgnorePatterns": [
       "node_modules/(?!\\.pnpm/|((jest-)?react-native|@react-native|@spec-ui|@limonify|react-native-svg|react-native-gesture-handler|react-native-safe-area-context|test-renderer)/)"
