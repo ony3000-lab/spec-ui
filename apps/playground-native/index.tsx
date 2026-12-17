@@ -196,9 +196,13 @@ function Gallery() {
 const sheets = contracts.filter(
   (c) => c.behavior === 'sheet' && c.platforms.includes('native'),
 ) as { name: string; props: BottomSheetProps }[]
+type SheetTransition = NonNullable<BottomSheetProps['transition']>
+const effects: Record<SheetTransition, string> = { slide: 'Slide', fade: 'Fade', none: 'None' }
+
 function SheetDemo() {
   const s = useStyles()
   const [index, select] = useState(0)
+  const [transition, setTransition] = useState<SheetTransition>('slide')
   return (
     <View style={s.card}>
       <Text accessibilityRole="header" style={s.title}>
@@ -217,11 +221,33 @@ function SheetDemo() {
           </Pressable>
         ))}
       </View>
-      <SheetSample key={index} example={sheets[index]} />
+      <View style={s.effects}>
+        <Text style={s.label}>전환 효과</Text>
+        <View style={s.modes}>
+          {(Object.keys(effects) as SheetTransition[]).map((effect) => (
+            <Pressable
+              key={effect}
+              accessibilityRole="button"
+              accessibilityState={{ selected: transition === effect }}
+              style={[s.chip, s.mode, transition === effect && s.active]}
+              onPress={() => setTransition(effect)}
+            >
+              <Text style={[s.option, transition === effect && s.light]}>{effects[effect]}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+      <SheetSample key={index} example={sheets[index]} transition={transition} />
     </View>
   )
 }
-function SheetSample({ example }: { example: (typeof sheets)[number] }) {
+function SheetSample({
+  example,
+  transition,
+}: {
+  example: (typeof sheets)[number]
+  transition: SheetTransition
+}) {
   const s = useStyles()
   const { availableThemes, resolvedTheme, setMode } = useTheme()
   const { title, children, triggerLabel, open: initial } = example.props
@@ -239,6 +265,7 @@ function SheetSample({ example }: { example: (typeof sheets)[number] }) {
         <BottomSheet
           title={title}
           triggerLabel={triggerLabel}
+          transition={transition}
           open={controlled ? open : undefined}
           onOpenChange={(next) => {
             setOpen(next)
@@ -300,7 +327,7 @@ function SheetSample({ example }: { example: (typeof sheets)[number] }) {
         <Text
           selectable
           style={[s.mono, s.code]}
-        >{`<BottomSheet\n  title="${title}"\n  ${controlled ? 'open={open}' : 'triggerLabel="' + triggerLabel + '"'}\n  onOpenChange={setOpen}>\n  ${children}\n</BottomSheet>`}</Text>
+        >{`<BottomSheet\n  title="${title}"\n  transition="${transition}"\n  ${controlled ? 'open={open}' : 'triggerLabel="' + triggerLabel + '"'}\n  onOpenChange={setOpen}>\n  ${children}\n</BottomSheet>`}</Text>
       )}
     </>
   )
@@ -433,6 +460,7 @@ function makeStyles(tokens: ThemeTokens) {
     chip: { minHeight: 42, paddingHorizontal: 11, justifyContent: 'center', borderRadius: 9 },
     selected: { backgroundColor: primary + '20' },
     option: { color: content, fontSize: 14, fontWeight: '600' },
+    effects: { gap: 8, marginBottom: 14 },
     stage: {
       backgroundColor: canvas,
       borderRadius: 12,
