@@ -112,6 +112,78 @@ return (
 
 일반 요소에는 [Tailwind 가이드](tailwind.md)를 참고하세요. 웹의 `v3-web`과 `v4.css`는 같은 `data-theme`를 따릅니다. NativeWind v2에서는 정적 `v3` 프리셋과 `dark:bg-sui-dark-action-primary` 같은 클래스를 사용합니다.
 
+## React Native 앱 폰트
+
+`@spec-ui/react-native`의 `ThemeProvider`는 선택 속성 `fonts`로 앱에 등록된 폰트 이름을 받습니다. 폰트 파일과 라이선스, 등록과 로딩은 제품 앱에서 관리합니다. 제품별로 Spec UI를 다시 빌드할 필요가 없습니다.
+
+| `ThemeFonts` 키 | 시스템 기본 굵기 | 적용 위치                                                     |
+| --------------- | ---------------- | ------------------------------------------------------------- |
+| `regular`       | 400              | Button 레이블, 공통 Text 요소, BottomSheet의 문자열·숫자 본문 |
+| `medium`        | 500              | 향후 500 굵기 텍스트에 사용                                   |
+| `semibold`      | 600              | BottomSheet 열기·닫기 버튼                                    |
+| `bold`          | 700              | BottomSheet 제목                                              |
+
+각 키에는 **해당 굵기까지 구분하는 등록 이름**을 넣으세요. 예를 들어 `bold`에 `Pretendard-Bold`를 전달하면 내부 Text에는 `fontFamily`만 지정합니다. 같은 패밀리 이름을 네 키에 반복해도 Spec UI가 별도로 `fontWeight`를 지정하지 않습니다.
+
+**빠진 굵기는 시스템 폰트와 원래 굵기를 유지합니다.** 앱 최상위에서 `regular`만 설정하면 제목은 시스템 700, 시트 버튼은 시스템 600으로 표시됩니다. 폰트 설정이 전혀 없으면 기존 스타일을 유지합니다. 앱이 직접 전달한 `<Text>`는 앱 스타일을 따르고, 같은 본문에 넣은 Spec UI의 `<Button>`은 Provider 설정을 따릅니다.
+
+### Expo에서 등록하기
+
+앱이 이미 폰트를 로드한다면 기존 이름을 재사용하세요. 처음 등록할 때는 제품 앱에서 `npx expo install expo-font`를 실행합니다. 아래 예제의 파일 경로는 앱에 맞게 변경하세요. [Expo 폰트 가이드](https://docs.expo.dev/develop/user-interface/fonts/)에서 빌드 시 폰트를 포함하는 방법도 확인할 수 있습니다.
+
+```tsx
+import { useFonts } from 'expo-font'
+import { Button, ThemeProvider, type ThemeFonts } from '@spec-ui/react-native'
+
+const fonts: ThemeFonts = {
+  regular: 'Pretendard-Regular',
+  medium: 'Pretendard-Medium',
+  semibold: 'Pretendard-SemiBold',
+  bold: 'Pretendard-Bold',
+}
+
+export default function App() {
+  const [loaded, error] = useFonts({
+    'Pretendard-Regular': require('./assets/fonts/Pretendard-Regular.otf'),
+    'Pretendard-Medium': require('./assets/fonts/Pretendard-Medium.otf'),
+    'Pretendard-SemiBold': require('./assets/fonts/Pretendard-SemiBold.otf'),
+    'Pretendard-Bold': require('./assets/fonts/Pretendard-Bold.otf'),
+  })
+  if (!loaded && !error) return null
+
+  return (
+    <ThemeProvider defaultMode="system" fonts={loaded ? fonts : undefined}>
+      <Button label="저장" />
+    </ThemeProvider>
+  )
+}
+```
+
+이 예제는 폰트 로딩에 실패하면 기본 스타일로 렌더링합니다. Spec UI는 전달받은 이름의 등록 여부를 검사하지 않으므로 로딩 성공 여부는 앱에서 확인하세요.
+
+### 일반 React Native 앱에서 등록하기
+
+- **iOS**에서는 Xcode 앱 타깃에 폰트 파일을 포함하고 `Info.plist`의 `UIAppFonts` 배열에 확장자를 포함한 파일명을 등록하세요. [Apple의 앱 폰트 등록 안내](https://developer.apple.com/documentation/uikit/adding-a-custom-font-to-your-app)에 따라 실제 폰트 이름을 확인하세요.
+- **Android**에서는 [기존 React Native 프로젝트의 폰트 등록 방법](https://docs.expo.dev/develop/user-interface/fonts/)에 따라 `android/app/src/main/assets/fonts/`에 굵기별 파일을 넣습니다. 예를 들어 `Pretendard-Bold.ttf`의 등록 이름은 `Pretendard-Bold`입니다.
+
+파일을 추가한 뒤 앱을 다시 빌드하고 각 플랫폼에서 `<Text style={{ fontFamily: 'Pretendard-Bold' }}>제목</Text>`로 확인한 이름을 전달하세요. 이름이 다르면 앱에서 `Platform.select`로 선택할 수 있습니다.
+
+### 중첩과 변경
+
+안쪽 Provider는 지정한 굵기만 재정의합니다. 아래 시트는 제목에 SUIT-Bold, 본문에 상위 Provider의 Pretendard-Regular, 열기·닫기 버튼에 시스템 600을 사용합니다.
+
+```tsx
+<ThemeProvider fonts={{ regular: 'Pretendard-Regular', bold: 'Pretendard-Bold' }}>
+  <ThemeProvider fonts={{ bold: 'SUIT-Bold' }}>
+    <BottomSheet title="설정" triggerLabel="열기">
+      설정을 변경하세요.
+    </BottomSheet>
+  </ThemeProvider>
+</ThemeProvider>
+```
+
+실행 중에는 Provider의 `key`를 유지하고 `fonts`만 변경하세요. 재정의를 제거하면 상위 설정으로 돌아가며, 상위에도 해당 굵기가 없으면 시스템 폰트를 사용합니다. 색상 모드 전환은 폰트 설정에 영향을 주지 않습니다.
+
 ## 생성과 검증
 
 ```sh

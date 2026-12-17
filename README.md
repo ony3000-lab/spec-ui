@@ -117,6 +117,29 @@ export function Preferences() {
 
 `specs/tokens/dark.yaml`을 제외하고 `pnpm build`를 실행해도 같은 코드를 사용할 수 있습니다. 이때 `useTheme().mode`는 요청한 모드를 유지하고 `resolvedTheme`은 항상 `light`입니다. 웹에서는 `<html data-theme="dark">`로 CSS 전역 테마를 설정할 수도 있습니다.
 
+### React Native 앱의 폰트 사용
+
+제품 앱에서 등록한 폰트 이름을 `@spec-ui/react-native`의 `ThemeProvider`에 전달하세요. Expo에서는 `expo-font`로 로드한 이름을, 일반 React Native 앱에서는 iOS와 Android에 등록한 이름을 사용합니다.
+
+```tsx
+import { ThemeProvider, type ThemeFonts } from '@spec-ui/react-native'
+
+const fonts: ThemeFonts = {
+  regular: 'Pretendard-Regular',
+  bold: 'Pretendard-Bold',
+}
+
+export function Root() {
+  return (
+    <ThemeProvider defaultMode="system" fonts={fonts}>
+      <App />
+    </ThemeProvider>
+  )
+}
+```
+
+이 예제에서는 일반 Button과 시트 본문에 `regular`, 시트 제목에 `bold`를 적용합니다. `semibold`를 생략했으므로 시트 열기·닫기 버튼은 시스템 폰트 600을 유지합니다. [앱 폰트 등록과 굵기별 적용](docs/themes.md#react-native-앱-폰트)에서 Expo 로딩 예제와 중첩 설정을 확인하세요.
+
 ### 공통 API
 
 위에서 선택한 플랫폼의 import와 함께 사용합니다.
