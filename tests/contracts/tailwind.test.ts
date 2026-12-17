@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { runInNewContext } from 'node:vm'
 import { compile, resolveTheme, type Theme } from '../../packages/compiler/src/index.ts'
 import tailwind from '../../packages/generator-tailwind/src/index.ts'
 import { namespaces, mapTheme } from '../../packages/generator-tailwind/src/mapping.ts'
+
+const loadPreset = (code: string) => runInNewContext(code + '\nmodule.exports', { module: {} })
 
 test('Tailwind maps the complete theme and preserves semantic aliases', () => {
   const { theme } = compile('specs')
@@ -98,8 +101,8 @@ test('all Tailwind entry points carry every token with stable, dependency-free o
   const files = tailwind.generate(ir)
   const tokens = Object.fromEntries(Object.entries(ir.theme.tokens).reverse())
   assert.deepEqual(files, tailwind.generate({ ...ir, theme: { ...ir.theme, tokens } }))
-  const config = JSON.parse(files['v3.cjs'].slice('module.exports = '.length))
-  assert.deepEqual(Object.keys(config), ['theme'])
+  const config = loadPreset(files['v3.cjs'])
+  assert.deepEqual(Object.keys(config), ['theme', 'plugins'])
   assert.deepEqual(Object.keys(config.theme), ['extend'])
   const theme = config.theme.extend
   assert.deepEqual(Object.keys(theme).sort(), Object.keys(namespaces).sort())
@@ -122,10 +125,42 @@ test('all Tailwind entry points carry every token with stable, dependency-free o
   assert.doesNotMatch(JSON.stringify(files), /@spec-ui|\$tokens\.|require\(/)
 })
 
+test('typography utilities are sorted, name-safe and omit weights', () => {
+  const ir = compile('specs')
+  const output = tailwind.generate(ir)
+  const reversed = Object.fromEntries(Object.entries(ir.typography).reverse())
+  assert.deepEqual(tailwind.generate({ ...ir, typography: reversed }), output)
+  for (const file of ['v3.cjs', 'v3-web.cjs']) {
+    const classes: Record<string, object> = {}
+    for (const plugin of loadPreset(output[file]).plugins)
+      plugin({
+        addBase: () => {},
+        addComponents: (rules: object) => Object.assign(classes, rules),
+      })
+    for (const [key, style] of Object.entries(ir.typography)) {
+      assert.deepEqual(
+        { ...classes['.typo-sui-' + key] },
+        {
+          fontSize: style.fontSize + 'px',
+          lineHeight: style.lineHeight + 'px',
+          letterSpacing: style.letterSpacing + 'px',
+        },
+      )
+      assert(output['v4.css'].includes('@utility typo-sui-' + key + ' {'))
+    }
+  }
+  const duplicate = {
+    ...ir,
+    typography: { bodySM: ir.typography.body, bodySm: ir.typography.label },
+  }
+  for (const check of [tailwind.validate, tailwind.generate])
+    assert.throws(() => check(duplicate), /typo-sui-body-sm.*bodySM, bodySm/)
+})
+
 test('NativeWind aliases retain light colors without dark.yaml and reject collisions', () => {
   const ir = compile('specs')
   const { ['v3.cjs']: source } = tailwind.generate({ ...ir, themes: { light: ir.theme } })
-  const { colors } = JSON.parse(source.slice('module.exports = '.length)).theme.extend
+  const { colors } = loadPreset(source).theme.extend
   assert.equal(colors['sui-dark-action-primary'], colors['sui-action-primary'])
   ir.theme.tokens['color.dark.action.primary'] = ir.theme.tokens['action.primary']
   assert.throws(

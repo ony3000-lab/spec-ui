@@ -8,7 +8,7 @@ import preset from '@spec-ui/tailwind/v3'
 import { compile } from '../../packages/compiler/src/index.ts'
 import { mapTheme } from '../../packages/generator-tailwind/src/mapping.ts'
 
-const { theme, themes } = compile('../../specs')
+const { theme, themes, typography } = compile('../../specs')
 const utilities = {
   colors: ['bg', 'backgroundColor'],
   spacing: ['p', 'paddingLeft'],
@@ -36,6 +36,10 @@ cases.push(
   ['m-shared', 'marginLeft', '3px'],
   ['team-rule', 'marginRight', '9px'],
 )
+for (const [key, style] of Object.entries(typography)) {
+  for (const [property, value] of Object.entries(style))
+    cases.push(['typo-sui-' + key, property, value + 'px'])
+}
 const classes = cases.map(([name]) => name).join(' ')
 const config = {
   content: [{ raw: classes, extension: 'html' }],
@@ -43,11 +47,14 @@ const config = {
   theme: { extend: { spacing: { team: '7px' } } },
   plugins: [({ addUtilities }) => addUtilities({ '.team-rule': { marginRight: '9px' } })],
 }
-const css3 = await postcss([v3(config)]).process('@tailwind base; @tailwind utilities;', {
-  from: undefined,
-})
+const css3 = await postcss([v3(config)]).process(
+  '@tailwind base; @tailwind components; @tailwind utilities;',
+  {
+    from: undefined,
+  },
+)
 const cssWeb = await postcss([v3({ ...config, presets: [config.presets[0], web] })]).process(
-  '@tailwind base; @tailwind utilities;',
+  '@tailwind base; @tailwind components; @tailwind utilities;',
   { from: undefined },
 )
 const css4 = await postcss([v4()]).process(
@@ -91,6 +98,27 @@ try {
       assert(stylesheet.css.includes('.' + name), `Missing ${version} .${name}`)
       assert.equal(actual, expected, `${version} .${name}`)
     }
+    const composed = await page.evaluate(() => {
+      const el = document.createElement('span')
+      const parent = document.createElement('div')
+      parent.style.fontWeight = '800'
+      document.body.append(parent)
+      parent.append(el)
+      el.className = 'typo-sui-heading'
+      const style = getComputedStyle(el)
+      const inherited = style.fontWeight
+      el.className += ' text-sui-sm leading-sui-base tracking-sui-wide font-sui-medium'
+      const result = [
+        inherited,
+        style.fontSize,
+        style.lineHeight,
+        style.letterSpacing,
+        style.fontWeight,
+      ]
+      parent.remove()
+      return result
+    })
+    assert.deepEqual(composed, ['800', '14px', '22px', '0.4px', '500'], version)
     console.log('Tailwind', version, results.length, 'computed styles passed')
     if (version !== 'v3') {
       const colors = mapTheme(themes.dark ?? theme).filter((e) => e.section === 'colors')

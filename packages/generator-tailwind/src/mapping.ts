@@ -1,4 +1,4 @@
-import type { Theme, Token } from '@spec-ui/compiler'
+import type { Theme, Token, LibraryIR, Typography } from '@spec-ui/compiler'
 import { cssValue } from '@spec-ui/generator-shared'
 
 // Tailwind v3 theme keys and their v4 CSS variable namespaces.
@@ -33,6 +33,31 @@ function kebab(path: string) {
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1-$2')
     .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
     .toLowerCase()
+}
+
+export type TypographyUtilities = Record<string, Typography<string>>
+
+export function mapTypography(typography: LibraryIR['typography']): TypographyUtilities {
+  const sources = new Map<string, string>()
+  return Object.fromEntries(
+    Object.keys(typography)
+      .sort()
+      .map((source) => {
+        const name = 'typo-sui-' + kebab(source)
+        const previous = sources.get(name)
+        if (previous) throw Error(`Tailwind utility collision: ${name} (${previous}, ${source})`)
+        sources.set(name, source)
+        const style = typography[source]
+        return [
+          name,
+          {
+            fontSize: style.fontSize + 'px',
+            lineHeight: style.lineHeight + 'px',
+            letterSpacing: style.letterSpacing + 'px',
+          },
+        ]
+      }),
+  )
 }
 
 export function mapTheme(theme: Theme): Entry[] {

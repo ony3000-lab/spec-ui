@@ -1,6 +1,6 @@
-import type { Generator, ThemeCollection } from '@spec-ui/compiler'
-import { mapTheme } from './mapping.ts'
-import { preset, webPreset } from './v3.ts'
+import type { Generator, Output, ThemeCollection } from '@spec-ui/compiler'
+import { mapTheme, mapTypography } from './mapping.ts'
+import { preset } from './v3.ts'
 import { themeCSS } from './v4.ts'
 
 // NativeWind v2 compiles class names at build time, including dark: variants.
@@ -25,15 +25,17 @@ function staticEntries(themes: ThemeCollection, entries = mapTheme(themes.light)
 
 export default {
   target: 'tailwind',
-  validate({ themes }) {
+  validate({ themes, typography }) {
     staticEntries(themes)
+    mapTypography(typography)
   },
-  generate({ theme, themes }) {
+  generate({ theme, themes, typography }): Output {
     const entries = mapTheme(theme)
+    const styles = mapTypography(typography)
     return {
-      ...preset(staticEntries(themes, entries)),
-      ...webPreset(entries, themes),
-      'v4.css': themeCSS(entries, themes),
+      ...preset(staticEntries(themes, entries), styles),
+      ...preset(entries, styles, themes),
+      'v4.css': themeCSS(entries, themes, styles),
     }
   },
 } satisfies Generator

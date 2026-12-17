@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { entry, fixture, transform } from './transform.mjs'
 import { transformFileSync, traverse } from '@babel/core'
+import typography from '../../generated/typography.json' with { type: 'json' }
 import themes from '../../generated/themes.json' with { type: 'json' }
 
 const tokens = themes.light
@@ -28,7 +29,15 @@ traverse(ast, {
   },
 })
 assert(styles, 'NativeWind did not emit a style registry')
+for (const [name, style] of Object.entries(typography)) {
+  assert.deepEqual(styles['typo-sui-' + name], style, name)
+}
 const checks = [
+  ...['tight', 'normal', 'wide'].map((name) => [
+    'tracking-sui-' + name,
+    'letterSpacing',
+    tokens['font.letterSpacing.' + name],
+  ]),
   ['dark:bg-sui-dark-action-primary', 'backgroundColor', dark['action.primary']],
   ['dark:text-sui-dark-action-label', 'color', dark['action.label']],
   ['bg-sui-action-primary', 'backgroundColor', tokens['action.primary']],
