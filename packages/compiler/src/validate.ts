@@ -27,6 +27,8 @@ export function validateComponent(
   const { props, behavior: b, accessibility: a, structure: root } = c
   const platforms: Platform[] = c.platforms ?? ['web', 'native']
   const overlay = 'open' in b
+  const text = b.type === 'text'
+  const acceptsChildren = overlay || text
   const toggle = b.type === 'toggle'
   const isStatic = b.type === 'static'
   check((c.name === 'Icon') === isStatic, 'Only Icon uses static behavior')
@@ -66,7 +68,7 @@ export function validateComponent(
     return props[name]
   }
   const reserved = new Set([
-    ...(overlay ? [] : ['children']),
+    ...(acceptsChildren ? [] : ['children']),
     'ref',
     'key',
     'className',
@@ -74,12 +76,12 @@ export function validateComponent(
     'testID',
     'style',
     'constructor',
-    ...(b.type === 'static' ? [] : [eventName(b.emit)]),
+    ...('emit' in b ? [eventName(b.emit)] : []),
   ])
   for (const [name, p] of Object.entries(props)) {
     check(
-      (p.type === 'content') === (name === 'children' && overlay),
-      'Content must bind to overlay children',
+      (p.type === 'content') === (name === 'children' && acceptsChildren),
+      'Content must bind to overlay or text children',
     )
     check(!reserved.has(name), `Reserved prop: ${name}`)
     check((p.type === 'enum') === !!p.values, `${name}: enum values mismatch`)
@@ -107,8 +109,22 @@ export function validateComponent(
     if (p.default !== undefined)
       check(!p.required && accepts(p, p.default), `Invalid default: ${name}`)
   }
-  const label = bind(a.label, 'string')
-  if (b.type === 'static') {
+  const label = bind(a.label, text ? 'content' : 'string')
+  if (text) {
+    check(platforms.length === 1 && platforms[0] === 'native', 'text requires only native')
+    check(!c.events && !c.states && !c.variants, 'Unsupported text events, states or variants')
+    check(
+      Object.keys(props).length === 1 &&
+        !label.required &&
+        label.default === undefined &&
+        root.type === 'Text' &&
+        root.content === '$props.children' &&
+        a.role === 'text' &&
+        a.label === root.content &&
+        !a.decorativeWhenUnlabeled,
+      'Text requires optional children as content and accessibility label',
+    )
+  } else if (b.type === 'static') {
     check(!c.events && !c.states, 'Static components do not emit events or have states')
     check(
       c.name === 'Icon' && root.type === 'Icon' && a.role === 'image' && a.decorativeWhenUnlabeled,
@@ -205,7 +221,7 @@ export function validateComponent(
       check(!part.children && !part.layout && part.content, `${part.id}: Text needs content only`)
       if (part.content.startsWith('$')) {
         check(part.content.startsWith('$props.'), `Invalid binding: ${part.content}`)
-        bind(part.content, 'string')
+        bind(part.content, text ? 'content' : 'string')
       }
     } else check(!part.content, 'Only Text accepts content')
     byId.set(part.id, part)

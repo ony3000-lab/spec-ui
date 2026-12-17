@@ -85,6 +85,11 @@ test.each(themedCases)('$theme $component $name', async (c) => {
     c.theme === 'light' ? element : <UI.ThemeProvider mode={c.theme}>{element}</UI.ThemeProvider>
   const callback = jest.fn()
   const Component = UI[c.component]
+  if (c.behavior === 'text') {
+    await render(wrap(<Component {...c.props} />))
+    expect(screen.getByText(c.label)).toBeTruthy()
+    return
+  }
   if (c.behavior === 'sheet') {
     const tree = (open) =>
       wrap(<UI.BottomSheet {...c.props} open={open} onOpenChange={callback} testID="sheet" />)

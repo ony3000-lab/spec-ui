@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=../schemas/component.json
+version: 1
+name: Text
+description: 앱에서 전달한 글자 굵기에 맞춰 등록된 폰트를 선택하는 네이티브 텍스트
+platforms: [native]
+props:
+  children: { type: content }
+behavior: { type: text }
+accessibility:
+  role: text
+  label: $props.children
+structure:
+  type: Text
+  id: root
+  content: $props.children
+examples:
+  - name: 기본 텍스트
+    props: { children: 저장하기 }

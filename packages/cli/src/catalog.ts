@@ -4,7 +4,7 @@ export function catalog({ components, theme, themes, icons }: LibraryIR) {
   const files: Record<string, string> = {}
   const cases = components.flatMap((c) => {
     const b = c.behavior
-    const callback = b.type === 'static' ? undefined : eventName(b.emit)
+    const callback = 'emit' in b ? eventName(b.emit) : undefined
     const fields = Object.entries(c.props).map(
       ([name, p]) =>
         `| ${name} | ${p.type === 'content' ? 'ReactNode' : (p.values?.join(' / ') ?? p.type)} | ${p.required ? '필수' : (JSON.stringify(p.default) ?? '선택')} |`,

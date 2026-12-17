@@ -30,7 +30,7 @@ export function publicProps(c: ComponentIR) {
                 : (p.values?.map((v) => JSON.stringify(v)).join(' | ') ?? p.type)
     return `${name}${p.required ? '' : '?'}: ${type}`
   })
-  if (b.type !== 'static')
+  if ('emit' in b)
     fields.push(
       `${eventName(b.emit)}?: (${b.type === 'toggle' ? 'checked: boolean' : 'open' in b ? 'open: boolean' : ''}) => void`,
     )

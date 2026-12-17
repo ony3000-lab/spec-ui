@@ -24,6 +24,7 @@ const names: Record<string, string> = {
 }
 
 export function stylesheet(c: ComponentIR) {
+  const textRoot = c.behavior.type === 'text'
   const entries: string[] = []
   const colors = new Map<string, string>()
   const bindings = new Map<string, string>()
@@ -39,7 +40,7 @@ export function stylesheet(c: ComponentIR) {
               ? '(!state.disabled && state.pressed)'
               : `state.${state}`
             : ''
-        if (styles.color) {
+        if (!textRoot && styles.color) {
           const paint = `tokens['${tokenKey(styles.color)}']`
           color = condition ? `(${condition}?${paint}:${color})` : paint
         }
@@ -49,9 +50,9 @@ export function stylesheet(c: ComponentIR) {
           for (const [key, v] of Object.entries(layout(part)))
             fields.push(key + ':' + JSON.stringify(v))
         for (const [key, ref] of Object.entries(styles)) {
-          if (key === 'color') continue
+          if (!textRoot && key === 'color') continue
           const token = `tokens['${tokenKey(ref)}']`
-          if (key === 'fontWeight') {
+          if (!textRoot && key === 'fontWeight') {
             weight = condition ? `(${condition}?${token}:${weight})` : token
             continue
           }
@@ -67,7 +68,7 @@ export function stylesheet(c: ComponentIR) {
       })
       .filter(Boolean)
     colors.set(part.id, color)
-    if (part.type === 'Text') {
+    if (!textRoot && part.type === 'Text') {
       list.push(`fonts[${weight}]`)
       if (color !== 'undefined') list.push(`{color:${color}}`)
     }

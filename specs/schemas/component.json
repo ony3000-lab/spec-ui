@@ -134,7 +134,7 @@
           "type": "object",
           "properties": {
             "type": {
-              "const": "static"
+              "enum": ["static", "text"]
             }
           },
           "required": ["type"],
@@ -168,7 +168,7 @@
       "type": "object",
       "properties": {
         "role": {
-          "enum": ["button", "switch", "image", "link", "dialog"]
+          "enum": ["button", "switch", "image", "link", "dialog", "text"]
         },
         "label": {
           "type": "string",

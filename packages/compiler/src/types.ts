@@ -54,12 +54,13 @@ export interface Component {
   behavior:
     | { type: 'preview' | 'sheet'; open: string; defaultOpen: string; emit: string }
     | { type: 'static' }
+    | { type: 'text' }
     | ({ emit: string; disabled: string } & (
         | { type: 'action' }
         | { type: 'toggle'; checked: string; defaultChecked: string }
       ))
   accessibility: {
-    role: 'button' | 'switch' | 'image' | 'link' | 'dialog'
+    role: 'button' | 'switch' | 'image' | 'link' | 'dialog' | 'text'
     label: string
     decorativeWhenUnlabeled?: boolean
   }
