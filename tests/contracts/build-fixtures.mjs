@@ -2,22 +2,43 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { compile } from '../../packages/compiler/src/index.ts'
+import { compile, validateComponent } from '../../packages/compiler/src/index.ts'
 import web from '../../packages/generator-react/src/index.ts'
 import native from '../../packages/generator-react-native/src/index.ts'
 
 // Exercise real generated controls without adding test components to either package.
+function slotFixture() {
+  const library = compile('../../specs')
+  const button = library.components.find((c) => c.name === 'Button')
+  const icon = library.components.find((c) => c.name === 'Icon')
+  const slotButton = validateComponent(
+    {
+      ...button,
+      name: 'SlotButton',
+      states: {
+        ...button.states,
+        pressed: { ...button.states.pressed, endIcon: { color: '$tokens.action.accentPressed' } },
+      },
+    },
+    library.theme,
+    { icon, icons: library.icons },
+  )
+  return { ...library, components: [icon, slotButton] }
+}
+
 const dir = mkdtempSync(join(tmpdir(), 'spec-ui-weights-'))
 try {
   cpSync('../../specs/schemas', join(dir, 'schemas'), { recursive: true })
   cpSync('weights', dir, { recursive: true })
-  const ir = compile(dir)
+  const fixtures = { weights: compile(dir), slots: slotFixture() }
   for (const generator of [web, native]) {
     const out = join('../../packages', generator.target, '.test-output')
-    const generated = join(out, 'src')
-    mkdirSync(generated, { recursive: true })
-    for (const [file, source] of Object.entries(generator.generate(ir))) {
-      writeFileSync(join(generated, file), source)
+    for (const [name, ir] of Object.entries(fixtures)) {
+      const generated = join(out, 'src', name)
+      mkdirSync(generated, { recursive: true })
+      for (const [file, source] of Object.entries(generator.generate(ir))) {
+        writeFileSync(join(generated, file), source)
+      }
     }
     writeFileSync(
       join(out, 'tsconfig.json'),

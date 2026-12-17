@@ -5,11 +5,13 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import * as controls from '@spec-ui/react'
 import '@spec-ui/react/styles.css'
-import { WeightButton } from '../../packages/react/.test-output/dist/index.js'
+import { WeightButton } from '../../packages/react/.test-output/dist/weights/index.js'
+import * as slotFixture from '../../packages/react/.test-output/dist/slots/index.js'
 
 const root = createRoot(document.getElementById('root'))
 window.mount = ({ component, props, callback }, key) => {
-  const Component = component === 'WeightButton' ? WeightButton : controls[component]
+  const library = component === 'SlotButton' ? slotFixture : controls
+  const Component = component === 'WeightButton' ? WeightButton : library[component]
   window.calls = []
   flushSync(() =>
     root.render(
@@ -17,7 +19,7 @@ window.mount = ({ component, props, callback }, key) => {
         key={key}
         id="target"
         className="extra"
-        {...withSlots(props, (icon) => <controls.Icon {...icon} />)}
+        {...withSlots(props, (icon) => <library.Icon {...icon} />)}
         {...(callback ? { [callback]: (...args) => window.calls.push(args) } : {})}
       />,
     ),

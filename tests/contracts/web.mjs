@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { ThemeProvider } from '@spec-ui/react'
 import { ThemeProbe } from './theme-probe.js'
-import { buttonColors } from './samples.js'
+import { buttonColors, slotColorCases } from './samples.js'
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { readFileSync } from 'node:fs'
@@ -21,6 +21,12 @@ const rgb = (hex) =>
     .map((n) => parseInt(n, 16))
     .join(', ') +
   ')'
+function readColors(control, component) {
+  return control
+    .locator(`svg,.sui-${component}__label`)
+    .evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).color))
+}
+
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL })
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
 try {
@@ -40,7 +46,7 @@ try {
   )
   await page.evaluate(() => document.body.style.removeProperty('font-weight'))
   const sheet = await page.addStyleTag({
-    content: readFileSync('../../packages/react/.test-output/src/styles.css', 'utf8'),
+    content: readFileSync('../../packages/react/.test-output/src/weights/styles.css', 'utf8'),
   })
   const mountWeight = (props) =>
     page.evaluate(
@@ -62,6 +68,28 @@ try {
   assert.equal(await weight(), '400')
   await sheet.evaluate((el) => el.remove())
   console.log('Web font weights: inheritance, variant, pressed and disabled passed')
+
+  const slotSheet = await page.addStyleTag({
+    content: readFileSync('../../packages/react/.test-output/src/slots/styles.css', 'utf8'),
+  })
+  for (const [mode, tokens] of Object.entries(themes)) {
+    await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), mode)
+    for (const { name, component, props, idle, pressed } of slotColorCases(tokens)) {
+      await page.evaluate((item) => window.mount(item), { component, props })
+      const control = page.getByRole('button', { name: props.label })
+      const colors = () => readColors(control, component)
+      const scenario = `${mode} ${component}: ${name}`
+      assert.deepEqual(await colors(), idle.map(rgb), scenario + ' before press')
+      await control.hover()
+      await page.mouse.down()
+      assert.deepEqual(await colors(), pressed.map(rgb), scenario + ' during press')
+      await page.mouse.up()
+      assert.deepEqual(await colors(), idle.map(rgb), scenario + ' after release')
+    }
+    console.log(`Chromium: ${mode} button and slot foregrounds passed`)
+  }
+  await slotSheet.evaluate((el) => el.remove())
+
   for (const [mode, tokens] of Object.entries(themes)) {
     await page.evaluate((mode) => (document.documentElement.dataset.theme = mode), mode)
     for (const [index, c] of cases.entries()) {
@@ -97,10 +125,7 @@ try {
       const bounds = await control.boundingBox()
       if (c.component === 'Button')
         assert.equal(bounds.height, tokens['control.' + (c.props.size ?? 'md')])
-      const colors = () =>
-        control
-          .locator('svg,.sui-Button__label')
-          .evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).color))
+      const colors = () => readColors(control, c.component)
       assert.equal(await control.getByRole('img').count(), 0)
       if (c.component === 'Button') {
         assert.deepEqual(await colors(), buttonColors(c.props, false, tokens).map(rgb))

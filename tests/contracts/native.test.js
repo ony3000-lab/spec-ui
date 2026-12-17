@@ -1,10 +1,11 @@
-import { withSlots, buttonColors } from './samples.js'
+import { withSlots, buttonColors, slotColorCases } from './samples.js'
 import { AccessibilityInfo, Animated, Easing, ScrollView, StyleSheet, Text } from 'react-native'
 import { GestureDetector } from 'react-native-gesture-handler'
 import React from 'react'
 import { act, render, screen, fireEvent } from '@testing-library/react-native'
 import * as UI from '@spec-ui/react-native'
-import * as WeightFixture from '../../packages/react-native/.test-output/dist/index.js'
+import * as WeightFixture from '../../packages/react-native/.test-output/dist/weights/index.js'
+import * as SlotFixture from '../../packages/react-native/.test-output/dist/slots/index.js'
 import {
   createGestureController,
   fireGestureHandler,
@@ -46,6 +47,36 @@ async function settleSheet() {
     jest.advanceTimersByTime(300)
   })
 }
+
+function readColors(control) {
+  return control.children.map((child) =>
+    child.props.accessibilityElementsHidden
+      ? child.children[0].props.color
+      : StyleSheet.flatten(child.props.style)?.color,
+  )
+}
+
+const slotCases = Object.entries(themes).flatMap(([mode, tokens]) =>
+  slotColorCases(tokens).map((item) => ({ ...item, mode })),
+)
+test.each(slotCases)(
+  '$mode $component slot colors $name',
+  async ({ mode, component, props, idle, pressed }) => {
+    const library = component === 'SlotButton' ? SlotFixture : UI
+    const Component = library[component]
+    await render(
+      <library.ThemeProvider mode={mode}>
+        <Component {...withSlots(props, (icon) => <library.Icon {...icon} />)} />
+      </library.ThemeProvider>,
+    )
+    const button = () => screen.getByRole('button', { name: props.label })
+    expect(readColors(button())).toEqual(idle)
+    await fireEvent(button(), 'pressIn', {})
+    expect(readColors(button())).toEqual(pressed)
+    await fireEvent(button(), 'pressOut', {})
+    expect(readColors(button())).toEqual(idle)
+  },
+)
 
 const themedCases = Object.keys(themes).flatMap((theme) => cases.map((c) => ({ ...c, theme })))
 test.each(themedCases)('$theme $component $name', async (c) => {
@@ -107,12 +138,7 @@ test.each(themedCases)('$theme $component $name', async (c) => {
       backgroundColor: tokens[c.disabled ? 'action.disabled' : 'action.primary'],
     })
   }
-  const colors = () =>
-    get().children.map((child) =>
-      child.props.accessibilityElementsHidden
-        ? child.children[0].props.color
-        : StyleSheet.flatten(child.props.style)?.color,
-    )
+  const colors = () => readColors(get())
   expect(screen.queryByRole('image')).toBeNull()
   if (c.component === 'Button') {
     expect(colors()).toEqual(buttonColors(c.props, false, tokens))

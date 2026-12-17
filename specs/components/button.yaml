@@ -47,7 +47,6 @@ variants:
 states:
   pressed:
     root: { background: $tokens.action.pressed, color: $tokens.action.labelPressed }
-    endIcon: { color: $tokens.action.accentPressed }
   disabled:
     root: { background: $tokens.action.disabled, color: $tokens.action.labelDisabled }
 examples:
