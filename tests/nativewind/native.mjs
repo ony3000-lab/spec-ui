@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict'
+import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { entry, fixture, transform } from './transform.mjs'
 import { transformFileSync, traverse } from '@babel/core'
 import themes from '../../generated/themes.json' with { type: 'json' }
 
@@ -58,3 +63,23 @@ for (const [name, property, expected] of checks) {
   )
 }
 console.log('NativeWind 2.0.11 + Tailwind 3.3.2:', checks.length, 'native styles passed')
+
+// NativeWind v2 treats linked workspace files and installed modules differently.
+// A style registry alone does not mean the imported Text receives those styles.
+const wrapped = /<\w*StyledComponent\b[^>]*component=\{Text\}/
+assert.doesNotMatch(transform(fixture, [fixture]), wrapped)
+assert.match(transform(), wrapped)
+
+const dir = mkdtempSync(join(realpathSync(tmpdir()), 'spec-ui-nativewind-'))
+try {
+  const file = join(dir, 'External.jsx')
+  const installed = join(dir, 'node_modules/@spec-ui/react-native')
+  cpSync(fixture, file)
+  cpSync(entry, join(installed, 'index.js'))
+  assert.equal(createRequire(file).resolve('@spec-ui/react-native'), join(installed, 'index.js'))
+  assert.doesNotMatch(transform(file, [file], false), wrapped)
+  assert.match(transform(file, [file]), wrapped)
+  console.log('NativeWind v2 workspace and installed component transforms passed')
+} finally {
+  rmSync(dir, { recursive: true, force: true })
+}

@@ -5,9 +5,10 @@
     "test": "node native.mjs"
   },
   "devDependencies": {
+    "@babel/core": "7.28.5",
+    "@spec-ui/react-native": "workspace:*",
     "@spec-ui/tailwind": "workspace:*",
-    "tailwindcss": "3.3.2",
     "nativewind": "2.0.11",
-    "@babel/core": "7.28.5"
+    "tailwindcss": "3.3.2"
   }
 }

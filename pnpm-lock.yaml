@@ -239,6 +239,9 @@ importers:
       '@babel/core':
         specifier: 7.28.5
         version: 7.28.5
+      '@spec-ui/react-native':
+        specifier: workspace:*
+        version: link:../../packages/react-native
       '@spec-ui/tailwind':
         specifier: workspace:*
         version: link:../../packages/tailwind
