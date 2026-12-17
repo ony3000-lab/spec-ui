@@ -1,8 +1,11 @@
 import { layout, rules, tokenKey, value, type ComponentIR, type Part } from '@spec-ui/compiler'
 
 export const fontStyleSource = `
-  import { useMemo } from 'react'
+  import { createContext, useMemo } from 'react'
   import { useThemeFonts } from './theme.js'
+
+  // null marks a top-level Text. Nested text can inherit a named face or a system font.
+  export const TextFamily = createContext<'named' | 'system' | null>(null)
 
   export function useFontStyles() {
     const fonts = useThemeFonts()
