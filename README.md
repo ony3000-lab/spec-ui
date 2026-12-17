@@ -272,18 +272,24 @@ structure:
         - type: Text
           id: text
           content: $props.title
-          styles: { color: $tokens.action.label }
+          styles:
+            color: $tokens.action.label
+            fontWeight: $tokens.action.labelWeight
 states:
   pressed:
     root: { background: $tokens.action.pressed }
+    text: { fontWeight: $tokens.font.weight.bold }
   disabled:
     root: { opacity: $tokens.opacity.disabled }
+    text: { fontWeight: $tokens.font.weight.regular }
 examples:
   - name: 전송
     props: { title: 보내기 }
 ```
 
 `<Send title="보내기" onSubmit={send} />`로 사용할 수 있습니다. 새 컴포넌트를 플레이그라운드에 전시하려면 해당 앱에도 추가하세요.
+
+위 예제에서 글자 굵기는 기본 600, 누르는 동안 700, 비활성 상태에서 400입니다. `styles.fontWeight`에는 [글자 굵기 토큰](docs/themes.md#글자-굵기-토큰)을 참조하세요. 웹은 CSS 변수로, 네이티브는 최종 굵기에 대응하는 `ThemeProvider.fonts`의 등록 이름이나 시스템 폰트로 표시합니다. 앱의 일반 요소에서도 [Tailwind 유틸리티](docs/tailwind.md#글자-굵기)로 같은 토큰을 사용할 수 있습니다.
 
 ### 작성 규칙
 
@@ -292,7 +298,7 @@ examples:
 - 속성 타입은 `string`, `boolean`, `number`, `enum`, `asset`, `slot`, `content`입니다. `content`는 `preview`와 `sheet`의 `children`에 사용합니다. 한 enum에는 문자열 또는 숫자 한 종류만 사용합니다. `variants`는 enum 값별로 요소 ID에 스타일을 연결합니다. 기본 스타일 → 선언 순서의 변형 → pressed 또는 checked → disabled 순서로 적용합니다.
 - 기본 컨트롤은 루트가 `Action`인 `action`과 `Toggle`인 `toggle`을 지원합니다. 전자는 `void`, 후자는 `boolean` 이벤트 하나를 선언합니다. `emit: submit`은 `onSubmit`이 됩니다.
 - `static`은 이벤트와 상태가 없는 Icon에 사용합니다. `Box`, `Text`, `Icon`, `Slot`을 하위 요소로 조합합니다. [IconButton](specs/components/icon-button.yaml)처럼 아이콘 이름만 받으려면 `type: asset`과 `collection: icons`를 선언하고 `Icon.source`에 연결합니다. Toggle에는 `ToggleThumb`이 하나 필요합니다. 루트 안에 다른 동작 요소를 중첩할 수 없습니다. Text에는 고정 문자열이나 `$props.title` 같은 문자열 바인딩을 사용합니다.
-- [테마 스키마](specs/schemas/theme.json)에 맞춰 [공통 토큰](specs/tokens/base.yaml)에 치수·투명도·공통 색상을, [라이트](specs/tokens/light.yaml)와 선택 파일 `dark.yaml`에 색상을 정의합니다. 기존 `light.yaml` 단일 파일도 지원합니다. 색상은 6자리 HEX, 치수는 0 이상의 숫자, 투명도는 0~1입니다. 같은 타입의 토큰끼리 참조할 수 있습니다. 예를 들어 `color.teal`을 변경하면 생성 시 라이트 테마의 버튼과 켜진 스위치가 함께 변경됩니다.
+- [테마 스키마](specs/schemas/theme.json)에 맞춰 [공통 토큰](specs/tokens/base.yaml)에 치수·투명도·글자 굵기·공통 색상을, [라이트](specs/tokens/light.yaml)와 선택 파일 `dark.yaml`에 색상을 정의합니다. 기존 `light.yaml` 단일 파일도 지원합니다. 색상은 6자리 HEX, 치수는 0 이상의 숫자, 투명도는 0~1, 글자 굵기는 400·500·600·700 중 하나입니다. 같은 타입의 토큰끼리 참조할 수 있습니다. 예를 들어 `color.teal`을 변경하면 생성 시 라이트 테마의 버튼과 켜진 스위치가 함께 변경됩니다.
 - 치수는 CSS px와 네이티브 논리 단위로 변환합니다. 스위치 손잡이 이동 거리는 트랙 너비에서 손잡이 지름과 양쪽 여백을 뺀 값입니다. 운영체제별 글꼴과 터치 피드백에는 차이가 있습니다.
 
 ## 구현과 검증

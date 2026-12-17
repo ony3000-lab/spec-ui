@@ -6,13 +6,13 @@
 
 [토큰 디렉토리](../specs/tokens)의 파일명과 `name`을 일치시킵니다. [테마 스키마](../specs/schemas/theme.json)는 각 파일의 구조를 검사하고 컴파일러가 병합한 결과를 검증합니다.
 
-| 파일         | 필수 여부 | 작성할 내용                                                      |
-| ------------ | --------- | ---------------------------------------------------------------- |
-| `base.yaml`  | 선택      | 공통 색상, 별칭, 모든 치수와 투명도                              |
-| `light.yaml` | 필수      | 라이트 색상. 공통 파일을 생략하면 치수와 투명도도 여기에 둡니다. |
-| `dark.yaml`  | 선택      | 다크 색상. 병합 후 라이트와 토큰 이름 및 타입이 같아야 합니다.   |
+| 파일         | 필수 여부 | 작성할 내용                                                              |
+| ------------ | --------- | ------------------------------------------------------------------------ |
+| `base.yaml`  | 선택      | 공통 색상, 별칭, 모든 치수·투명도·글자 굵기                              |
+| `light.yaml` | 필수      | 라이트 색상. 공통 파일을 생략하면 치수·투명도·글자 굵기도 여기에 둡니다. |
+| `dark.yaml`  | 선택      | 다크 색상. 병합 후 라이트와 토큰 이름 및 타입이 같아야 합니다.           |
 
-기존 `light.yaml` 단일 구성은 그대로 사용할 수 있습니다. 이 구성에 다크 파일만 추가하면 라이트의 치수와 투명도를 공유하며 모든 색상을 다크에도 선언해야 합니다. 두 테마에 같은 색상이나 참조가 많다면 `base.yaml`로 옮기세요.
+기존 `light.yaml` 단일 구성은 그대로 사용할 수 있습니다. 이 구성에 다크 파일만 추가하면 라이트의 치수·투명도·글자 굵기를 공유하며 모든 색상을 다크에도 선언해야 합니다. 두 테마에 같은 색상이나 참조가 많다면 `base.yaml`로 옮기세요.
 
 다음 세 조각은 버튼과 스위치의 색상 관계를 보여 줍니다. 실제 사양을 편집할 때는 나머지 토큰도 유지하세요.
 
@@ -46,6 +46,39 @@ tokens:
 공통 토큰 위에 각 팔레트의 색상을 덮어쓴 다음 참조를 해석합니다. 위 예제에서 `switch.on`은 라이트에서 `#007765`, 다크에서 `#5EEAD4`입니다. 다크 색상을 라이트에서 암묵적으로 가져오지 않습니다. 다크 파일이 존재하면 빈 파일, 잘못된 타입, 누락된 키, 순환 참조는 모두 오류입니다.
 
 앱의 배경에는 `surface.canvas`, 카드에는 `surface.raised`, 제목과 부가 설명에는 `content.default`와 `content.muted`, 경계선에는 `border.default`를 사용하세요. 기존 버튼과 스위치의 치수는 테마와 관계없이 유지됩니다.
+
+## 글자 굵기 토큰
+
+`fontWeight` 토큰은 단위 없는 숫자 400, 500, 600, 700 또는 같은 타입의 토큰 참조를 받습니다. [기본 토큰](../specs/tokens/base.yaml)은 네 가지 굵기와 두 가지 용도별 별칭을 제공합니다.
+
+```yaml
+tokens:
+  font.weight.regular: { type: fontWeight, value: 400 }
+  font.weight.medium: { type: fontWeight, value: 500 }
+  font.weight.semibold: { type: fontWeight, value: 600 }
+  font.weight.bold: { type: fontWeight, value: 700 }
+  heading.weight: { type: fontWeight, value: $tokens.font.weight.bold }
+  action.labelWeight: { type: fontWeight, value: $tokens.font.weight.semibold }
+```
+
+컴포넌트의 `styles.fontWeight`에는 토큰 참조만 허용합니다. 아래처럼 레이블에 별칭을 지정하면 `action.labelWeight`의 참조를 바꿔 해당 별칭을 사용하는 모든 레이블의 굵기를 조절할 수 있습니다.
+
+```yaml
+- type: Text
+  id: label
+  content: $props.label
+  styles:
+    fontSize: $tokens.text.size
+    lineHeight: $tokens.text.height
+    fontWeight: $tokens.action.labelWeight
+```
+
+- `Text`, `SheetTrigger`, `SheetTitle`, `SheetClose`, `PreviewTrigger`, `Content`에 지정합니다. 예를 들어 버튼의 글자 굵기는 `Action` 안의 `Text`에 둡니다.
+- 일반 컨트롤은 기본 스타일, 선언 순서의 `variants`, `pressed` 또는 `checked`, `disabled` 순서로 굵기를 결정합니다. [사양 예제](../README.md#새-컴포넌트-만들기)에서 상태별 설정을 확인하세요.
+- 웹은 `font-weight: var(--sui-font-weight-semibold)`처럼 표시합니다. 굵기를 생략한 Button과 HoverCard는 기존 CSS 상속을 유지합니다.
+- 네이티브는 최종 숫자에 맞춰 [앱 폰트](#react-native-앱-폰트)를 선택합니다. 굵기를 생략한 일반 텍스트는 400을 사용합니다. 기존 시트 사양에 굵기가 없어도 제목 700, 열기·닫기 600, 본문 400을 유지합니다.
+
+굵기를 참조하는 사양을 기존 단일 테마에 추가할 때는 해당 토큰도 `light.yaml`에 정의하세요. `pnpm spec validate`로 참조와 타입을 확인한 뒤 `pnpm build`로 패키지를 다시 생성합니다.
 
 ## 앱에서 선택
 
@@ -119,7 +152,7 @@ return (
 | `ThemeFonts` 키 | 시스템 기본 굵기 | 적용 위치                                                     |
 | --------------- | ---------------- | ------------------------------------------------------------- |
 | `regular`       | 400              | Button 레이블, 공통 Text 요소, BottomSheet의 문자열·숫자 본문 |
-| `medium`        | 500              | 향후 500 굵기 텍스트에 사용                                   |
+| `medium`        | 500              | 사양에서 500으로 지정한 텍스트                                |
 | `semibold`      | 600              | BottomSheet 열기·닫기 버튼                                    |
 | `bold`          | 700              | BottomSheet 제목                                              |
 

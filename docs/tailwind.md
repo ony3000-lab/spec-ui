@@ -68,7 +68,7 @@ module.exports = {
 }
 ```
 
-NativeWind v2는 Babel 변환 때 색상값을 확정합니다. `dark:` 조건에 `sui-dark-` 색상을 명시하세요. 치수와 투명도는 두 모드가 공유합니다.
+NativeWind v2는 Babel 변환 때 색상값을 확정합니다. `dark:` 조건에 `sui-dark-` 색상을 명시하세요. 치수·투명도·글자 굵기는 두 모드가 공유합니다.
 
 ```tsx
 <View className="bg-sui-surface-canvas p-sui-md dark:bg-sui-dark-surface-canvas">
@@ -115,28 +115,50 @@ React Native에서 라이트 색상을 고정하는 예제입니다. NativeWind�
 
 기본 테마에서 두 예제는 배경색 `#007765`, 안쪽 여백 16, 모서리 반경 10, 글자 크기 16, 줄 높이 22를 사용합니다. 컴포넌트 패키지를 함께 설치해도 `@spec-ui/react`의 스타일시트는 별도로 가져옵니다. `@spec-ui/react-native`의 컴포넌트에는 기존 `style` 속성을 사용합니다.
 
+### 글자 굵기
+
+v3, v3-web, v4에서 아래 클래스를 사용할 수 있습니다. `font-semibold` 등 Tailwind 기본 클래스도 유지됩니다.
+
+| 토큰                   | 유틸리티                       | 기본값 |
+| ---------------------- | ------------------------------ | ------ |
+| `font.weight.regular`  | `font-sui-regular`             | 400    |
+| `font.weight.medium`   | `font-sui-medium`              | 500    |
+| `font.weight.semibold` | `font-sui-semibold`            | 600    |
+| `font.weight.bold`     | `font-sui-bold`                | 700    |
+| `heading.weight`       | `font-sui-heading-weight`      | 700    |
+| `action.labelWeight`   | `font-sui-action-label-weight` | 600    |
+
+```tsx
+<Text className="text-sui-base font-sui-action-label-weight">저장</Text>
+```
+
+위 클래스는 [별칭 토큰](themes.md#글자-굵기-토큰)에서 굵기를 가져옵니다. 예를 들어 `action.labelWeight`의 참조를 `$tokens.font.weight.medium`으로 바꾸고 패키지와 앱을 다시 빌드하면 같은 클래스로 500을 적용합니다.
+
+NativeWind v2는 일반 `Text`에 `fontWeight`를 적용합니다. `ThemeProvider.fonts`의 등록 이름은 Spec UI 내부 텍스트에만 적용됩니다. 앱의 일반 `Text`에서 굵기별로 등록한 폰트 이름을 사용할 때는 앱이 해당 `fontFamily`를 직접 지정하세요.
+
 ## 토큰 이름과 값
 
-| 원본 예시             | v3 `theme.extend` | v4 변수                            | 유틸리티 예시                   |
-| --------------------- | ----------------- | ---------------------------------- | ------------------------------- |
-| `color.teal`          | `colors`          | `--color-sui-teal`                 | `bg-sui-teal`                   |
-| `action.primary`      | `colors`          | `--color-sui-action-primary`       | `bg-sui-action-primary`         |
-| `action.labelPressed` | `colors`          | `--color-sui-action-label-pressed` | `text-sui-action-label-pressed` |
-| `focus.ring`          | `colors`          | `--color-sui-focus-ring`           | `ring-sui-focus-ring`           |
-| `icon.color.muted`    | `colors`          | `--color-sui-icon-color-muted`     | `text-sui-icon-color-muted`     |
-| `spacing.sm`          | `spacing`         | `--spacing-sui-sm`                 | `gap-sui-sm`                    |
-| `spacing.md`          | `spacing`         | `--spacing-sui-md`                 | `p-sui-md`                      |
-| `radius.md`           | `borderRadius`    | `--radius-sui-md`                  | `rounded-sui-md`                |
-| `radius.round`        | `borderRadius`    | `--radius-sui-round`               | `rounded-sui-round`             |
-| `control.md`          | `spacing`         | `--spacing-sui-control-md`         | `h-sui-control-md`              |
-| `switch.width`        | `spacing`         | `--spacing-sui-switch-width`       | `w-sui-switch-width`            |
-| `text.size`           | `fontSize`        | `--text-sui-base`                  | `text-sui-base`                 |
-| `text.height`         | `lineHeight`      | `--leading-sui-base`               | `leading-sui-base`              |
-| `opacity.disabled`    | `opacity`         | `--opacity-sui-disabled`           | `opacity-sui-disabled`          |
+| 원본 예시              | v3 `theme.extend` | v4 변수                            | 유틸리티 예시                   |
+| ---------------------- | ----------------- | ---------------------------------- | ------------------------------- |
+| `color.teal`           | `colors`          | `--color-sui-teal`                 | `bg-sui-teal`                   |
+| `action.primary`       | `colors`          | `--color-sui-action-primary`       | `bg-sui-action-primary`         |
+| `action.labelPressed`  | `colors`          | `--color-sui-action-label-pressed` | `text-sui-action-label-pressed` |
+| `focus.ring`           | `colors`          | `--color-sui-focus-ring`           | `ring-sui-focus-ring`           |
+| `icon.color.muted`     | `colors`          | `--color-sui-icon-color-muted`     | `text-sui-icon-color-muted`     |
+| `spacing.sm`           | `spacing`         | `--spacing-sui-sm`                 | `gap-sui-sm`                    |
+| `spacing.md`           | `spacing`         | `--spacing-sui-md`                 | `p-sui-md`                      |
+| `radius.md`            | `borderRadius`    | `--radius-sui-md`                  | `rounded-sui-md`                |
+| `radius.round`         | `borderRadius`    | `--radius-sui-round`               | `rounded-sui-round`             |
+| `control.md`           | `spacing`         | `--spacing-sui-control-md`         | `h-sui-control-md`              |
+| `switch.width`         | `spacing`         | `--spacing-sui-switch-width`       | `w-sui-switch-width`            |
+| `text.size`            | `fontSize`        | `--text-sui-base`                  | `text-sui-base`                 |
+| `text.height`          | `lineHeight`      | `--leading-sui-base`               | `leading-sui-base`              |
+| `font.weight.semibold` | `fontWeight`      | `--font-weight-sui-semibold`       | `font-sui-semibold`             |
+| `opacity.disabled`     | `opacity`         | `--opacity-sui-disabled`           | `opacity-sui-disabled`          |
 
-- 토큰 경로의 점과 camelCase 단어 경계를 하이픈으로 바꾸고 소문자로 표기합니다. 해당 분류의 맨 앞에 있는 `color.`, `spacing.`, `radius.`, `opacity.`는 생략합니다.
+- 토큰 경로의 점과 camelCase 단어 경계를 하이픈으로 바꾸고 소문자로 표기합니다. 해당 분류의 맨 앞에 있는 `color.`, `spacing.`, `radius.`, `opacity.`, `font.weight.`는 생략합니다.
 - `text.size`와 `text.height`는 각각 기본 글자 크기와 줄 높이입니다. 반경과 이 두 값을 제외한 치수는 `spacing`으로 매핑합니다. `control`과 `switch` 같은 경로는 이름에 남습니다.
-- 정적 프리셋의 색상은 HEX, 웹 테마 색상은 CSS 변수, 치수는 `px`, 투명도는 단위 없는 값으로 생성합니다. 별칭은 자신의 이름을 유지합니다. 라이트의 `color.teal`과 이를 참조하는 `action.primary`는 값이 같아도 서로 다른 클래스를 제공합니다.
+- 정적 프리셋의 색상은 HEX, 웹 테마 색상은 CSS 변수, 치수는 `px`, 투명도와 글자 굵기는 단위 없는 값으로 생성합니다. 별칭은 자신의 이름을 유지합니다. 라이트의 `color.teal`과 이를 참조하는 `action.primary`는 값이 같아도 서로 다른 클래스를 제공합니다.
 - `action.labelPressed`와 `action.label.pressed`처럼 같은 클래스 이름을 만드는 토큰은 검증 단계에서 두 이름과 함께 오류를 표시합니다. 원본 토큰 이름을 구분하고 참조도 갱신하세요.
 - 플랫폼에서 지원하는 스타일 속성에 맞는 클래스를 사용하세요. 예를 들어 `ring-sui-focus-ring`은 웹 포커스 표시용입니다.
 
