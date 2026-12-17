@@ -203,29 +203,43 @@ export function Notifications({ save }: { save: () => void }) {
 
 ### 사양에서 슬롯과 색상 지정
 
-[Button 사양](specs/components/button.yaml)의 일부를 줄인 예입니다. `slot`의 `accepts`에 허용할 컴포넌트를 지정하고 `Slot.source`에 해당 속성을 연결합니다. 예제의 `component`와 `props`는 컴파일할 때 대상 사양과 자산 목록에 맞춰 검증합니다.
+[Button 사양](specs/components/button.yaml)에서 슬롯과 전경색 상속을 보여 주는 축약 예제입니다. `slot`의 `accepts`에 허용할 컴포넌트를 지정하고 `Slot.source`에 해당 속성을 연결합니다. 예제의 `component`와 `props`는 컴파일할 때 대상 사양과 자산 목록에 맞춰 검증합니다.
 
 ```yaml
+version: 1
+name: Button
 props:
   label: { type: string, required: true }
+  startIcon: { type: slot, accepts: Icon }
   endIcon: { type: slot, accepts: Icon }
+  disabled: { type: boolean, default: false }
+events:
+  press: { payload: void }
+behavior: { type: action, disabled: $props.disabled, emit: press }
+accessibility: { role: button, label: $props.label }
 structure:
   type: Action
   id: root
   layout: { direction: row, align: center }
-  styles: { color: $tokens.action.label, gap: $tokens.spacing.sm }
+  styles:
+    background: $tokens.action.primary
+    color: $tokens.action.label
+    gap: $tokens.spacing.sm
   children:
+    - { type: Slot, id: startIcon, source: $props.startIcon }
     - { type: Text, id: label, content: $props.label }
     - { type: Slot, id: endIcon, source: $props.endIcon }
 states:
   pressed:
-    root: { color: $tokens.action.labelPressed }
-    endIcon: { color: $tokens.action.accentPressed }
+    root: { background: $tokens.action.pressed, color: $tokens.action.labelPressed }
+  disabled:
+    root: { background: $tokens.action.disabled, color: $tokens.action.labelDisabled }
 examples:
-  - name: 저장
+  - name: 양쪽 아이콘
     props:
-      label: 저장
-      endIcon: { component: Icon, props: { name: check, size: 16 } }
+      label: 다운로드
+      startIcon: { component: Icon, props: { name: download } }
+      endIcon: { component: Icon, props: { name: arrow-right, color: inherit } }
 ```
 
 아이콘 색상은 다음 순서로 결정합니다.
@@ -235,9 +249,24 @@ examples:
 3. 가장 가까운 부모의 최종 전경색을 상속합니다. `Text`도 자신에게 지정한 색상이 없으면 같은 전경색을 사용합니다.
 4. 상속할 색상이 없으면 `$tokens.icon.color.default`를 사용합니다.
 
-각 요소에서 기본 스타일, `variants`, 현재 상태의 순서로 전경색을 계산합니다. 예를 들어 기본 테마에서 버튼을 누르면 레이블과 시작 아이콘은 민트색, 끝 아이콘은 노란색이 됩니다. 끝 아이콘에 `color="inverse"`를 지정하면 누르는 동안에도 흰색을 유지합니다. `disabled`일 때는 눌림 스타일을 적용하지 않습니다. 토글은 `checked`와 `disabled`를 지원합니다.
+각 요소에서 기본 스타일, `variants`, 현재 상태의 순서로 전경색을 계산합니다. `disabled`일 때는 눌림 스타일을 적용하지 않습니다. 토글은 `checked`와 `disabled`를 지원합니다.
+
+기본 `Button`에서 아이콘의 `color`를 생략하거나 `color="inherit"`로 지정하면 앞뒤 아이콘과 레이블이 모두 버튼의 전경색을 상속합니다. 두 테마 모두 기본 상태에서는 `action.label`, 누르는 동안에는 `action.labelPressed`, 비활성 상태에서는 `action.labelDisabled`를 사용합니다.
 
 웹은 CSS 변수 `--sui-foreground`를 상속하고 인라인 SVG의 `currentColor`에 반영합니다. 네이티브는 상태별 색상을 텍스트 스타일과 내부 Context에 전달하고 `react-native-svg`로 그립니다.
+
+### 사용자 정의 사양에서 슬롯 색상 재정의하기
+
+사용자 정의 버튼에서 누르는 동안 뒤쪽 아이콘만 강조하려면 `states.pressed`에 해당 슬롯의 ID인 `endIcon`을 추가합니다.
+
+```yaml
+states:
+  pressed:
+    root: { background: $tokens.action.pressed, color: $tokens.action.labelPressed }
+    endIcon: { color: $tokens.action.accentPressed }
+```
+
+이 버튼을 누르면 앞쪽 아이콘과 레이블은 `action.labelPressed`를 상속하고, 뒤쪽 아이콘은 `action.accentPressed`를 사용합니다. 뒤쪽 `Icon`에 `color="inverse"`를 지정하면 슬롯의 강조색보다 `icon.color.inverse`가 우선합니다.
 
 ## 새 컴포넌트 만들기
 
