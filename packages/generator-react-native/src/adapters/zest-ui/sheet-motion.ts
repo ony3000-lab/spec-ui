@@ -1,48 +1,94 @@
-// Emitted in each native sheet module. The portal must stay visible until exit completes.
+// Emitted in each native sheet module. The portal stays visible until exit completes.
 export const sheetMotion = `
-function useSheetMotion(open:boolean, transition:Transition, onExited:()=>void) {
-  const translateY=useAnimatedValue(0)
-  const opacity=useAnimatedValue(transition==='none'?1:0)
-  const height=useRef(0)
-  const [measured,setMeasured]=useState(false)
-  function onLayout(event:LayoutChangeEvent){
-    const next=event.nativeEvent.layout.height
-    if(next<=0) return
-    if(!height.current && transition==='slide') translateY.setValue(next)
-    height.current=next
+function useReduceMotion() {
+  const [reduced, setReduced] = useState<boolean | null>(null)
+  useEffect(() => {
+    // A live change takes precedence over a slower initial query.
+    let pending = true
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (value) => {
+      pending = false
+      setReduced(value)
+    })
+    AccessibilityInfo.isReduceMotionEnabled().then(
+      (value) => {
+        if (pending) setReduced(value)
+      },
+      () => {
+        if (pending) setReduced(true)
+      },
+    )
+    return () => {
+      pending = false
+      subscription.remove()
+    }
+  }, [])
+  return reduced
+}
+
+function useSheetMotion(open: boolean, transition: Transition, onExited: () => void) {
+  const reduced = useReduceMotion()
+  const immediate = transition === 'none' || reduced === true
+  const translateY = useAnimatedValue(0)
+  const opacity = useAnimatedValue(immediate ? 1 : 0)
+  const height = useRef(0)
+  const [measured, setMeasured] = useState(false)
+  const [moving, setMoving] = useState(false)
+
+  // Decide between exit and recovery after the owner has handled onOpenChange.
+  const [releases, release] = useReducer((n: number) => n + 1, 0)
+  const lastRelease = useRef(0)
+  function onLayout(event: LayoutChangeEvent) {
+    const next = event.nativeEvent.layout.height
+    if (next <= 0) return
+    if (!height.current && transition === 'slide' && !immediate) translateY.setValue(next)
+    height.current = next
     setMeasured(true)
   }
 
-  useLayoutEffect(()=>{
-    if(transition==='none' || !measured) {
-      if(transition==='none'){
-        translateY.setValue(0)
-        opacity.setValue(open?1:0)
-      }
-      if(!open) onExited()
+  useLayoutEffect(() => {
+    const returning = open && releases !== lastRelease.current
+    lastRelease.current = releases
+    if (immediate || !measured || reduced === null) {
+      if (immediate || returning) translateY.setValue(0)
+      if (immediate) opacity.setValue(open ? 1 : 0)
+      setMoving(false)
+      if (!open) onExited()
       return
     }
-    const config={
-      duration:open?250:200,
-      easing:open?Easing.out(Easing.ease):Easing.in(Easing.ease),
-      useNativeDriver:true,
+    if (open && !returning && transition === 'fade') translateY.setValue(0)
+    const config = {
+      duration: open && !returning ? 250 : 200,
+      easing: open ? Easing.out(Easing.ease) : Easing.in(Easing.ease),
+      useNativeDriver: true,
     }
-    const animations=[Animated.timing(opacity,{...config,toValue:open?1:0})]
-    if(transition==='slide'){
-      animations.push(Animated.timing(translateY,{...config,toValue:open?0:height.current}))
+    const animations = returning
+      ? []
+      : [Animated.timing(opacity, { ...config, toValue: open ? 1 : 0 })]
+    if (transition === 'slide' || returning) {
+      animations.push(
+        Animated.timing(translateY, { ...config, toValue: open ? 0 : height.current }),
+      )
     }
-    const animation=Animated.parallel(animations)
-    let active=true
-    animation.start(({finished})=>{
-      if(active && finished && !open) onExited()
+    const animation = Animated.parallel(animations)
+    let active = true
+    setMoving(true)
+    animation.start(({ finished }) => {
+      if (!active || !finished) return
+      setMoving(false)
+      if (!open) onExited()
     })
-    return ()=>{
-      active=false
+    return () => {
+      active = false
       animation.stop()
     }
-  },[open,measured,transition,opacity,translateY,onExited])
+  }, [open, measured, transition, opacity, translateY, onExited, releases, immediate, reduced])
 
-  const panelOpacity=transition==='fade'?{opacity}:transition==='slide'&&!measured?{opacity:0}:null
-  return {onLayout,translateY,opacity,panelOpacity}
+  const panelOpacity =
+    !immediate && (!measured || reduced === null)
+      ? { opacity: 0 }
+      : transition === 'fade'
+        ? { opacity }
+        : null
+  return { onLayout, translateY, opacity, panelOpacity, moving, release }
 }
 `

@@ -38,8 +38,8 @@ const sheets={light,dark:palettes.light===palettes.dark?light:makeStyles(palette
 export function bottomSheet(c: ComponentIR) {
   const name = c.name
   return `import type {ReactNode,Ref,RefObject,ComponentRef} from 'react'
-import {Children,useCallback,useLayoutEffect,useMemo,useRef,useState} from 'react'
-import {Animated,Easing,View,Text,StyleSheet,useAnimatedValue,type LayoutChangeEvent,type StyleProp,type ViewStyle} from 'react-native'
+import {Children,useCallback,useEffect,useLayoutEffect,useMemo,useReducer,useRef,useState} from 'react'
+import {AccessibilityInfo,Animated,Easing,View,Text,StyleSheet,useAnimatedValue,type LayoutChangeEvent,type StyleProp,type ViewStyle} from 'react-native'
 import {Gesture,GestureDetector,ScrollView} from 'react-native-gesture-handler'
 import {SafeAreaProvider,useSafeAreaInsets,useSafeAreaFrame} from 'react-native-safe-area-context'
 import {Dialog} from '@limonify/zest-ui/dialog'
@@ -68,19 +68,19 @@ type Transition=NonNullable<${name}Props['transition']>
 ${sheetMotion}
 const swipeThreshold=40
 function Panel(props:${name}Props & {open:boolean;transition:Transition;actionsRef:RefObject<Drawer.Root.Actions|null>;onExited:()=>void}){
-const {actionsRef,testID}=props
-const {onLayout,translateY,opacity,panelOpacity}=useSheetMotion(props.open,props.transition,props.onExited)
+const {actionsRef,testID,open}=props
+const {onLayout,translateY,opacity,panelOpacity,moving,release}=useSheetMotion(open,props.transition,props.onExited)
 const pan=useMemo(()=>{
  const move=({translationY}:{translationY:number})=>translateY.setValue(Math.max(0,translationY))
- return Gesture.Pan().withTestId(testID??'sheet-header')
+ return Gesture.Pan().withTestId(testID??'sheet-header').enabled(open&&!moving)
    .activeOffsetY(4).failOffsetY(-4).failOffsetX([-12,12])
    .onStart(move).onUpdate(move)
    .onEnd(({translationY},success)=>{
      if(success&&translationY>swipeThreshold) actionsRef.current?.close()
+     release()
    })
-   .onFinalize(()=>translateY.setValue(0))
    .runOnJS(true)
-},[actionsRef,testID,translateY])
+},[actionsRef,testID,translateY,open,moving,release])
 const styles=sheets[useResolvedTheme()]
 const {left,right,top,bottom}=useSafeAreaInsets()
 const {height}=useSafeAreaFrame()
@@ -92,7 +92,7 @@ return <View style={layout.viewport}>
  {/* Keep the outside press target behind the panel. An ancestor claiming the JS
      responder blocks native scrolling on iOS, even without Drawer.Popup's pan. */}
  <Drawer.Viewport testID={testID?testID+'-viewport':undefined}/>
- <Dialog.Popup onLayout={onLayout} testID={testID} ref={props.ref} style={[styles.SheetPanel,props.style,{maxHeight}]}
+ <Dialog.Popup pointerEvents={open?'auto':'none'} onLayout={onLayout} testID={testID} ref={props.ref} style={[styles.SheetPanel,props.style,{maxHeight}]}
  render={view=><Animated.View {...view} onStartShouldSetResponder={undefined}
  style={[view.style,panelOpacity,{transform:[{translateY}]}]}/>}>
  <View style={[layout.header,{marginLeft:left,marginRight:right}]}>
