@@ -1,5 +1,6 @@
 import { forPlatform, type LibraryIR, type Output } from '@spec-ui/compiler'
 import { tokenSource, webStylesheet } from '@spec-ui/generator-shared'
+import { preview } from './adapters/reka-ui/preview.ts'
 import { control } from './control.ts'
 import { icon, iconSlot } from './icon.ts'
 import { model, theme } from './theme.ts'
@@ -15,7 +16,8 @@ export default {
       if (behavior.type === 'static') files[name + '.ts'] = icon(c, library.icons)
       else if (behavior.type === 'action' || behavior.type === 'toggle')
         files[name + '.ts'] = control(c)
-      else continue
+      else if (behavior.type === 'preview') files[name + '.ts'] = preview(c)
+      else throw Error('Unsupported web behavior: ' + behavior.type)
       if (c.parts.some((p) => p.type === 'Slot')) files['icon-slot.ts'] = iconSlot
       exports.push(
         `export {${name},type ${name}Props${name === 'Icon' ? ',type IconName,type IconSize,type IconColor' : ''}} from './${name}.js'`,
