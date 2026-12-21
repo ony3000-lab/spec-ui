@@ -13,7 +13,8 @@ export default {
     for (const c of library.components) {
       const { name, behavior } = c
       if (behavior.type === 'static') files[name + '.ts'] = icon(c, library.icons)
-      else if (behavior.type === 'action') files[name + '.ts'] = control(c)
+      else if (behavior.type === 'action' || behavior.type === 'toggle')
+        files[name + '.ts'] = control(c)
       else continue
       if (c.parts.some((p) => p.type === 'Slot')) files['icon-slot.ts'] = iconSlot
       exports.push(
