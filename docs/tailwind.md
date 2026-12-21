@@ -1,6 +1,6 @@
 # Tailwind CSS에서 Spec UI 토큰 사용하기
 
-`@spec-ui/tailwind`를 앱의 Tailwind 설정에 한 번 추가하면 `bg-sui-action-primary`, `p-sui-md` 같은 클래스를 일반 요소에 사용할 수 있습니다. 이 패키지는 React와 React Native 컴포넌트 패키지에 의존하지 않습니다.
+`@spec-ui/tailwind`를 앱의 Tailwind 설정에 한 번 추가하면 `bg-sui-action-primary`, `p-sui-md` 같은 클래스를 일반 요소에 사용할 수 있습니다. 이 패키지는 React, Vue, React Native 컴포넌트 패키지에 의존하지 않습니다.
 
 ## 설치
 
@@ -14,8 +14,8 @@ pnpm add -D ./spec-ui-tailwind-0.1.0.tgz
 
 | 환경                         | 추가할 설정                         | 검증 버전                             |
 | ---------------------------- | ----------------------------------- | ------------------------------------- |
-| React 웹 + Tailwind v3       | `@spec-ui/tailwind/v3-web` 프리셋   | Tailwind CSS 3.4.17                   |
-| React 웹 + Tailwind v4       | `@spec-ui/tailwind/v4.css` 가져오기 | Tailwind CSS 4.1.12                   |
+| React·Vue 웹 + Tailwind v3   | `@spec-ui/tailwind/v3-web` 프리셋   | Tailwind CSS 3.4.17                   |
+| React·Vue 웹 + Tailwind v4   | `@spec-ui/tailwind/v4.css` 가져오기 | Tailwind CSS 4.1.12                   |
 | React Native + NativeWind v2 | `@spec-ui/tailwind/v3` 프리셋       | NativeWind 2.0.11, Tailwind CSS 3.3.2 |
 
 ### Tailwind CSS v3
@@ -24,7 +24,7 @@ pnpm add -D ./spec-ui-tailwind-0.1.0.tgz
 
 ```js
 module.exports = {
-  content: ['./src/**/*.{js,ts,jsx,tsx}'],
+  content: ['./src/**/*.{js,ts,jsx,tsx,vue}'],
   presets: [require('@spec-ui/tailwind/v3-web')],
 }
 ```
@@ -105,7 +105,15 @@ function NativeWindTheme() {
 
 ## 같은 클래스 사용하기
 
-React 웹에서는 일반 HTML 요소에 적용합니다.
+React 웹에서는 일반 HTML 요소에 `className`을, [Vue](vue.md) 템플릿에서는 `class`를 사용합니다. Tailwind v3의 `content`에는 `.vue` 파일을 포함하세요.
+
+```vue
+<div class="rounded-sui-md bg-sui-action-primary p-sui-md">
+  <span class="typo-sui-body text-sui-action-label">저장</span>
+</div>
+```
+
+React에서도 같은 클래스를 사용합니다.
 
 ```tsx
 <div className="rounded-sui-md bg-sui-action-primary p-sui-md">
@@ -121,7 +129,7 @@ React Native에서 라이트 색상을 고정하는 예제입니다. NativeWind�
 </View>
 ```
 
-기본 테마에서 두 예제는 배경색 `#007765`, 안쪽 여백 16, 모서리 반경 10, 글자 크기 16, 줄 높이 22를 사용합니다. 컴포넌트 패키지를 함께 설치해도 `@spec-ui/react`의 스타일시트는 별도로 가져옵니다. `@spec-ui/react-native`의 컴포넌트는 기존 `style`을 지원합니다. `Text`에서 `className`을 사용하려면 [Babel 설정](#spec-ui-text와-nativewind-v2)을 추가하세요.
+기본 테마에서 위 예제는 배경색 `#007765`, 안쪽 여백 16, 모서리 반경 10, 글자 크기 16, 줄 높이 22를 사용합니다. 컴포넌트 패키지를 함께 설치해도 `@spec-ui/react/styles.css` 또는 `@spec-ui/vue/styles.css`는 별도로 가져옵니다. `@spec-ui/react-native`의 컴포넌트는 기존 `style`을 지원합니다. `Text`에서 `className`을 사용하려면 [Babel 설정](#spec-ui-text와-nativewind-v2)을 추가하세요.
 
 ### 타이포그래피 조합
 
@@ -237,13 +245,15 @@ Spec UI의 `TextProps`에는 `className`이 포함됩니다. 일반 React Native
 ```mermaid
 flowchart TD
     accTitle: 디자인 토큰과 Tailwind 설정의 생성 흐름
-    accDescr: 세 생성기가 같은 테마를 사용합니다. Tailwind 패키지는 v3 프리셋과 v4 CSS를 각각 필요한 앱에 제공합니다.
+    accDescr: 네 생성기가 같은 테마를 사용합니다. Tailwind 패키지는 v3 프리셋과 v4 CSS를 각각 필요한 앱에 제공합니다.
     Tokens["Design Tokens<br/>YAML"] --> Compiler["Compiler"]
     Compiler --> IR["Light + optional Dark"]
     IR --> WebGen["React Generator"]
+    IR --> VueGen["Vue Generator"]
     IR --> NativeGen["React Native Generator"]
     IR --> TailwindGen["Tailwind Generator"]
     WebGen --> Web["@spec-ui/react"]
+    VueGen --> VuePackage["@spec-ui/vue"]
     NativeGen --> Native["@spec-ui/react-native"]
     subgraph Package["@spec-ui/tailwind"]
         Preset["v3 · 정적 팔레트"]
@@ -253,9 +263,9 @@ flowchart TD
     TailwindGen --> Preset
     TailwindGen --> Theme
     TailwindGen --> WebPreset
-    WebPreset --> React3["React + Tailwind v3"]
+    WebPreset --> React3["React · Vue + Tailwind v3"]
     Preset --> NW["React Native + NativeWind v2"]
-    Theme --> React4["React + Tailwind v4"]
+    Theme --> React4["React · Vue + Tailwind v4"]
 ```
 
 저장소의 [테마 작성 규칙](themes.md)에 따라 `specs/tokens`의 공통 토큰이나 팔레트를 수정한 후 실행합니다.
@@ -267,6 +277,6 @@ pnpm spec check --target tailwind
 pnpm --filter @spec-ui/tailwind build
 ```
 
-개발 중에는 `pnpm spec watch --target tailwind`로 설정 파일과 타입 선언을 자동 갱신합니다. `pnpm build`는 두 컴포넌트 패키지와 Tailwind 설정을 함께 갱신합니다. 값은 빌드 시점에 결정되므로 설치 파일을 사용하는 앱에는 새 패키지를 설치한 뒤 앱의 스타일 빌드를 다시 실행하세요.
+개발 중에는 `pnpm spec watch --target tailwind`로 설정 파일과 타입 선언을 자동 갱신합니다. `pnpm build`는 세 컴포넌트 패키지와 Tailwind 설정을 함께 갱신합니다. 값은 빌드 시점에 결정되므로 설치 파일을 사용하는 앱에는 새 패키지를 설치한 뒤 앱의 스타일 빌드를 다시 실행하세요.
 
 `pnpm test`는 두 Tailwind 버전의 브라우저 계산 스타일과 NativeWind로 변환한 Text의 폰트 선택을 검증합니다. `pnpm verify:packages`는 별도 프로젝트에서 타입 선언과 설정을 확인하고 NativeWind를 사용하는 Expo 앱과 사용하지 않는 Expo 앱을 각각 빌드합니다.

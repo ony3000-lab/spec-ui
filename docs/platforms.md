@@ -6,12 +6,12 @@
 
 먼저 [어떤 UI 규칙을 Spec UI에서 관리할지](component-scope.md) 정한 뒤 지원 플랫폼을 선택하세요. 아래 `OpenSettings`는 플랫폼 지정 예제입니다. 실제 설정 화면으로 이동하는 처리는 앱에서 `Button`의 `onPress`에 연결할 수 있습니다.
 
-| YAML                       | `@spec-ui/react` | `@spec-ui/react-native` |
-| -------------------------- | ---------------- | ----------------------- |
-| `platforms` 생략           | 포함             | 포함                    |
-| `platforms: [web]`         | 포함             | 제외                    |
-| `platforms: [native]`      | 제외             | 포함                    |
-| `platforms: [web, native]` | 포함             | 포함                    |
+| YAML                       | `@spec-ui/react` | `@spec-ui/vue` | `@spec-ui/react-native` |
+| -------------------------- | ---------------- | -------------- | ----------------------- |
+| `platforms` 생략           | 포함             | 포함           | 포함                    |
+| `platforms: [web]`         | 포함             | 포함           | 제외                    |
+| `platforms: [native]`      | 제외             | 제외           | 포함                    |
+| `platforms: [web, native]` | 포함             | 포함           | 포함                    |
 
 기존 동작을 조합한 컴포넌트에도 같은 규칙을 적용합니다. 예를 들어 아래 사양을 `specs/components/open-settings.yaml`에 저장하면 네이티브 패키지에서만 `OpenSettings`와 `OpenSettingsProps`를 내보냅니다.
 
@@ -41,9 +41,9 @@ examples:
     props: { label: 설정 열기 }
 ```
 
-플랫폼 이름은 `web`과 `native`를 허용합니다. 빈 목록이나 중복된 값은 검증에 실패합니다. Icon을 슬롯이나 자산으로 사용하는 컴포넌트라면 Icon이 같은 플랫폼에서 제공되어야 합니다.
+플랫폼 이름은 `web`과 `native`를 허용합니다. `web`에 React와 Vue가 모두 포함됩니다. 빈 목록이나 중복된 값은 검증에 실패합니다. Icon을 슬롯이나 자산으로 사용하는 컴포넌트라면 Icon이 같은 플랫폼에서 제공되어야 합니다.
 
-`pnpm spec generate --target react-native`는 네이티브 생성기와 공통 카탈로그만 실행합니다. 어떤 생성기를 선택해도 컴파일러는 전체 사양을 검증합니다. 지원 플랫폼을 변경한 뒤에는 `pnpm build`로 모든 패키지를 새로 만들어 이전 플랫폼의 소스와 배포 파일까지 정리하세요.
+`pnpm spec generate --target vue`는 웹 사양에서 Vue 소스를 생성하고 공통 카탈로그를 갱신합니다. `pnpm spec generate --target react-native`는 네이티브 생성기와 공통 카탈로그만 실행합니다. 어떤 생성기를 선택해도 컴파일러는 전체 사양을 검증합니다. 지원 플랫폼을 변경한 뒤에는 `pnpm build`로 모든 패키지를 새로 만들어 이전 플랫폼의 소스와 배포 파일까지 정리하세요.
 
 ## 네이티브 Text
 
@@ -69,12 +69,22 @@ behavior:
   emit: openChange
 ```
 
-- 본문이 들어갈 위치에 `{ type: Content, id: body, source: $props.children }`을 배치합니다. 사양 예제에는 문자열을, 앱에서는 `ReactNode`를 전달합니다. 네이티브 시트는 문자열과 숫자를 `Text`로 감쌉니다.
-- `open`을 넘기면 앱이 열림 상태를 제어합니다. `onOpenChange(next)`에서 앱 상태를 갱신해야 화면이 바뀝니다. 콜백은 boolean 값 하나를 받습니다.
+- 본문이 들어갈 위치에 `{ type: Content, id: body, source: $props.children }`을 배치합니다. 사양 예제에는 문자열을, React와 React Native에서는 `children`에 `ReactNode`를, Vue에서는 기본 슬롯에 콘텐츠를 전달합니다. 네이티브 시트는 문자열과 숫자를 `Text`로 감쌉니다.
+- `open`을 넘기면 앱이 열림 상태를 제어합니다. React와 React Native에서는 `onOpenChange(next)`, Vue에서는 `@update:open`에서 앱 상태를 갱신해야 화면이 바뀝니다. 콜백은 boolean 값 하나를 받습니다.
 - `open`을 생략하면 컴포넌트가 열림 상태를 관리합니다. `defaultOpen`은 초기값이며 기본값은 `false`입니다. YAML 예제에 `open`과 `defaultOpen`을 함께 지정할 수 없습니다.
-- `content`는 본문용입니다. Button의 `startIcon`과 `endIcon`에는 계속 Icon 요소를 전달합니다.
+- `content`는 본문용입니다. Button의 `startIcon`과 `endIcon`에는 계속 Icon 요소를 전달합니다. Vue에서는 `#start-icon`과 `#end-icon`을 사용합니다.
 
 ## HoverCard 사용하기
+
+Vue에서는 다음처럼 `v-model:open`으로 열림 상태를 연결합니다. `open`은 `ref(false)`로 초기화할 수 있습니다. [Vue 통합 가이드](vue.md)에 전체 예제가 있습니다.
+
+```vue
+<HoverCard label="홍길동" href="/users/gildong" v-model:open="open">
+  프로덕트 디자이너
+</HoverCard>
+```
+
+React에서는 `open`과 `onOpenChange`를 사용합니다.
 
 ```tsx
 import { useState } from 'react'
@@ -182,7 +192,7 @@ pnpm verify:packages
 pnpm verify:light
 ```
 
-`generated/HoverCard.md`와 `generated/BottomSheet.md`에는 지원 플랫폼, 속성, 열림 상태와 접근성 안내가 있습니다. `generated/contracts.json`의 `platforms`와 `behavior`를 사용해 테스트와 예제를 선택합니다. 패키지 검증은 반대 플랫폼의 컴포넌트와 타입을 가져올 수 없는지 확인합니다.
+`generated/HoverCard.md`와 `generated/BottomSheet.md`에는 지원 플랫폼, 속성, 열림 상태와 접근성 안내가 있습니다. `generated/contracts.json`의 `platforms`와 `behavior`를 사용해 테스트와 예제를 선택합니다. React와 Vue는 같은 웹 계약을 실행합니다. 패키지 검증은 반대 플랫폼의 컴포넌트와 타입을 가져올 수 없는지 확인합니다.
 
 웹에서는 포인터 이동, Tab, Escape, 링크 이동과 테마 전환을 확인하세요. 네이티브 실기기에서는 긴 본문 스크롤과 드래그를 구분하고, 회전 시 여백, VoiceOver·TalkBack의 제목 안내와 닫기 버튼 접근, Android 뒤로가기를 확인하세요.
 

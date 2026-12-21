@@ -39,6 +39,7 @@ try {
       props: { label: 'Empty' },
       empty: true,
       behavior: 'action',
+      callback: 'onPress',
     }),
   )
   const empty = page.getByRole('button', { name: 'Empty' })

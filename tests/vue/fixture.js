@@ -8,19 +8,21 @@ import { example, preview } from './ssr.js'
 const current = shallowRef()
 const trial = createApp({ render: () => current.value })
 trial.mount('#root')
-window.mount = ({ component, props, behavior, empty }, key) => {
+window.mount = ({ component, props, behavior, callback, empty }, key) => {
   const library = component === 'SlotButton' ? slotFixture : controls
   const type = component === 'WeightButton' ? WeightButton : library[component]
-  const { children, startIcon, endIcon, ...attributes } = props
+  const attributes = {}
   const slots = {}
-  if (children !== undefined) slots.default = () => children
-  if (startIcon) slots['start-icon'] = () => h(library.Icon, startIcon.props)
-  if (endIcon) slots['end-icon'] = () => h(library.Icon, endIcon.props)
+  for (const [key, value] of Object.entries(props)) {
+    if (key === 'children') slots.default = () => value
+    else if (value?.component === 'Icon') {
+      const slot = key.replace(/[A-Z]/g, (char) => '-' + char.toLowerCase())
+      slots[slot] = () => h(library.Icon, value.props)
+    } else attributes[key] = value
+  }
   if (empty) slots['start-icon'] = () => [createCommentVNode('v-if'), ' ']
   window.calls = []
-  const event = { action: 'onPress', toggle: 'onUpdate:checked', preview: 'onUpdate:open' }[
-    behavior
-  ]
+  const event = { action: callback, toggle: 'onUpdate:checked', preview: 'onUpdate:open' }[behavior]
   if (event) attributes[event] = (...args) => window.calls.push(args)
   current.value = h(type, { key, id: 'target', class: 'extra', ...attributes }, slots)
   return nextTick()

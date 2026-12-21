@@ -98,7 +98,13 @@ styles:
 
 ### 앱에서 조합 사용
 
-`ThemeProvider` 하위에서 `useTheme().typography`를 읽으세요. 두 패키지는 사양의 이름을 키로 갖는 읽기 전용 `ThemeTypography`와 각 조합의 타입 `TypographyStyle`을 내보냅니다. 웹은 숫자 줄 높이를 배수로 해석하므로 훅에서 줄 높이만 `'28px'`처럼 제공합니다. 네이티브에서는 세 값 모두 숫자입니다.
+`ThemeProvider` 하위에서 `useTheme().typography`를 읽으세요. 세 패키지는 사양의 이름을 키로 갖는 읽기 전용 `ThemeTypography`와 각 조합의 타입 `TypographyStyle`을 내보냅니다. React 웹에서는 줄 높이에만 `px`가 붙습니다. Vue에서는 `:style`에 바로 쓸 수 있도록 세 길이 모두 `px`가 붙습니다. 네이티브에서는 세 값 모두 숫자입니다.
+
+[Vue 예제](vue.md#headingvue)처럼 `const { typography, tokens } = useTheme()`로 꺼낸 뒤 템플릿에서 사용합니다.
+
+```vue
+<h2 :style="[typography.heading, { fontWeight: tokens['font.weight.bold'] }]">주문 내역</h2>
+```
 
 ```tsx
 import { useTheme } from '@spec-ui/react'
@@ -159,7 +165,7 @@ tokens:
 
 ## 앱에서 선택
 
-React 웹에서는 `@spec-ui/react`와 `@spec-ui/react/styles.css`를 가져옵니다. React Native에서는 같은 이름의 컴포넌트와 훅을 `@spec-ui/react-native`에서 가져옵니다. 두 플랫폼 모두 `useTheme()`는 `ThemeProvider` 안에서 호출하세요. 기존 컴포넌트는 Provider 없이도 사용할 수 있습니다.
+React 웹에서는 `@spec-ui/react`와 `@spec-ui/react/styles.css`를 가져옵니다. Vue에서는 `@spec-ui/vue`와 `@spec-ui/vue/styles.css`를 사용합니다. React Native에서는 같은 이름의 컴포넌트와 훅을 `@spec-ui/react-native`에서 가져옵니다. `useTheme()`는 `ThemeProvider` 안에서 호출하세요. 기존 컴포넌트는 Provider 없이도 사용할 수 있습니다.
 
 ```tsx
 import { Button, ThemeProvider, useTheme } from '@spec-ui/react'
@@ -195,8 +201,10 @@ export function App() {
 
 `useTheme()`의 반환 타입은 `ThemeContextValue`입니다. `mode`는 요청한 `ThemeMode`를 유지하고, `tokens`는 실제 `resolvedTheme`에 해당하는 `ThemeTokens`를 제공합니다. 예를 들어 `tokens['action.primary']`로 현재 색상을 읽습니다. `availableThemes`에는 `'light'`와 빌드에 포함된 경우에만 `'dark'`가 들어갑니다. `system`은 선택 방식이므로 이 목록에 없습니다.
 
+Vue에서 `mode`, `resolvedTheme`, `tokens`는 읽기 전용 ref입니다. 구조 분해한 뒤 스크립트에서 `tokens.value['action.primary']`, 템플릿에서 `tokens['action.primary']`로 읽습니다. `availableThemes`와 `typography`는 `.value` 없이 사용합니다.
+
 - **비제어 방식**에서는 `defaultMode`로 초기값을 지정하고 `setMode`로 전환합니다. 기본값은 `light`입니다.
-- **제어 방식**에서는 아래처럼 `mode`를 전달합니다. `setMode`가 `onModeChange`에 새 모드를 요청하고 앱이 `mode`를 갱신할 때 적용됩니다. 운영체제 설정 변경은 요청 모드를 바꾸지 않습니다.
+- **제어 방식**에서는 Vue의 `<ThemeProvider v-model:mode="mode">` 또는 아래 React 예제처럼 `mode`를 전달합니다. `setMode`가 Vue의 `update:mode` 이벤트나 React의 `onModeChange` 콜백으로 변경을 요청하고 앱이 `mode`를 갱신할 때 적용됩니다. 운영체제 설정 변경은 요청 모드를 바꾸지 않습니다.
 - **중첩**할 때는 가장 가까운 Provider가 해당 영역을 제어합니다. 테마를 `key`로 사용하면 하위 컴포넌트가 다시 마운트되므로 상태와 포커스를 유지하려면 `mode`만 변경합니다.
 - **선택값 저장**은 앱에서 처리합니다. 사용자가 `system`을 선택했다면 `resolvedTheme` 대신 `mode`를 저장하세요.
 
@@ -214,7 +222,7 @@ return (
 
 ## 플랫폼 동작
 
-웹 Provider는 `display: contents`인 `div`에 요청한 `data-theme`를 씁니다. 전역 스타일만 바꾸려면 `<html data-theme="dark">`처럼 직접 지정해도 됩니다. DOM 속성은 CSS 변수에 적용되며 React Context 값을 갱신하지 않습니다. 중첩 영역에서는 안쪽 속성이 우선합니다.
+웹 Provider는 `display: contents`인 `div`에 요청한 `data-theme`를 씁니다. 전역 스타일만 바꾸려면 `<html data-theme="dark">`처럼 직접 지정해도 됩니다. DOM 속성은 CSS 변수에 적용되며 React Context나 Vue의 `useTheme()` 반환값을 갱신하지 않습니다. 중첩 영역에서는 안쪽 속성이 우선합니다.
 
 `system`에서는 CSS 미디어 쿼리가 첫 화면을 결정합니다. 서버와 hydration의 첫 렌더링에서 훅은 라이트를 반환하고 이후 `matchMedia`를 구독합니다. 첫 화면부터 배경색을 맞추려면 웹에서 `background: var(--sui-surface-canvas)`처럼 CSS 변수를 사용하세요.
 
@@ -336,6 +344,6 @@ pnpm verify:light
 
 `pnpm spec generate`는 소스를 생성하고 `pnpm build`는 생성과 패키지 빌드를 함께 수행합니다. `generated/tokens.json`은 라이트 값, `generated/themes.json`은 제공한 테마별 값입니다. `generated/typography.json`에는 세 속성을 숫자로 해석한 조합이 담깁니다. `pnpm spec watch`는 다크 파일의 추가, 수정, 삭제를 감지합니다.
 
-`pnpm verify:light`는 임시 복사본에서 다크 사양을 제외하고 회귀 테스트, 웹·Expo 예제 빌드, 세 패키지의 독립 설치와 소비 앱 빌드를 수행합니다. 실제 배포용 파일은 원하는 사양으로 `pnpm pack:ui`를 실행해 만드세요.
+`pnpm verify:light`는 임시 복사본에서 다크 사양을 제외하고 회귀 테스트, React 웹·Vue·Expo 예제 빌드, 네 패키지의 독립 설치와 소비 앱 빌드를 수행합니다. 실제 배포용 파일은 원하는 사양으로 `pnpm pack:ui`를 실행해 만드세요.
 
 [프로젝트 사용법](../README.md) · [생성 및 실행 구조](architecture.md)
