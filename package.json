@@ -15,9 +15,9 @@
     "web": "pnpm build && pnpm --filter @spec-ui/playground-web dev",
     "vue": "pnpm build && pnpm --filter @spec-ui/playground-vue dev",
     "native": "pnpm build && pnpm --filter @spec-ui/playground-native dev",
-    "pack:ui": "pnpm build && pnpm --filter @spec-ui/react --filter @spec-ui/react-native --filter @spec-ui/tailwind pack --pack-destination dist",
+    "pack:ui": "pnpm build && pnpm --filter @spec-ui/react --filter @spec-ui/react-native --filter @spec-ui/vue --filter @spec-ui/tailwind pack --pack-destination dist",
     "verify:light": "node tests/light-only.mjs",
-    "verify:packages": "pnpm pack:ui && node tests/tailwind/standalone.mjs && node tests/packages.mjs"
+    "verify:packages": "pnpm pack:ui && node tests/vue/standalone.mjs && node tests/tailwind/standalone.mjs && node tests/packages.mjs"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

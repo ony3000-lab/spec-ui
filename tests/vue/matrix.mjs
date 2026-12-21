@@ -4,6 +4,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import root from '../../package.json' with { type: 'json' }
 import tools from './package.json' with { type: 'json' }
 
 // Install outside the monorepo so pnpm cannot silently reuse the workspace's Vue peer.
@@ -27,7 +28,13 @@ export async function withConsumers(dependencies, check) {
           private: true,
           type: 'module',
           dependencies: { ...dependencies, vue },
-          devDependencies: { vite, typescript, 'vue-tsc': vueTsc, '@vitejs/plugin-vue': plugin },
+          devDependencies: {
+            '@types/node': root.devDependencies['@types/node'],
+            vite,
+            typescript,
+            'vue-tsc': vueTsc,
+            '@vitejs/plugin-vue': plugin,
+          },
         }),
       )
       run('install', '--prefer-offline', '--ignore-scripts', '--reporter=silent')

@@ -49,6 +49,8 @@ try {
     ['light'],
   )
   pnpm('--filter', '@spec-ui/playground-web', 'build', '--logLevel', 'error')
+  pnpm('--filter', '@spec-ui/playground-vue', 'build')
+  pnpm('--filter', '@spec-ui/test-vue', 'test:playground')
   pnpm('--filter', '@spec-ui/playground-native', 'build')
   pnpm('verify:packages')
 
@@ -69,7 +71,7 @@ try {
   const tokens = JSON.parse(readFileSync(join(cwd, 'generated/tokens.json'), 'utf8'))
   assert(!Object.hasOwn(tokens, 'font.weight.bold'))
   for (const key of Object.keys(overlayFallbacks)) assert(!Object.hasOwn(tokens, key))
-  pnpm('--filter', '@spec-ui/contracts', 'test')
+  pnpm('--filter', '@spec-ui/contracts', '--filter', '@spec-ui/test-vue', 'test')
 } finally {
   rmSync(cwd, { recursive: true, force: true })
 }
