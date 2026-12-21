@@ -11,7 +11,12 @@ import {
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { format } from 'prettier'
-import { compile, type Generator, type Output } from '@spec-ui/compiler'
+import {
+  compile,
+  generatorTargets as targets,
+  type Generator,
+  type Output,
+} from '@spec-ui/compiler'
 import { catalog } from './catalog.ts'
 
 const {
@@ -19,11 +24,10 @@ const {
   values: { target },
 } = parseArgs({ allowPositionals: true, options: { target: { type: 'string' } } })
 const [command] = positionals
-const targets = ['react', 'react-native', 'tailwind']
 if (
   positionals.length !== 1 ||
   !['generate', 'check', 'validate', 'watch'].includes(command) ||
-  (target !== undefined && !targets.includes(target))
+  (target !== undefined && !targets.some((name) => name === target))
 ) {
   console.error(`Usage: pnpm spec validate|generate|check|watch [--target ${targets.join('|')}]`)
   process.exit(1)
@@ -46,9 +50,9 @@ function sync(dir: string, files: Output) {
   for (const name of changes) writeFileSync(join(dir, name), files[name])
   for (const name of stale) {
     unlinkSync(join(dir, name))
-    if (command === 'watch' && dir.startsWith('packages/') && name.endsWith('.tsx')) {
+    if (command === 'watch' && dir.startsWith('packages/') && /\.tsx?$/.test(name)) {
       for (const ext of ['.js', '.d.ts']) {
-        const output = join(dir, '../dist', name.slice(0, -4) + ext)
+        const output = join(dir, '../dist', name.replace(/\.tsx?$/, ext))
         if (existsSync(output)) unlinkSync(output)
       }
     }

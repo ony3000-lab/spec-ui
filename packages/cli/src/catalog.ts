@@ -1,4 +1,31 @@
-import { eventName, propName, tokenValues, type LibraryIR } from '@spec-ui/compiler'
+import {
+  eventName,
+  propName,
+  tokenValues,
+  type ComponentIR,
+  type LibraryIR,
+} from '@spec-ui/compiler'
+import { kebab } from '../../generator-vue/src/props.ts'
+
+function vueGuide(c: ComponentIR) {
+  if (!c.platforms.includes('web')) return []
+  const lines = ['## Vue', '`import { ' + c.name + " } from '@spec-ui/vue'`"]
+  const b = c.behavior
+  if (b.type === 'action') lines.push(`- \`@${b.emit}\` 이벤트는 인자 없이 한 번 전달합니다.`)
+  if (b.type === 'preview' || b.type === 'toggle') {
+    const model = propName(b.type === 'toggle' ? b.checked : b.open)
+    const initial = propName(b.type === 'toggle' ? b.defaultChecked : b.defaultOpen)
+    lines.push(
+      `- \`v-model:${model}\` 또는 \`:${model}\`와 \`@update:${model}\`를 사용합니다. 비제어 방식은 \`:${kebab(initial)}\`로 초기화합니다.`,
+    )
+  }
+  for (const [name, prop] of Object.entries(c.props)) {
+    if (prop.type === 'slot')
+      lines.push(`- \`${name}\`은 \`#${kebab(name)}\` 슬롯에 \`Icon\`으로 전달합니다.`)
+    if (prop.type === 'content') lines.push('- `children`은 기본 슬롯에 전달합니다.')
+  }
+  return lines
+}
 
 export function catalog({ components, theme, themes, typography, icons }: LibraryIR) {
   const files: Record<string, string> = {}
@@ -14,7 +41,9 @@ export function catalog({ components, theme, themes, typography, icons }: Librar
         '# ' + c.name,
         c.description ?? '',
         '지원 플랫폼 · ' + c.platforms.join(', '),
-        '## Props',
+        '## ' +
+          c.platforms.map((p) => (p === 'web' ? 'React' : 'React Native')).join(' 및 ') +
+          ' 속성',
         [
           '| 이름 | 타입 | 기본값 |',
           '|---|---|---|',
@@ -34,6 +63,7 @@ export function catalog({ components, theme, themes, typography, icons }: Librar
                 : 'title은 시트의 접근성 이름입니다. triggerLabel을 생략하면 외부 버튼에서 open을 제어하세요.',
             ]
           : []),
+        ...vueGuide(c),
         '## 예제',
         ...c.examples.map((example) => example.name + '\n\n    ' + JSON.stringify(example.props)),
       ].join('\n\n') + '\n'

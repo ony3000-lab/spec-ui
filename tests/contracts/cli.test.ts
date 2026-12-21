@@ -7,6 +7,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { resolve, join } from 'node:path'
 import {
   readdirSync,
+  symlinkSync,
   mkdtempSync,
   rmSync,
   cpSync,
@@ -51,11 +52,22 @@ test('targeted generation, drift detection, cleanup and validation failure', (t)
   assert.equal(result.status, 0, result.stderr)
   assert(!existsSync(join(cwd, 'packages/react-native/generated')))
   assert(!existsSync(join(cwd, 'packages/tailwind/generated')))
+  assert(!existsSync(join(cwd, 'packages/vue/generated')))
   const button = join(cwd, 'packages/react/generated/Button.tsx')
   const stale = join(cwd, 'packages/react/generated/Removed.tsx')
   const source = readFileSync(button, 'utf8')
   writeFileSync(stale, 'old')
   writeFileSync(button, 'changed')
+  for (const command of ['validate', 'generate', 'check']) {
+    const result = run(command, '--target', 'vue')
+    assert.equal(result.status, 0, result.stderr)
+  }
+  assert(!existsSync(join(cwd, 'packages/react-native/generated')))
+  assert(!existsSync(join(cwd, 'packages/tailwind/generated')))
+  assert.equal(readFileSync(button, 'utf8'), 'changed')
+  const vueButton = join(cwd, 'packages/vue/generated/Button.ts')
+  writeFileSync(vueButton, 'changed')
+  assert.equal(run('check', '--target', 'vue').status, 1)
   assert.equal(run('check', '--target', 'react').status, 1)
   assert.equal(readFileSync(button, 'utf8'), 'changed')
   assert.equal(run('generate').status, 0)
@@ -86,6 +98,7 @@ test('targeted generation, drift detection, cleanup and validation failure', (t)
   assert.equal(run('generate').status, 0)
   for (const path of [
     'react/generated/styles.css',
+    'vue/generated/styles.css',
     'react-native/generated/tokens.ts',
     'tailwind/generated/v3.cjs',
     'tailwind/generated/v4.css',
@@ -178,6 +191,92 @@ test(
   },
 )
 
+test(
+  'watch --target vue compiles a new YAML control and prunes it from source, types and dist',
+  { timeout: 30000 },
+  async (t) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'spec-ui-vue-watch-'))
+    for (const path of [
+      'specs',
+      'package.json',
+      'pnpm-workspace.yaml',
+      'packages/vue/package.json',
+      'packages/vue/tsconfig.json',
+    ]) {
+      cpSync(path, join(cwd, path), { recursive: true })
+    }
+    const dir = join(cwd, 'packages/vue')
+    symlinkSync(resolve('node_modules'), join(cwd, 'node_modules'), 'dir')
+    symlinkSync(resolve('packages/vue/node_modules'), join(dir, 'node_modules'), 'dir')
+    const spec = join(cwd, 'specs/components/notice.yaml')
+    const child = spawn(
+      process.execPath,
+      [resolve('packages/cli/src/index.ts'), 'watch', '--target', 'vue'],
+      { cwd, stdio: ['ignore', 'pipe', 'inherit'] },
+    )
+    t.after(async () => {
+      if (child.exitCode === null && child.signalCode === null) {
+        const exit = once(child, 'exit')
+        child.kill()
+        await exit
+      }
+      rmSync(cwd, { force: true, recursive: true })
+    })
+    let step = 0
+    for await (const line of createInterface({ input: child.stdout })) {
+      if (!line.startsWith('watch:')) continue
+      for (const name of ['react', 'react-native', 'tailwind'])
+        assert(!existsSync(join(cwd, 'packages', name)))
+      const exists = step === 1
+      for (const path of [
+        'generated/Notice.ts',
+        'dist/Notice.js',
+        'dist/Notice.d.ts',
+        '../../generated/Notice.md',
+      ])
+        assert.equal(existsSync(join(dir, path)), exists, path)
+      for (const path of [
+        'generated/index.ts',
+        'dist/index.js',
+        'dist/index.d.ts',
+        'dist/styles.css',
+      ])
+        assert.equal(readFileSync(join(dir, path), 'utf8').includes('Notice'), exists, path)
+      if (step === 0)
+        writeFileSync(
+          spec,
+          `
+version: 1
+name: Notice
+platforms: [web]
+props:
+  title: {type: string, required: true}
+  blocked: {type: boolean, default: false}
+behavior: {type: action, emit: confirm, disabled: $props.blocked}
+events: {confirm: {payload: void}}
+accessibility: {role: button, label: $props.title}
+structure:
+  type: Action
+  id: frame
+  children:
+    - type: Box
+      id: content
+      children:
+        - {type: Text, id: title, content: $props.title, styles: {typography: $typography.label}}
+examples:
+  - {name: 기본, props: {title: 확인}}
+`,
+        )
+      else if (step === 1) {
+        assert.match(readFileSync(join(dir, 'dist/Notice.d.ts'), 'utf8'), /onConfirm/)
+        rmSync(spec)
+      } else return
+      step++
+    }
+    assert.fail('watch ended before pruning Vue outputs')
+  },
+)
+
 test('legacy light.yaml alone supports all targets and malformed palettes fail before writing', (t) => {
   const cwd = mkdtempSync(join(tmpdir(), 'spec-ui-legacy-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
@@ -201,6 +300,7 @@ test('legacy light.yaml alone supports all targets and malformed palettes fail b
   }
   for (const file of [
     'react/generated/styles.css',
+    'vue/generated/styles.css',
     'tailwind/generated/v4.css',
     'tailwind/generated/v3-web.cjs',
   ]) {
@@ -212,6 +312,7 @@ test('legacy light.yaml alone supports all targets and malformed palettes fail b
       [
         'generated',
         'packages/react/generated',
+        'packages/vue/generated',
         'packages/react-native/generated',
         'packages/tailwind/generated',
       ].flatMap((dir) =>
@@ -227,6 +328,7 @@ test('legacy light.yaml alone supports all targets and malformed palettes fail b
   const both = outputs()
   for (const file of [
     'react/generated/styles.css',
+    'vue/generated/styles.css',
     'react-native/generated/tokens.ts',
     'tailwind/generated/v4.css',
   ]) {

@@ -1,4 +1,4 @@
-import { forPlatform, type LibraryIR, type Output } from '@spec-ui/compiler'
+import { forPlatform, type Generator, type Output } from '@spec-ui/compiler'
 import { tokenSource, webStylesheet } from '@spec-ui/generator-shared'
 import { preview } from './adapters/reka-ui/preview.ts'
 import { control } from './control.ts'
@@ -7,7 +7,7 @@ import { model, theme } from './theme.ts'
 
 export default {
   target: 'vue',
-  generate(source: LibraryIR): Output {
+  generate(source) {
     const library = forPlatform(source, 'web')
     const files: Output = {}
     const exports: string[] = []
@@ -40,4 +40,4 @@ export default {
       }),
     }
   },
-}
+} satisfies Generator

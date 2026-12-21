@@ -2,8 +2,9 @@ import { propName } from './validate.ts'
 import type { ComponentIR, LibraryIR, Platform, Part, Styles } from './types.ts'
 
 export type Output = Record<string, string>
+export const generatorTargets = ['react', 'react-native', 'vue', 'tailwind'] as const
 export interface Generator {
-  target: 'react' | 'react-native' | 'tailwind'
+  target: (typeof generatorTargets)[number]
   validate?(library: LibraryIR): void
   generate(library: LibraryIR): Output
 }

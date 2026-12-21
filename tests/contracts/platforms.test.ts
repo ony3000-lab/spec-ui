@@ -1,3 +1,4 @@
+import vue from '../../packages/generator-vue/src/index.ts'
 import web from '../../packages/generator-react/src/index.ts'
 import native from '../../packages/generator-react-native/src/index.ts'
 import { catalog } from '../../packages/cli/src/catalog.ts'
@@ -44,7 +45,17 @@ test('platform filtering covers styles, implementation, exports and contract met
   const ir = compile(dir)
   assert.doesNotMatch(JSON.stringify(web.generate(ir)), /sui-Switch|SwitchProps|Switch\.tsx/)
   assert(Object.hasOwn(native.generate(ir), 'Switch.tsx'))
+  const output = vue.generate(ir)
+  assert.doesNotMatch(
+    JSON.stringify(output),
+    /sui-Switch|SwitchProps|Switch\.ts|BottomSheet|react-native|@base-ui/,
+  )
+  assert(Object.hasOwn(output, 'HoverCard.ts'))
   const files = catalog(ir)
+  assert.match(files['Button.md'], /@press/)
+  assert.match(files['Button.md'], /#start-icon/)
+  assert.match(files['HoverCard.md'], /v-model:open/)
+  assert.doesNotMatch(files['Switch.md'], /## Vue/)
   assert.match(files['Switch.md'], /지원 플랫폼 · native/)
   const item = JSON.parse(files['contracts.json']).find(
     (c: { component: string }) => c.component === 'Switch',
