@@ -1,13 +1,29 @@
 import { forPlatform, type LibraryIR, type Output } from '@spec-ui/compiler'
 import { tokenSource, webStylesheet } from '@spec-ui/generator-shared'
+import { control } from './control.ts'
+import { icon, iconSlot } from './icon.ts'
 import { model, theme } from './theme.ts'
 
 export default {
   target: 'vue',
   generate(source: LibraryIR): Output {
     const library = forPlatform(source, 'web')
+    const files: Output = {}
+    const exports: string[] = []
+    for (const c of library.components) {
+      const { name, behavior } = c
+      if (behavior.type === 'static') files[name + '.ts'] = icon(c, library.icons)
+      else if (behavior.type === 'action') files[name + '.ts'] = control(c)
+      else continue
+      if (c.parts.some((p) => p.type === 'Slot')) files['icon-slot.ts'] = iconSlot
+      exports.push(
+        `export {${name},type ${name}Props${name === 'Icon' ? ',type IconName,type IconSize,type IconColor' : ''}} from './${name}.js'`,
+      )
+    }
     return {
+      ...files,
       'index.ts': `
+        ${exports.join('\n')}
         export {ThemeProvider,useTheme,type ThemeProviderProps,type ThemeContextValue} from './theme.js'
         export type {ThemeTokens,ThemeMode,ResolvedTheme,TypographyStyle,ThemeTypography} from './tokens.js'
       `,
