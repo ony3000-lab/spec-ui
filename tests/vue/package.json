@@ -4,9 +4,11 @@
   "type": "module",
   "scripts": {
     "test:compat": "node compatibility.mjs",
-    "test:generator": "node generator.mjs"
+    "test:generator": "node generator.mjs",
+    "test": "node generator.mjs && node web.mjs"
   },
   "devDependencies": {
+    "@spec-ui/vue": "workspace:*",
     "@vitejs/plugin-vue": "6.1.2",
     "playwright": "1.56.1",
     "reka-ui": "2.11.0",

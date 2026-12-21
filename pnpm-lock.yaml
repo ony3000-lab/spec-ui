@@ -294,6 +294,9 @@ importers:
 
   tests/vue:
     devDependencies:
+      '@spec-ui/vue':
+        specifier: workspace:*
+        version: link:../../packages/vue
       '@vitejs/plugin-vue':
         specifier: 6.1.2
         version: 6.1.2(vite@7.3.5(@types/node@24.10.1)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.8.3))(vue@3.5.48(typescript@6.0.3))

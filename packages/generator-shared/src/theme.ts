@@ -12,12 +12,22 @@ const tokenTypes: Record<Token['type'], string> = {
 
 export function tokenSource(
   { themes: { light, dark }, typography }: LibraryIR,
-  platform: 'web' | 'native',
+  target: 'react' | 'react-native' | 'vue',
 ) {
-  const native = platform === 'native'
-  // DOM styles need a CSS length for line-height. Native expects a number.
+  const native = target === 'react-native'
+  const lengthType = target === 'vue' ? 'string' : 'number'
+  // Vue serializes numeric inline styles without units. React adds px except for line-height.
   const styles = Object.entries(typography).map(([name, value]) => {
-    const style = native ? value : { ...value, lineHeight: value.lineHeight + 'px' }
+    const style =
+      target === 'vue'
+        ? {
+            fontSize: value.fontSize + 'px',
+            lineHeight: value.lineHeight + 'px',
+            letterSpacing: value.letterSpacing + 'px',
+          }
+        : native
+          ? value
+          : { ...value, lineHeight: value.lineHeight + 'px' }
     return `${JSON.stringify(name)}: Object.freeze(${JSON.stringify(style)})`
   })
   const fields = Object.keys(light.tokens).map(
@@ -28,9 +38,9 @@ export function tokenSource(
       export type ThemeMode=ResolvedTheme|'system'
       export interface ThemeTokens { ${fields.join('\n')} }
       export interface TypographyStyle {
-        readonly fontSize: number
+        readonly fontSize: ${lengthType}
         readonly lineHeight: ${native ? 'number' : 'string'}
-        readonly letterSpacing: number
+        readonly letterSpacing: ${lengthType}
       }
       export type ThemeTypography = Readonly<Record<${
         Object.keys(typography)
@@ -49,7 +59,7 @@ export function tokenSource(
 export function themeFiles(library: LibraryIR, platform: 'web' | 'native') {
   const native = platform === 'native'
   return {
-    'tokens.ts': tokenSource(library, platform),
+    'tokens.ts': tokenSource(library, native ? 'react-native' : 'react'),
     'theme.tsx': `
       'use client'
       import {createContext,useContext,useCallback,useMemo,useState,type ReactNode} from 'react'

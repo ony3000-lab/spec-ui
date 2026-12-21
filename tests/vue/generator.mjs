@@ -20,7 +20,7 @@ try {
     assert.equal(files['styles.css'].includes('prefers-color-scheme'), dark)
     writeFileSync(
       join(root, 'index.html'),
-      '<div id="app"></div><script type="module" src="/app.js"></script>',
+      '<!doctype html><div id="app"></div><script type="module" src="/app.js"></script>',
     )
     writeFileSync(
       join(root, 'app.js'),

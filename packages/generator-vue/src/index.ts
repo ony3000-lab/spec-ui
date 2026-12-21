@@ -30,7 +30,7 @@ export default {
         export {ThemeProvider,useTheme,type ThemeProviderProps,type ThemeContextValue} from './theme.js'
         export type {ThemeTokens,ThemeMode,ResolvedTheme,TypographyStyle,ThemeTypography} from './tokens.js'
       `,
-      'tokens.ts': tokenSource(library, 'web'),
+      'tokens.ts': tokenSource(library, 'vue'),
       'model.ts': model,
       'theme.ts': theme,
       'styles.css': webStylesheet(library, {

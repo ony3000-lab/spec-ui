@@ -1,10 +1,5 @@
 import assert from 'node:assert/strict'
-import { createElement as h } from 'react'
-import { renderToString } from 'react-dom/server'
-import * as UI from '@spec-ui/react'
-
-export async function previewContracts(page, cases, themes, rgb) {
-  assert.equal(UI.BottomSheet, undefined)
+export async function previewContracts(page, cases, themes, rgb, html) {
   assert(cases.length > 0)
   const popup = page.locator('.sui-HoverCard__popup')
   const positioner = page.locator('.sui-HoverCard__positioner')
@@ -77,27 +72,14 @@ export async function previewContracts(page, cases, themes, rgb) {
   await page.evaluate(() =>
     window.mount({ component: 'Button', props: { label: 'Other' } }, 'spacer'),
   )
-  const html = renderToString(
-    h(
-      UI.ThemeProvider,
-      { mode: 'light' },
-      h(
-        'section',
-        { id: 'scope' },
-        h(
-          UI.HoverCard,
-          { label: 'Profile', href: '#profile', openDelay: 0, closeDelay: 0 },
-          'Preview',
-        ),
-      ),
-    ),
-  )
   assert.match(html, /<a .*href="#profile"/)
   await page.evaluate((html) => window.hydratePreview(html), html)
   await page.waitForFunction(() => window.previewLink() instanceof HTMLAnchorElement)
   assert.deepEqual(await page.evaluate(() => window.previewErrors), [])
-  await page.getByRole('link', { name: 'Profile' }).hover()
+  const profile = page.getByRole('link', { name: 'Profile' })
+  await profile.focus()
   await show()
+  const original = await popup.elementHandle()
   const color = (mode) => rgb((themes[mode] ?? themes.light)['surface.raised'] ?? '#ffffff')
   assert.equal(await bg(), color('light'))
   await page.evaluate(() => window.setPreviewTheme('dark'))
@@ -110,6 +92,9 @@ export async function previewContracts(page, cases, themes, rgb) {
     () => document.querySelector('.sui-HoverCard__positioner')?.dataset.theme === 'light',
   )
   assert.equal(await bg(), color('light'))
+  assert(await profile.evaluate((el) => el === document.activeElement))
+  assert(await popup.evaluate((el, before) => el === before, original))
+  await original.dispose()
   await page.evaluate(() => window.removePreview())
   await hide()
   console.log('HoverCard: contracts, delays, collision, navigation, SSR and portal scopes passed')
