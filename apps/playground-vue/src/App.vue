@@ -68,11 +68,11 @@ const version = ref(0)
         </button>
       </div>
       <div :key="version" class="grid">
+        <Preview />
+        <Typography />
+        <Gallery />
         <Controls kind="Button" />
         <Controls kind="Switch" />
-        <Preview />
-        <Gallery />
-        <Typography />
       </div>
       <footer>
         <span>{{ resolvedTheme === 'light' ? 'Light' : 'Dark' }} theme</span>

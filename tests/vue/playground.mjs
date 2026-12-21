@@ -21,6 +21,13 @@ try {
   const theme = group('테마')
   const control = page.getByRole('switch')
   await control.waitFor()
+  assert.deepEqual(await page.locator('.grid > article h2').allTextContents(), [
+    'HoverCard',
+    'Typography',
+    'Icon',
+    'Button',
+    'Switch',
+  ])
   assert.equal(await theme.count(), themes.dark ? 1 : 0)
   assert.equal(await page.locator('.sui-Button svg').count(), 2)
   await button('다운로드').click()
@@ -71,8 +78,11 @@ try {
   )
   await button('초기화').click()
   assert(!(await control.isChecked()))
-  await page.locator('summary').first().click()
-  await page.getByText('#start-icon', { exact: false }).waitFor()
+  const buttonPanel = page.getByRole('article').filter({
+    has: page.getByRole('heading', { name: 'Button', exact: true }),
+  })
+  await buttonPanel.locator('summary').click()
+  await buttonPanel.getByText('#start-icon', { exact: false }).waitFor()
   for (const width of [1360, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 860 })
     assert(
