@@ -1,5 +1,5 @@
-import { overlayFallbacks, tokenKey, value, type ComponentIR, type Part } from '@spec-ui/compiler'
-import { variable, publicProps } from '@spec-ui/generator-shared'
+import { value, type ComponentIR } from '@spec-ui/compiler'
+import { publicProps } from '@spec-ui/generator-shared'
 
 export function preview(c: ComponentIR) {
   const name = c.name
@@ -45,27 +45,4 @@ return <Card.Root open={props.open} defaultOpen={props.open===undefined?${prop('
  <Card.Portal><Panel anchor={anchor} side={${prop('side')}} align={${prop('align')}}>{props.children}</Panel></Card.Portal>
 </Card.Root>
 }`
-}
-
-function declarations(part: Part) {
-  return Object.entries(part.styles ?? {})
-    .map(([key, ref]) => {
-      const token = tokenKey(ref)
-      const fallback = overlayFallbacks[token]?.value
-      const v = `var(${variable(token)}${fallback === undefined ? '' : ', ' + fallback})`
-      const property =
-        key === 'radius' ? 'border-radius' : key.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase())
-      return `${property}:${v};`
-    })
-    .join('')
-}
-
-export function previewStyles(c: ComponentIR) {
-  const root = '.sui-' + c.name
-  const [, trigger, popup, body] = c.parts
-  return `${root}{text-decoration:underline;text-underline-offset:0.2em;${declarations(trigger)}}
- ${root}:focus-visible{outline:2px solid var(--sui-focus-ring, Highlight);outline-offset:3px}
- ${root}__positioner{z-index:1000;max-width:var(--available-width)}
- ${root}__popup{box-sizing:border-box;border:1px solid;max-width:min(22rem,calc(100vw - 24px),var(--available-width));overflow-wrap:anywhere;box-shadow:0 8px 28px rgb(0 0 0 / 14%);${declarations(popup)}}
- ${root}__body{${declarations(body)}}`
 }
