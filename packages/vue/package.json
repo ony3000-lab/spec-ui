@@ -1,0 +1,33 @@
+{
+  "name": "@spec-ui/vue",
+  "version": "0.1.0",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && pnpm run compile",
+    "compile": "tsc --noEmitOnError -p tsconfig.json && cp generated/styles.css dist/styles.css"
+  },
+  "dependencies": {
+    "reka-ui": "2.11.0"
+  },
+  "peerDependencies": {
+    "vue": ">=3.5.0 <4"
+  },
+  "devDependencies": {
+    "vue": "3.5.48"
+  }
+}

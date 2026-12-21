@@ -10,7 +10,7 @@ import {
 } from '@spec-ui/compiler'
 
 export { webStylesheet } from './web-styles.ts'
-export { themeFiles } from './theme.ts'
+export { themeFiles, tokenSource } from './theme.ts'
 
 const union = (values: readonly unknown[]) => values.map((v) => JSON.stringify(v)).join(' | ')
 

@@ -1,0 +1,10 @@
+{
+  "name": "@spec-ui/generator-vue",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@spec-ui/compiler": "workspace:*",
+    "@spec-ui/generator-shared": "workspace:*"
+  }
+}

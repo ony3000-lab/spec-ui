@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:compat": "node compatibility.mjs"
+    "test:compat": "node compatibility.mjs",
+    "test:generator": "node generator.mjs"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "6.1.2",

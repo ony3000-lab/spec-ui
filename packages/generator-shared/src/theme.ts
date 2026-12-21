@@ -10,12 +10,12 @@ const tokenTypes: Record<Token['type'], string> = {
   fontWeight: fontWeights.join(' | '),
 }
 
-export function themeFiles(
+export function tokenSource(
   { themes: { light, dark }, typography }: LibraryIR,
   platform: 'web' | 'native',
 ) {
   const native = platform === 'native'
-  // React DOM treats numeric line-height as a multiplier. Native expects a length.
+  // DOM styles need a CSS length for line-height. Native expects a number.
   const styles = Object.entries(typography).map(([name, value]) => {
     const style = native ? value : { ...value, lineHeight: value.lineHeight + 'px' }
     return `${JSON.stringify(name)}: Object.freeze(${JSON.stringify(style)})`
@@ -23,8 +23,7 @@ export function themeFiles(
   const fields = Object.keys(light.tokens).map(
     (k) => `readonly ${JSON.stringify(k)}: ${tokenTypes[light.tokens[k].type]}`,
   )
-  return {
-    'tokens.ts': `
+  return `
       export type ResolvedTheme='light'|'dark'
       export type ThemeMode=ResolvedTheme|'system'
       export interface ThemeTokens { ${fields.join('\n')} }
@@ -44,7 +43,13 @@ export function themeFiles(
         light: tokens, dark: ${dark ? JSON.stringify(tokenValues(dark)) : 'tokens'}
       }
       export const availableThemes:readonly ResolvedTheme[]=Object.freeze(${dark ? "['light','dark']" : "['light']"} as const)
-    `,
+    `
+}
+
+export function themeFiles(library: LibraryIR, platform: 'web' | 'native') {
+  const native = platform === 'native'
+  return {
+    'tokens.ts': tokenSource(library, platform),
     'theme.tsx': `
       'use client'
       import {createContext,useContext,useCallback,useMemo,useState,type ReactNode} from 'react'
