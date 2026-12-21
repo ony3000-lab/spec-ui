@@ -13,7 +13,7 @@ export { stylesheet } from './styles.ts'
 export function component(c: ComponentIR, icons: IconAsset[]) {
   const b = c.behavior
   if (b.type === 'preview') return preview(c)
-  if ('open' in b || b.type === 'text') throw Error('Unsupported web behavior: ' + b.type)
+  if ('open' in b || b.type === 'text') throw Error('Unsupported behavior for React: ' + b.type)
   if (b.type === 'static')
     return `'use client'
     import {isValidElement,cloneElement,type ReactElement} from 'react'

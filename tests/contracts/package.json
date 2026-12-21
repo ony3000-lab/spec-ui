@@ -2,7 +2,7 @@
   "name": "@spec-ui/contracts",
   "private": true,
   "scripts": {
-    "test": "node build-fixtures.mjs && node web.mjs && jest --runInBand --watchman=false"
+    "test": "node build-fixtures.mjs && node react.mjs && jest --runInBand --watchman=false"
   },
   "devDependencies": {
     "@spec-ui/react": "workspace:*",

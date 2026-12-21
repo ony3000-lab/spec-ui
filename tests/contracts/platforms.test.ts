@@ -1,5 +1,5 @@
 import vue from '../../packages/generator-vue/src/index.ts'
-import web from '../../packages/generator-react/src/index.ts'
+import react from '../../packages/generator-react/src/index.ts'
 import native from '../../packages/generator-react-native/src/index.ts'
 import { catalog } from '../../packages/cli/src/catalog.ts'
 import { test } from 'node:test'
@@ -43,7 +43,7 @@ test('platform filtering covers styles, implementation, exports and contract met
   const { dir, set } = fixture(t)
   set('Switch', ['native'])
   const ir = compile(dir)
-  assert.doesNotMatch(JSON.stringify(web.generate(ir)), /sui-Switch|SwitchProps|Switch\.tsx/)
+  assert.doesNotMatch(JSON.stringify(react.generate(ir)), /sui-Switch|SwitchProps|Switch\.tsx/)
   assert(Object.hasOwn(native.generate(ir), 'Switch.tsx'))
   const output = vue.generate(ir)
   assert.doesNotMatch(

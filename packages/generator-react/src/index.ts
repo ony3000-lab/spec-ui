@@ -8,7 +8,7 @@ export default {
     const library = forPlatform(source, 'web')
     return {
       'index.ts': indexSource(library),
-      ...themeFiles(library, 'web'),
+      ...themeFiles(library, 'react'),
       'styles.css': stylesheet(library),
       ...Object.fromEntries(
         library.components.map((c) => [c.name + '.tsx', component(c, library.icons)]),

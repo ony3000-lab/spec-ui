@@ -56,15 +56,15 @@ export function tokenSource(
     `
 }
 
-export function themeFiles(library: LibraryIR, platform: 'web' | 'native') {
-  const native = platform === 'native'
+export function themeFiles(library: LibraryIR, target: 'react' | 'react-native') {
+  const native = target === 'react-native'
   return {
-    'tokens.ts': tokenSource(library, native ? 'react-native' : 'react'),
+    'tokens.ts': tokenSource(library, target),
     'theme.tsx': `
       'use client'
       import {createContext,useContext,useCallback,useMemo,useState,type ReactNode} from 'react'
       import {availableThemes,palettes,typography,type ThemeTypography,type ResolvedTheme,type ThemeMode,type ThemeTokens} from './tokens.js'
-      ${native ? "import {useColorScheme as useSystemTheme} from 'react-native'" : webSystemHook}
+      ${native ? "import {useColorScheme as useSystemTheme} from 'react-native'" : reactSystemHook}
       ${native ? nativeFonts : ''}
 
       export interface ThemeProviderProps {
@@ -136,7 +136,7 @@ const nativeFonts = `
 `
 
 // Keep the server snapshot stable. CSS handles the first system-mode paint.
-const webSystemHook = `
+const reactSystemHook = `
   import {useSyncExternalStore} from 'react'
   const preference = '(prefers-color-scheme: dark)'
   function subscribe(listener:()=>void) {

@@ -4,7 +4,7 @@ import { mkdtempSync, cpSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { compile, validateComponent } from '../../packages/compiler/src/index.ts'
-import web from '../../packages/generator-react/src/index.ts'
+import react from '../../packages/generator-react/src/index.ts'
 import native from '../../packages/generator-react-native/src/index.ts'
 
 test('bindings, roles, variants, tokens and states are validated before generation', () => {
@@ -95,7 +95,7 @@ examples:
   for (const file of ['base.yaml', 'dark.yaml']) rmSync(join(dir, 'tokens', file), { force: true })
   writeFileSync(join(dir, 'tokens', 'light.yaml'), JSON.stringify(theme))
   const ir = compile(dir)
-  for (const generator of [web, native]) {
+  for (const generator of [react, native]) {
     const files: Record<string, string> = generator.generate(ir)
     assert.deepEqual(generator.generate(compile(dir)), files)
     assert.match(files['index.ts'], /SendProps/)
@@ -104,7 +104,7 @@ examples:
     assert.match(JSON.stringify(files), /#123456/)
     assert.doesNotMatch(
       JSON.stringify(files),
-      generator === web ? /@limonify|react-native/ : /@base-ui|react-dom/,
+      generator === react ? /@limonify|react-native/ : /@base-ui|react-dom/,
     )
   }
 })

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { compile, validateComponent, type Component } from '../../packages/compiler/src/index.ts'
 import { catalog } from '../../packages/cli/src/catalog.ts'
-import web from '../../packages/generator-react/src/index.ts'
+import react from '../../packages/generator-react/src/index.ts'
 import native from '../../packages/generator-react-native/src/index.ts'
 
 test('text binds native content without introducing a control event', () => {
@@ -17,7 +17,7 @@ test('text binds native content without introducing a control event', () => {
   assert.equal(example.label, example.props.children)
   assert.equal(example.behavior, 'text')
   assert(!('callback' in example))
-  assert(!Object.hasOwn(web.generate(ir), 'Text.tsx'))
+  assert(!Object.hasOwn(react.generate(ir), 'Text.tsx'))
   assert.match(native.generate(ir)['index.ts'], /Text, type TextProps/)
   const invalid = (patch: Partial<Component>, reason: RegExp) =>
     assert.throws(() => validateComponent({ ...c, ...patch }, ir.theme), reason)
