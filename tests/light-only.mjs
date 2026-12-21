@@ -48,7 +48,7 @@ try {
     Object.keys(JSON.parse(readFileSync(join(cwd, 'generated/themes.json'), 'utf8'))),
     ['light'],
   )
-  pnpm('--filter', '@spec-ui/playground-web', 'build', '--logLevel', 'error')
+  pnpm('--filter', '@spec-ui/playground-react', 'build', '--logLevel', 'error')
   pnpm('--filter', '@spec-ui/playground-vue', 'build')
   pnpm('--filter', '@spec-ui/test-vue', 'test:playground')
   pnpm('--filter', '@spec-ui/playground-native', 'build')

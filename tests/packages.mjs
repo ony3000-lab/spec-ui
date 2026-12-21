@@ -15,7 +15,7 @@ for (const scenario of ['react', 'react-native', 'nativewind']) {
   const overlay = native ? 'BottomSheet' : 'HoverCard'
   const other = native ? 'HoverCard' : 'BottomSheet'
   const lib = read(`packages/${target}/package.json`)
-  const playground = read('apps/playground-' + (native ? 'native' : 'web') + '/package.json')
+  const playground = read('apps/playground-' + (native ? 'native' : 'react') + '/package.json')
   const wind = read('tests/nativewind/package.json').devDependencies
   const tailwind = read('packages/tailwind/package.json')
   const archive = resolve(`dist/spec-ui-${target}-${lib.version}.tgz`)
@@ -101,7 +101,7 @@ for (const scenario of ['react', 'react-native', 'nativewind']) {
       import type {Text} from '${lib.name}'
       // @ts-expect-error TextProps is native-only.
       import type {TextProps} from '${lib.name}'
-      // @ts-expect-error The web package has no native font map.
+      // @ts-expect-error The React package has no native font map.
       import type {ThemeFonts} from '${lib.name}'
       // @ts-expect-error Only the native provider accepts fonts.
       const nativeFonts=<ThemeProvider fonts={{regular:'Regular'}}><Button label="Save"/></ThemeProvider>`

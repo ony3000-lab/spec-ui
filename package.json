@@ -12,7 +12,7 @@
     "format": "prettier --write packages/*/src tests apps",
     "build": "pnpm spec generate && pnpm --filter @spec-ui/react --filter @spec-ui/react-native --filter @spec-ui/vue --filter @spec-ui/tailwind run build",
     "test": "pnpm typecheck && pnpm build && pnpm spec check && node --test packages/compiler/src/*.test.ts tests/contracts/*.test.ts && pnpm --filter @spec-ui/contracts test && pnpm --filter @spec-ui/test-vue --filter @spec-ui/test-tailwind --filter @spec-ui/test-nativewind test",
-    "web": "pnpm build && pnpm --filter @spec-ui/playground-web dev",
+    "react": "pnpm build && pnpm --filter @spec-ui/playground-react dev",
     "vue": "pnpm build && pnpm --filter @spec-ui/playground-vue dev",
     "native": "pnpm build && pnpm --filter @spec-ui/playground-native dev",
     "pack:ui": "pnpm build && pnpm --filter @spec-ui/react --filter @spec-ui/react-native --filter @spec-ui/vue --filter @spec-ui/tailwind pack --pack-destination dist",

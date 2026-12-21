@@ -1,5 +1,5 @@
 {
-  "name": "@spec-ui/playground-web",
+  "name": "@spec-ui/playground-react",
   "private": true,
   "type": "module",
   "scripts": {

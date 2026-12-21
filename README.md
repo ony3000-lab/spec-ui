@@ -28,10 +28,10 @@ Node.js 24.22.0과 pnpm 10.15.0을 사용합니다. 프로젝트 루트에서 �
 nvm use
 pnpm install --frozen-lockfile
 pnpm build
-pnpm web
+pnpm react
 ```
 
-`pnpm web`으로 React, `pnpm vue`로 Vue, `pnpm native`로 Expo 플레이그라운드를 시작합니다. 동시에 비교하려면 별도 터미널에서 실행하세요. Expo에서는 SDK 58과 호환되는 Expo Go 또는 개발 빌드를 사용하세요.
+`pnpm react`로 React, `pnpm vue`로 Vue, `pnpm native`로 Expo 플레이그라운드를 시작합니다. 동시에 비교하려면 별도 터미널에서 실행하세요. Expo에서는 SDK 58과 호환되는 Expo Go 또는 개발 빌드를 사용하세요.
 
 다크 사양이 있으면 세 예제에서 Light, Dark, System을 선택할 수 있습니다. 웹에서 HoverCard의 위치와 정렬을 바꾸고 Expo에서 BottomSheet의 기본 버튼, 외부 제어와 긴 본문을 비교하세요. 갤러리에서 아이콘 크기와 색상을 바꾸고 선택된 SVG 파일명을 확인할 수 있습니다. 버튼의 아이콘 배치와 크기, 스위치 제어 방식에 따른 결과, 이벤트 횟수와 프레임워크별 사용 코드를 확인할 수 있습니다.
 
