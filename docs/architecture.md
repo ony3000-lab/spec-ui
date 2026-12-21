@@ -31,7 +31,7 @@ flowchart TD
 
     Compiler["Compiler<br/>파싱 · 테마 병합 · 검증"] --> IR["Library IR<br/>platforms · themes · typography · icons"]
 
-    IR --> WebFilter["platforms · web"] --> WebGen["React Generator"]
+    IR --> WebFilter["platforms · web"] --> ReactGen["React Generator"]
     WebFilter --> VueGen["Vue Generator"]
     IR --> NativeFilter["platforms · native"] --> NativeGen["React Native Generator"]
     IR --> Catalog["Catalog Generator"]
@@ -39,13 +39,13 @@ flowchart TD
     TailwindGen --> Tailwind["@spec-ui/tailwind"]
 
     Shared["Shared Generator<br/>토큰 타입 · CSS · 벡터 JSX"]
-    Shared -.-> WebGen & VueGen & NativeGen & TailwindGen
+    Shared -.-> ReactGen & VueGen & NativeGen & TailwindGen
 
-    WebGen --> WebAdapter["Base UI Adapter"]
+    ReactGen --> ReactAdapter["Base UI Adapter"]
     VueGen --> VueAdapter["Reka UI Adapter"]
     NativeGen --> NativeAdapter["Zest UI Adapter"]
 
-    WebAdapter --> Web["@spec-ui/react<br/>공통 + HoverCard"]
+    ReactAdapter --> ReactPkg["@spec-ui/react<br/>공통 + HoverCard"]
     VueAdapter --> VuePkg["@spec-ui/vue<br/>공통 + HoverCard"]
     NativeAdapter --> Native["@spec-ui/react-native<br/>공통 + BottomSheet · Text"]
 
@@ -53,7 +53,7 @@ flowchart TD
     Catalog --> Contracts["Contract Cases<br/>platforms · behavior"]
     Catalog --> Gallery["Icon Catalog"]
 
-    Web --> Tests["Contract Tests"]
+    ReactPkg --> Tests["Contract Tests"]
     VuePkg --> Tests
     Native --> Tests
     Contracts --> Tests
@@ -68,7 +68,7 @@ flowchart TD
 ### 사양에서 패키지까지
 
 1. **입력과 검증** — [컴포넌트 YAML](../specs/components)은 구조, 동작, 접근성, 예제를 정의합니다. [테마 YAML](../specs/tokens)은 스타일 값과 토큰 간 참조를, [SVG 원본](../specs/assets/icons)은 아이콘의 모양을 제공합니다. 컴파일러는 YAML을 [JSON Schema](../specs/schemas)로 검사한 뒤 속성 바인딩, 슬롯 타입, 토큰과 자산 참조를 검증합니다.
-2. **공통 중간 표현** — 컴파일러는 [테마 해석기](../packages/compiler/src/theme.ts)에서 선택 파일 `base.yaml`을 필수 `light.yaml` 및 선택 파일 `dark.yaml`과 각각 병합합니다. 병합 후 각 테마에서 참조를 해석하고 SVG를 벡터 노드로 변환합니다. [LibraryIR](../packages/compiler/src/types.ts)은 검증된 컴포넌트, 테마 집합 `themes`, 공통 타이포그래피 조합 `typography`, 아이콘을 담습니다. 컴파일러는 컴포넌트 스타일의 조합 참조를 글자 크기·줄 높이·자간 토큰 참조로 펼칩니다. `theme`은 기존과 같이 `themes.light`를 가리키고 `themes.dark`는 다크 사양이 있을 때만 존재합니다. 플랫폼별 어댑터가 이 데이터를 읽어 웹에서는 `Action`을 Base UI의 Button으로, 네이티브에서는 Zest UI의 Button으로 구현합니다.
+2. **공통 중간 표현** — 컴파일러는 [테마 해석기](../packages/compiler/src/theme.ts)에서 선택 파일 `base.yaml`을 필수 `light.yaml` 및 선택 파일 `dark.yaml`과 각각 병합합니다. 병합 후 각 테마에서 참조를 해석하고 SVG를 벡터 노드로 변환합니다. [LibraryIR](../packages/compiler/src/types.ts)은 검증된 컴포넌트, 테마 집합 `themes`, 공통 타이포그래피 조합 `typography`, 아이콘을 담습니다. 컴파일러는 컴포넌트 스타일의 조합 참조를 글자 크기·줄 높이·자간 토큰 참조로 펼칩니다. `theme`은 기존과 같이 `themes.light`를 가리키고 `themes.dark`는 다크 사양이 있을 때만 존재합니다. 같은 `Action`을 React는 Base UI의 `Button`으로, Vue는 HTML `button`으로, React Native는 Zest UI의 `Button`으로 구현합니다.
 3. **소스 생성** — `pnpm spec generate`는 각 플랫폼 패키지의 `generated/`에 TypeScript 소스(`.ts`, `.tsx`)를 씁니다. React와 React Native는 `theme.tsx`, Vue는 `theme.ts`를 생성합니다. 세 패키지 모두 `tokens.ts`를 생성하며 두 웹 패키지는 CSS 규칙을 공유합니다. `--target`으로 특정 패키지만 선택해도 공통 문서와 사례는 함께 갱신합니다.
 4. **패키지 빌드** — `pnpm build`는 소스 생성 후 세 컴포넌트 패키지의 TypeScript를 컴파일합니다. 각 패키지의 `dist/`에 JavaScript와 타입 선언을 출력하며, 웹에는 CSS도 복사합니다. Tailwind 패키지는 생성된 `v3.cjs`, `v3.d.cts`, `v3-web.cjs`, `v3-web.d.cts`, `v4.css`를 `dist/`로 복사합니다.
 
@@ -89,7 +89,7 @@ flowchart TD
 
 ## 애플리케이션 실행 구조
 
-React 웹 앱은 `@spec-ui/react`, Vue 앱은 `@spec-ui/vue`와 각각의 `styles.css`를 가져옵니다. 네이티브 앱은 `@spec-ui/react-native`를 사용합니다. 웹 패키지는 서로 독립적이며 [같은 브라우저 계약 테스트](../tests/contracts/web-cases.mjs)로 동작을 확인합니다.
+React 웹 앱은 `@spec-ui/react`, Vue 앱은 `@spec-ui/vue`와 각각의 `styles.css`를 가져옵니다. 네이티브 앱은 `@spec-ui/react-native`를 사용합니다. 두 웹 패키지는 서로 독립적입니다. [React 테스트](../tests/contracts/react.mjs)와 [Vue 테스트](../tests/vue/web.mjs)는 [공통 브라우저 계약](../tests/contracts/web-cases.mjs)으로 동작을 검증합니다.
 
 ```mermaid
 flowchart TD
@@ -97,10 +97,10 @@ flowchart TD
     accDescr: React 앱은 Base UI, Vue 앱은 Reka UI를 사용합니다. 두 웹 앱은 CSS와 SVG로 표시하고 네이티브는 Zest UI와 StyleSheet, Context, react-native-svg를 사용합니다.
     subgraph Web["웹"]
         direction LR
-        WebApp["React Application"] --> WebPackage["@spec-ui/react"]
+        ReactApp["React Application"] --> ReactPackage["@spec-ui/react"]
         VueApp["Vue Application"] --> VuePackage["@spec-ui/vue"]
-        WebPackage --> BaseUI["Base UI<br/>Button · Switch · PreviewCard"]
-        WebPackage --> Assets["data-theme · CSS 변수<br/>Inline SVG"]
+        ReactPackage --> BaseUI["Base UI<br/>Button · Switch · PreviewCard"]
+        ReactPackage --> Assets["data-theme · CSS 변수<br/>Inline SVG"]
         VuePackage --> Assets
         VuePackage --> Button["HTML button"]
         VuePackage --> RekaUI["Reka UI<br/>Switch · HoverCard"]
@@ -154,12 +154,12 @@ flowchart TD
 | [`@spec-ui/cli`](../packages/cli)                                       | 검증, 생성, 변경 감지, 생성 결과 비교를 조율합니다.                              | 컴파일러를 호출하고 선택한 생성기를 동적으로 불러옵니다.                                                                                           |
 | [`@spec-ui/compiler`](../packages/compiler)                             | 사양과 자산을 검증하고 공통 IR을 만듭니다.                                       | `yaml`, `ajv`, `saxes`, `svg-pathdata`                                                                                                             |
 | [`@spec-ui/generator-shared`](../packages/generator-shared)             | 공개 속성 타입, 내보내기 코드, 테마 API, CSS 범위, 슬롯과 벡터 JSX를 생성합니다. | 컴파일러의 IR 타입과 공통 함수                                                                                                                     |
-| [`@spec-ui/generator-react`](../packages/generator-react)               | Base UI 어댑터로 웹 컴포넌트와 CSS를 생성합니다.                                 | 컴파일러, 공통 생성기                                                                                                                              |
+| [`@spec-ui/generator-react`](../packages/generator-react)               | Base UI 어댑터로 React 컴포넌트와 CSS를 생성합니다.                              | 컴파일러, 공통 생성기                                                                                                                              |
 | [`@spec-ui/generator-vue`](../packages/generator-vue)                   | 웹 사양에서 Vue 렌더 함수, 슬롯, 이벤트, 테마와 CSS를 생성합니다.                | 컴파일러, 공통 생성기                                                                                                                              |
 | [`@spec-ui/generator-react-native`](../packages/generator-react-native) | Zest UI 어댑터로 네이티브 컴포넌트와 스타일을 생성합니다.                        | 컴파일러, 공통 생성기                                                                                                                              |
 | [`@spec-ui/generator-tailwind`](../packages/generator-tailwind)         | 토큰을 유틸리티 이름에 연결하고 이름 충돌을 검사합니다.                          | 컴파일러의 테마 IR과 공통 생성기의 CSS 범위                                                                                                        |
 | [`@spec-ui/tailwind`](../packages/tailwind)                             | v3 정적·웹 프리셋, 타입 선언, v4 테마 CSS를 제공합니다.                          | 런타임 의존성이 없습니다.                                                                                                                          |
-| [`@spec-ui/react`](../packages/react)                                   | 웹 앱에 컴포넌트, 타입, CSS를 제공합니다.                                        | `@base-ui/react`에 의존하며 앱에서 React와 React DOM을 제공합니다.                                                                                 |
+| [`@spec-ui/react`](../packages/react)                                   | React 앱에 컴포넌트, 타입, CSS를 제공합니다.                                     | `@base-ui/react`에 의존하며 앱에서 React와 React DOM을 제공합니다.                                                                                 |
 | [`@spec-ui/vue`](../packages/vue)                                       | Vue 앱에 컴포넌트, 타입, CSS를 제공합니다.                                       | `reka-ui` 2.11.0에 의존하며 앱이 Vue 3.5.0 이상 3.x를 제공합니다.                                                                                  |
 | [`@spec-ui/react-native`](../packages/react-native)                     | 네이티브 앱에 컴포넌트와 타입을 제공합니다.                                      | `@limonify/zest-ui`에 의존하며 앱에서 React, React Native, Gesture Handler, `react-native-svg`, `react-native-safe-area-context` 5.x를 제공합니다. |
 

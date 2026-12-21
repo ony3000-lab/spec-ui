@@ -39,6 +39,7 @@ pnpm react
 | ------------------------------------------ | --------------------------------------------------------------------------------- |
 | `pnpm spec validate`                       | 모든 사양의 스키마, 참조, 타입, 동작 검증                                         |
 | `pnpm spec generate`                       | 컴포넌트 소스, Tailwind 설정, 문서, 테스트 사례 생성                              |
+| `pnpm spec generate --target react`        | 공통 문서·사례와 React 웹 소스만 생성                                             |
 | `pnpm spec generate --target react-native` | 공통 문서·사례와 네이티브 소스만 생성                                             |
 | `pnpm spec generate --target vue`          | 공통 문서·사례와 Vue 웹 소스만 생성                                               |
 | `pnpm spec check`                          | 재생성 결과와 현재 생성 파일 비교. 차이가 있으면 수정 없이 실패                   |
@@ -106,7 +107,7 @@ import { Button, Icon, IconButton, Switch, Text } from '@spec-ui/react-native'
 ### 플랫폼 전용 API
 
 ```tsx
-// 웹
+// React
 import { HoverCard } from '@spec-ui/react'
 import '@spec-ui/react/styles.css'
 
@@ -121,7 +122,7 @@ export function ProfileLink() {
 ```
 
 ```tsx
-// 네이티브
+// React Native
 import { BottomSheet, Switch } from '@spec-ui/react-native'
 
 export function Preferences() {

@@ -109,7 +109,7 @@ styles:
 ```tsx
 import { useTheme } from '@spec-ui/react'
 
-function WebTitle() {
+function ReactTitle() {
   const { typography, tokens } = useTheme()
   return (
     <h2 style={{ ...typography.heading, fontWeight: tokens['font.weight.bold'] }}>주문 내역</h2>

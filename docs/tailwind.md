@@ -52,7 +52,7 @@ module.exports = {
 
 공유 CSS의 [`@theme inline` 선언](https://tailwindcss.com/docs/theme#sharing-across-projects)이 기본 테마에 변수를 추가합니다. 예를 들어 `--color-sui-action-primary`에서 `bg-sui-action-primary`와 `text-sui-action-primary`를 사용할 수 있습니다.
 
-`v3-web`과 `v4.css` 모두 같은 클래스로 색상을 전환합니다. 아래 예제의 `system`을 `light`나 `dark`로 바꾸거나, `html` 또는 상위 요소에서 지정하세요. `@spec-ui/react`를 함께 사용한다면 [ThemeProvider](themes.md)가 이 속성을 설정합니다.
+`v3-web`과 `v4.css` 모두 같은 클래스로 색상을 전환합니다. 아래 예제의 `system`을 `light`나 `dark`로 바꾸거나, `html` 또는 상위 요소에서 지정하세요. `@spec-ui/react`와 `@spec-ui/vue`의 [ThemeProvider](themes.md)도 이 속성을 설정합니다.
 
 ```html
 <section data-theme="system" class="bg-sui-surface-canvas text-sui-content-default">
@@ -248,11 +248,11 @@ flowchart TD
     accDescr: 네 생성기가 같은 테마를 사용합니다. Tailwind 패키지는 v3 프리셋과 v4 CSS를 각각 필요한 앱에 제공합니다.
     Tokens["Design Tokens<br/>YAML"] --> Compiler["Compiler"]
     Compiler --> IR["Light + optional Dark"]
-    IR --> WebGen["React Generator"]
+    IR --> ReactGen["React Generator"]
     IR --> VueGen["Vue Generator"]
     IR --> NativeGen["React Native Generator"]
     IR --> TailwindGen["Tailwind Generator"]
-    WebGen --> Web["@spec-ui/react"]
+    ReactGen --> ReactPackage["@spec-ui/react"]
     VueGen --> VuePackage["@spec-ui/vue"]
     NativeGen --> Native["@spec-ui/react-native"]
     subgraph Package["@spec-ui/tailwind"]
@@ -263,9 +263,9 @@ flowchart TD
     TailwindGen --> Preset
     TailwindGen --> Theme
     TailwindGen --> WebPreset
-    WebPreset --> React3["React · Vue + Tailwind v3"]
+    WebPreset --> WebAppsV3["React · Vue + Tailwind v3"]
     Preset --> NW["React Native + NativeWind v2"]
-    Theme --> React4["React · Vue + Tailwind v4"]
+    Theme --> WebAppsV4["React · Vue + Tailwind v4"]
 ```
 
 저장소의 [테마 작성 규칙](themes.md)에 따라 `specs/tokens`의 공통 토큰이나 팔레트를 수정한 후 실행합니다.
