@@ -5,6 +5,7 @@
   "scripts": {
     "test:compat": "node compatibility.mjs",
     "test:generator": "node generator.mjs",
+    "test:playground": "node playground.mjs",
     "test": "node generator.mjs && node web.mjs"
   },
   "devDependencies": {

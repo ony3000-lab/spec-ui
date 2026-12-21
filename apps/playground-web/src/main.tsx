@@ -24,7 +24,7 @@ import {
   type Kind,
   type Sample,
 } from '../../examples'
-import './app.css'
+import '../../web-playground.css'
 
 function Preview({ kind, sample }: { kind: Kind; sample: Sample<IconProps> }) {
   const { label, disabled, size, checked, defaultChecked, startIcon, endIcon } = sample.props

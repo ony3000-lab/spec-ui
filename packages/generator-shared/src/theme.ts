@@ -37,7 +37,7 @@ export function tokenSource(
       export type ResolvedTheme='light'|'dark'
       export type ThemeMode=ResolvedTheme|'system'
       export interface ThemeTokens { ${fields.join('\n')} }
-      export interface TypographyStyle {
+      export ${target === 'vue' ? 'type TypographyStyle =' : 'interface TypographyStyle'} {
         readonly fontSize: ${lengthType}
         readonly lineHeight: ${native ? 'number' : 'string'}
         readonly letterSpacing: ${lengthType}

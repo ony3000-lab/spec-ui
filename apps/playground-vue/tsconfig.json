@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "target": "ES2022",
+    "strict": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": false,
+    "types": ["vite/client"]
+  },
+  "vueCompilerOptions": { "strictTemplates": true },
+  "include": ["src"]
+}
