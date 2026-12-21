@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import tools from './package.json' with { type: 'json' }
+
+// Install outside the monorepo so pnpm cannot silently reuse the workspace's Vue peer.
+export async function withConsumers(dependencies, check) {
+  const {
+    vue: latest,
+    vite,
+    typescript,
+    'vue-tsc': vueTsc,
+    '@vitejs/plugin-vue': plugin,
+  } = tools.devDependencies
+  for (const vue of new Set(['3.5.0', latest])) {
+    const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'spec-ui-vue-')))
+    const write = (name, text) => writeFileSync(join(cwd, name), text)
+    const run = (...args) =>
+      execFileSync('pnpm', args, { cwd, stdio: 'inherit', env: { ...process.env, CI: '1' } })
+    try {
+      write(
+        'package.json',
+        JSON.stringify({
+          private: true,
+          type: 'module',
+          dependencies: { ...dependencies, vue },
+          devDependencies: { vite, typescript, 'vue-tsc': vueTsc, '@vitejs/plugin-vue': plugin },
+        }),
+      )
+      run('install', '--prefer-offline', '--ignore-scripts', '--reporter=silent')
+      const resolveFromApp = createRequire(join(cwd, 'package.json'))
+      assert.equal(resolveFromApp('vue').version, vue)
+      await check({ cwd, vue, write, run, resolveFromApp })
+    } finally {
+      rmSync(cwd, { recursive: true, force: true })
+    }
+  }
+}
