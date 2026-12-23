@@ -2,40 +2,44 @@
 version: 1
 name: base
 typography:
-  caption:
-    fontSize: $tokens.font.size.xs
-    lineHeight: $tokens.font.lineHeight.xs
-    letterSpacing: $tokens.font.letterSpacing.normal
   body:
     fontSize: $tokens.font.size.base
     lineHeight: $tokens.font.lineHeight.base
     letterSpacing: $tokens.font.letterSpacing.normal
-  label:
-    fontSize: $tokens.font.size.sm
-    lineHeight: $tokens.font.lineHeight.sm
+  caption:
+    fontSize: $tokens.font.size.xs
+    lineHeight: $tokens.font.lineHeight.xs
     letterSpacing: $tokens.font.letterSpacing.normal
   heading:
     fontSize: $tokens.font.size.xl
     lineHeight: $tokens.font.lineHeight.xl
     letterSpacing: $tokens.font.letterSpacing.tight
+  label:
+    fontSize: $tokens.font.size.sm
+    lineHeight: $tokens.font.lineHeight.sm
+    letterSpacing: $tokens.font.letterSpacing.normal
 
 tokens:
+  action.labelWeight: { type: fontWeight, value: $tokens.font.weight.semibold }
+
+  color.slate: { type: color, value: '#687782' }
   color.teal: { type: color, value: '#007765' }
   color.tealDark: { type: color, value: '#00584B' }
   color.white: { type: color, value: '#FFFFFF' }
-  color.slate: { type: color, value: '#687782' }
-  switch.on: { type: color, value: $tokens.action.primary }
-  switch.width: { type: dimension, value: 48 }
-  switch.height: { type: dimension, value: 28 }
-  switch.inset: { type: dimension, value: 3 }
-  switch.diameter: { type: dimension, value: 22 }
-  switch.travel: { type: dimension, value: 20 }
-  radius.md: { type: dimension, value: 10 }
-  radius.round: { type: dimension, value: 999 }
-  spacing.md: { type: dimension, value: 16 }
+
   control.sm: { type: dimension, value: 36 }
   control.md: { type: dimension, value: 44 }
   control.lg: { type: dimension, value: 52 }
+
+  font.letterSpacing.tight: { type: letterSpacing, value: -0.4 }
+  font.letterSpacing.normal: { type: letterSpacing, value: 0 }
+  font.letterSpacing.wide: { type: letterSpacing, value: 0.4 }
+
+  font.lineHeight.xs: { type: lineHeight, value: 16 }
+  font.lineHeight.sm: { type: lineHeight, value: 20 }
+  font.lineHeight.base: { type: lineHeight, value: 22 }
+  font.lineHeight.lg: { type: lineHeight, value: 26 }
+  font.lineHeight.xl: { type: lineHeight, value: 28 }
 
   font.size.xs: { type: fontSize, value: 12 }
   font.size.sm: { type: fontSize, value: 14 }
@@ -44,26 +48,31 @@ tokens:
   font.size.xl: { type: fontSize, value: 20 }
   font.size.sheetTitle: { type: fontSize, value: 19 }
 
-  font.lineHeight.xs: { type: lineHeight, value: 16 }
-  font.lineHeight.sm: { type: lineHeight, value: 20 }
-  font.lineHeight.base: { type: lineHeight, value: 22 }
-  font.lineHeight.lg: { type: lineHeight, value: 26 }
-  font.lineHeight.xl: { type: lineHeight, value: 28 }
-
-  font.letterSpacing.tight: { type: letterSpacing, value: -0.4 }
-  font.letterSpacing.normal: { type: letterSpacing, value: 0 }
-  font.letterSpacing.wide: { type: letterSpacing, value: 0.4 }
-
   font.weight.regular: { type: fontWeight, value: 400 }
   font.weight.medium: { type: fontWeight, value: 500 }
   font.weight.semibold: { type: fontWeight, value: 600 }
   font.weight.bold: { type: fontWeight, value: 700 }
+
   heading.weight: { type: fontWeight, value: $tokens.font.weight.bold }
-  action.labelWeight: { type: fontWeight, value: $tokens.font.weight.semibold }
-  opacity.disabled: { type: opacity, value: 0.45 }
-  spacing.sm: { type: dimension, value: 8 }
+
   icon.color.default: { type: color, value: $tokens.content.default }
-  icon.color.primary: { type: color, value: $tokens.action.primary }
   icon.color.inverse: { type: color, value: $tokens.action.label }
-  overlay.backdrop: { type: color, value: '#061916' }
+  icon.color.primary: { type: color, value: $tokens.action.primary }
+
   opacity.backdrop: { type: opacity, value: 0.52 }
+  opacity.disabled: { type: opacity, value: 0.45 }
+
+  overlay.backdrop: { type: color, value: '#061916' }
+
+  radius.md: { type: dimension, value: 10 }
+  radius.round: { type: dimension, value: 999 }
+
+  spacing.sm: { type: dimension, value: 8 }
+  spacing.md: { type: dimension, value: 16 }
+
+  switch.diameter: { type: dimension, value: 22 }
+  switch.height: { type: dimension, value: 28 }
+  switch.inset: { type: dimension, value: 3 }
+  switch.on: { type: color, value: $tokens.action.primary }
+  switch.travel: { type: dimension, value: 20 }
+  switch.width: { type: dimension, value: 48 }

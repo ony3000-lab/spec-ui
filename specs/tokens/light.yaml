@@ -2,19 +2,25 @@
 version: 1
 name: light
 tokens:
-  surface.canvas: { type: color, value: '#F6F8F7' }
-  surface.raised: { type: color, value: $tokens.color.white }
-  content.default: { type: color, value: '#162E2B' }
-  content.muted: { type: color, value: '#536C68' }
-  border.default: { type: color, value: '#D7E0DD' }
-  focus.ring: { type: color, value: $tokens.color.tealDark }
-  action.primary: { type: color, value: $tokens.color.teal }
-  action.pressed: { type: color, value: $tokens.color.tealDark }
-  action.label: { type: color, value: $tokens.color.white }
-  action.labelPressed: { type: color, value: '#BDF5E2' }
   action.accentPressed: { type: color, value: '#FDE58C' }
   action.disabled: { type: color, value: '#E3EBE9' }
+  action.label: { type: color, value: $tokens.color.white }
   action.labelDisabled: { type: color, value: '#506561' }
+  action.labelPressed: { type: color, value: '#BDF5E2' }
+  action.pressed: { type: color, value: $tokens.color.tealDark }
+  action.primary: { type: color, value: $tokens.color.teal }
+
+  border.default: { type: color, value: '#D7E0DD' }
+
+  content.default: { type: color, value: '#162E2B' }
+  content.muted: { type: color, value: '#536C68' }
+
+  focus.ring: { type: color, value: $tokens.color.tealDark }
+
+  icon.color.muted: { type: color, value: $tokens.color.slate }
+
+  surface.canvas: { type: color, value: '#F6F8F7' }
+  surface.raised: { type: color, value: $tokens.color.white }
+
   switch.off: { type: color, value: $tokens.color.slate }
   switch.thumb: { type: color, value: $tokens.color.white }
-  icon.color.muted: { type: color, value: $tokens.color.slate }
