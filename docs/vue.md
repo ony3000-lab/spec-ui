@@ -2,6 +2,8 @@
 
 Vue 3.5.0 이상 3.x에서 `@spec-ui/vue`를 사용합니다. [웹 사양](platforms.md)을 React와 공유하며, Vue 패키지에는 `Button`, `IconButton`, `Switch`, `Icon`, `HoverCard`가 들어 있습니다.
 
+서버에서 렌더링한다면 [속성 이름 처리 관련 보안 수정](https://github.com/advisories/GHSA-g2v6-rqmx-r4w6)이 포함된 Vue와 `@vue/server-renderer` 3.5.42 이상을 같은 버전으로 사용하세요. [호환성 검증](dependency-security.md#호환성-검증)은 최소 버전 3.5.0과 수정판을 포함하는 3.5.48에서 실행합니다.
+
 ## 설치
 
 Spec UI 저장소에서 `pnpm pack:ui`를 실행합니다. 생성한 `dist/spec-ui-vue-0.1.0.tgz` 파일을 Vue 앱 폴더로 복사한 뒤 앱에서 설치합니다.
@@ -138,6 +140,6 @@ createSSRApp(App).mount('#app')
 
 - `pnpm vue`로 [플레이그라운드](../apps/playground-vue)를 실행합니다. 사양을 편집할 때는 다른 터미널에서 `pnpm spec watch --target vue`를 실행합니다.
 - `pnpm spec generate --target vue`는 Vue 소스와 공통 카탈로그를 갱신합니다. 이어서 `pnpm --filter @spec-ui/vue build`로 패키지를 빌드합니다. 사양의 `platforms: [web]`은 React와 Vue 웹을 함께 지원합니다.
-- `pnpm test`는 두 웹 구현에 공통 브라우저 테스트를 적용합니다. `pnpm verify:packages`는 Vue 3.5.0과 3.5.48에서 설치 파일로 `vue-tsc`와 Vite를 실행합니다. `pnpm verify:light`는 다크 사양을 제외한 구성도 검증합니다. 별도 Nuxt 통합은 검증 범위에 포함하지 않습니다.
+- `pnpm test`는 두 웹 구현에 공통 브라우저 테스트를 적용합니다. `pnpm verify:packages`는 Vue 3.5.0과 3.5.48을 각각 Vite 7.3.5와 7.3.8에 조합해 `vue-tsc`, SPA, SSR과 hydration을 확인합니다. `pnpm verify:light`는 다크 사양을 제외한 구성도 검증합니다. 별도 Nuxt 통합은 검증 범위에 포함하지 않습니다.
 
 [README](../README.md) · [아키텍처](architecture.md) · [테마](themes.md) · [Tailwind](tailwind.md)

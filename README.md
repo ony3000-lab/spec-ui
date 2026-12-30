@@ -6,6 +6,8 @@
 >
 > [Vue 3 통합 가이드](docs/vue.md) · 설치, 이름 있는 `v-model`, 아이콘 슬롯, 테마와 SSR
 >
+> [의존성 보안과 호환성 검증](docs/dependency-security.md) · 저장소의 수정 범위와 소비 앱에서 확인할 Vue·Expo 의존성
+>
 > [컴포넌트 추가 판단 가이드](docs/component-scope.md) · Spec UI와 제품 프로젝트의 책임을 구분하는 기준과 사례
 >
 > [컴포넌트 속성 및 Variant 확장 판단 가이드](docs/props-and-variants.md) · 기존 컴포넌트에 새 선택지를 추가할 때의 판단 기준
@@ -48,9 +50,11 @@ pnpm react
 | `pnpm spec watch`                          | 사양 및 SVG 변경 시 재생성 및 예제용 패키지 컴파일                                |
 | `pnpm build`                               | 컴포넌트 패키지 세 개와 Tailwind 패키지 빌드                                      |
 | `pnpm test`                                | 타입 검사와 빌드, 웹 SSR·hydration, 컴포넌트 계약과 Tailwind·NativeWind 동작 검증 |
-| `pnpm pack:ui`                             | 설치 파일 네 개을 루트 `dist/`에 생성                                             |
-| `pnpm verify:packages`                     | 별도 앱에서 배포 파일 설치, 엄격한 Vue 타입 검사, 웹·SSR·iOS·Android 빌드 검증    |
+| `pnpm pack:ui`                             | 설치 파일 네 개를 루트 `dist/`에 생성                                             |
+| `pnpm verify:packages`                     | 기존·갱신 도구로 독립 앱 설치, 타입·계산 스타일·웹·SSR·iOS·Android 빌드 검증      |
 | `pnpm verify:light`                        | 다크 사양 없는 임시 복사본에서 테스트, 세 예제 빌드, 네 패키지 독립 설치 검증     |
+
+`pnpm verify:packages`는 Vite, Tailwind CSS·PostCSS와 Babel의 업데이트 전후 버전을 별도 임시 앱에 설치합니다. [검증 조합과 재실행 방법](docs/dependency-security.md#호환성-검증)에서 실제 설치 버전과 검사 범위를 확인하세요.
 
 `validate`, `generate`, `check`, `watch`에 `--target react`, `--target vue`, `--target react-native` 또는 `--target tailwind`를 붙일 수 있습니다. `watch`는 오류가 발생하면 다음 수정을 기다립니다. 개발 중인 예제 서버와 별도 터미널에서 실행하세요. 사양을 삭제한 뒤에는 `pnpm build`로 배포 디렉토리도 정리하세요.
 

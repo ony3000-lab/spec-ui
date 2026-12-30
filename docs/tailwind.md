@@ -15,7 +15,7 @@ pnpm add -D ./spec-ui-tailwind-0.1.0.tgz
 | 환경                         | 추가할 설정                         | 검증 버전                             |
 | ---------------------------- | ----------------------------------- | ------------------------------------- |
 | React·Vue 웹 + Tailwind v3   | `@spec-ui/tailwind/v3-web` 프리셋   | Tailwind CSS 3.4.17                   |
-| React·Vue 웹 + Tailwind v4   | `@spec-ui/tailwind/v4.css` 가져오기 | Tailwind CSS 4.1.12                   |
+| React·Vue 웹 + Tailwind v4   | `@spec-ui/tailwind/v4.css` 가져오기 | Tailwind CSS 4.1.18, 기존 4.1.12      |
 | React Native + NativeWind v2 | `@spec-ui/tailwind/v3` 프리셋       | NativeWind 2.0.11, Tailwind CSS 3.3.2 |
 
 ### Tailwind CSS v3
@@ -279,4 +279,9 @@ pnpm --filter @spec-ui/tailwind build
 
 개발 중에는 `pnpm spec watch --target tailwind`로 설정 파일과 타입 선언을 자동 갱신합니다. `pnpm build`는 세 컴포넌트 패키지와 Tailwind 설정을 함께 갱신합니다. 값은 빌드 시점에 결정되므로 설치 파일을 사용하는 앱에는 새 패키지를 설치한 뒤 앱의 스타일 빌드를 다시 실행하세요.
 
-`pnpm test`는 두 Tailwind 버전의 브라우저 계산 스타일과 NativeWind로 변환한 Text의 폰트 선택을 검증합니다. `pnpm verify:packages`는 별도 프로젝트에서 타입 선언과 설정을 확인하고 NativeWind를 사용하는 Expo 앱과 사용하지 않는 Expo 앱을 각각 빌드합니다.
+`pnpm test`는 워크스페이스에서 Tailwind의 브라우저 계산 스타일과 NativeWind로 변환한 Text의 폰트 선택을 검증합니다. `pnpm verify:packages`는 같은 설치 파일을 다음 조합별로 별도 앱에 설치합니다.
+
+- 웹은 Tailwind CSS와 `@tailwindcss/postcss` 4.1.18에 PostCSS 8.5.35를 사용합니다. 기존 4.1.12와 PostCSS 8.5.6 조합도 검사합니다. 두 환경에서 Tailwind CSS 3.4.17을 함께 설치하고 v3 프리셋의 타입 선언과 `v3`, `v3-web`, `v4.css`의 브라우저 계산 스타일을 확인합니다.
+- NativeWind 2.0.11과 Tailwind CSS 3.3.2에서는 `@babel/core` 7.28.5와 7.29.21로 각각 Text 변환 결과와 iOS·Android 번들을 확인합니다. NativeWind를 설치하지 않은 Expo 앱도 빌드합니다.
+
+이전 버전은 호환성 테스트에만 사용합니다. [의존성 보안 가이드](dependency-security.md)에서 Expo 앱의 잠금 파일에 남을 수 있는 권고와 선택 가능한 설정을 확인하세요.
