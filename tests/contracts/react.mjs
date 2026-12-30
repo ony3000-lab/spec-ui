@@ -107,6 +107,30 @@ try {
       await popup.waitFor({ state: 'detached' })
       await button('열기').waitFor()
     }
+    // A dismissal during a press must not turn its release into an open request.
+    const trigger = preview.locator('a.sui-HoverCard')
+    await trigger.hover()
+    await popup.waitFor()
+    await button('닫기').hover()
+    await demo.mouse.down()
+    await popup.waitFor({ state: 'detached' })
+    await demo.mouse.up()
+    await button('열기').waitFor()
+
+    await button('열기').focus()
+    await trigger.hover()
+    await popup.waitFor()
+    assert(await button('닫기').evaluate((el) => el === document.activeElement))
+    await demo.keyboard.down('Space')
+    await demo.mouse.move(0, 0)
+    await popup.waitFor({ state: 'detached' })
+    await demo.keyboard.down('Space') // auto-repeat after the hover delay
+    await demo.keyboard.up('Space')
+    await button('열기').waitFor()
+    await button('열기').press('Space')
+    await popup.waitFor()
+    await demo.keyboard.press('Escape')
+    await popup.waitFor({ state: 'detached' })
     console.log('React playground controlled HoverCard mouse, touch and keyboard passed')
   } finally {
     await playground.close()

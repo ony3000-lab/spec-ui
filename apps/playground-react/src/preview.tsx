@@ -52,6 +52,7 @@ export function PreviewDemo() {
   const [align, alignTo] = useState<NonNullable<HoverCardProps['align']>>('center')
   const [open, setOpen] = useState(false)
   const openAtPointerDown = useRef(false)
+  const openAtSpaceDown = useRef<boolean | null>(null)
   const [calls, count] = useState(0)
   const controlled = mode === '제어형'
   function onChange(value: boolean) {
@@ -116,9 +117,18 @@ export function PreviewDemo() {
                 // Base UI can dismiss the card as an outside press before click.
                 openAtPointerDown.current = open
               }}
+              onKeyDown={(event) => {
+                // Hover dismissal may finish while Space is held or repeating.
+                if (event.key === ' ' && !event.repeat) openAtSpaceDown.current = open
+              }}
+              onBlur={() => {
+                openAtSpaceDown.current = null
+              }}
               onClick={(event) => {
-                // Keyboard activation has no preceding pointerdown.
-                setOpen(event.detail === 0 ? !open : !openAtPointerDown.current)
+                const wasOpen =
+                  event.detail === 0 ? (openAtSpaceDown.current ?? open) : openAtPointerDown.current
+                openAtSpaceDown.current = null
+                setOpen(!wasOpen)
               }}
             >
               {open ? '닫기' : '열기'}
