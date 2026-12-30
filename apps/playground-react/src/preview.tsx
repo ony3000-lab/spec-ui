@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { HoverCard, type HoverCardProps } from '@spec-ui/react'
 import contracts from '../../../generated/contracts.json'
 
@@ -51,6 +51,7 @@ export function PreviewDemo() {
   const [side, place] = useState<NonNullable<HoverCardProps['side']>>('bottom')
   const [align, alignTo] = useState<NonNullable<HoverCardProps['align']>>('center')
   const [open, setOpen] = useState(false)
+  const openAtPointerDown = useRef(false)
   const [calls, count] = useState(0)
   const controlled = mode === '제어형'
   function onChange(value: boolean) {
@@ -109,7 +110,17 @@ export function PreviewDemo() {
         <small>이름에 마우스를 올리거나 Tab으로 포커스하세요.</small>
         <div className="setting">
           {controlled && (
-            <button className="reset" onClick={() => setOpen(!open)}>
+            <button
+              className="reset"
+              onPointerDownCapture={() => {
+                // Base UI can dismiss the card as an outside press before click.
+                openAtPointerDown.current = open
+              }}
+              onClick={(event) => {
+                // Keyboard activation has no preceding pointerdown.
+                setOpen(event.detail === 0 ? !open : !openAtPointerDown.current)
+              }}
+            >
               {open ? '닫기' : '열기'}
             </button>
           )}

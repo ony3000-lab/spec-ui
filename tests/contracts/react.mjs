@@ -8,7 +8,8 @@ import { chromium } from 'playwright'
 import { createServer } from 'vite'
 import themes from '../../generated/themes.json' with { type: 'json' }
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL })
-const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' })
+const config = { server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' }
+const server = await createServer(config)
 try {
   await server.listen()
   const page = await browser.newPage()
@@ -88,6 +89,28 @@ try {
   await state('dark', dark)
   assert(await control.isChecked())
   console.log('SSR, hydration, nested scopes, requests and focus passed')
+
+  const playground = await createServer({ ...config, root: '../../apps/playground-react' })
+  try {
+    await playground.listen()
+    const demo = await browser.newPage({ hasTouch: true })
+    demo.setDefaultTimeout(4000)
+    await demo.goto(playground.resolvedUrls.local[0])
+    const preview = demo.locator('#preview')
+    const button = (name) => preview.getByRole('button', { name, exact: true })
+    const popup = demo.locator('.sui-HoverCard__popup')
+    await button('제어형').click()
+    for (const activate of [(b) => b.click(), (b) => b.tap(), (b) => b.press('Enter')]) {
+      await activate(button('열기'))
+      await popup.waitFor()
+      await activate(button('닫기'))
+      await popup.waitFor({ state: 'detached' })
+      await button('열기').waitFor()
+    }
+    console.log('React playground controlled HoverCard mouse, touch and keyboard passed')
+  } finally {
+    await playground.close()
+  }
 } finally {
   await browser.close()
   await server.close()
