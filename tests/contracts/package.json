@@ -28,10 +28,11 @@
     "preset": "@react-native/jest-preset",
     "testMatch": [
       "**/native.test.js",
+      "**/svg-compat.test.js",
       "**/text.native.test.js"
     ],
     "transformIgnorePatterns": [
-      "node_modules/(?!\\.pnpm/|((jest-)?react-native|@react-native|@spec-ui|@limonify|react-native-svg|react-native-gesture-handler|react-native-safe-area-context|test-renderer)/)"
+      "node_modules/(?!\\.pnpm/|((jest-)?react-native|@react-native|@spec-ui|@limonify|react-native-svg|react-native-gesture-handler|react-native-safe-area-context|test-renderer|css-select|css-what|domutils|domhandler|dom-serializer|domelementtype|boolbase|nth-check|entities)/)"
     ],
     "setupFiles": [
       "react-native-gesture-handler/jestSetup.js"
