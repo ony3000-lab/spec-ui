@@ -19,6 +19,15 @@ function change(next: boolean) {
   open.value = next
   calls.value++
 }
+// Reka's close delay can expire while the pointer or Space key is held down.
+const openAtPointerDown = ref(false)
+const openAtSpaceDown = ref<boolean>()
+function toggle(event: MouseEvent) {
+  const wasOpen =
+    event.detail === 0 ? (openAtSpaceDown.value ?? open.value) : openAtPointerDown.value
+  openAtSpaceDown.value = undefined
+  open.value = !wasOpen
+}
 const source = computed(
   () => `<HoverCard
   label="${sample.label}"
@@ -71,7 +80,14 @@ const source = computed(
     <div class="inspect">
       <small>이름에 마우스를 올리거나 Tab으로 포커스하세요.</small>
       <div class="setting">
-        <button v-if="controlled" class="reset" @pointerdown.stop @click="open = !open">
+        <button
+          v-if="controlled"
+          class="reset"
+          @pointerdown.stop="openAtPointerDown = open"
+          @keydown.space="openAtSpaceDown ??= open"
+          @blur="openAtSpaceDown = undefined"
+          @click="toggle"
+        >
           {{ open ? '닫기' : '열기' }}
         </button>
         <small aria-live="polite">{{ open ? '열림' : '닫힘' }} · update:open {{ calls }}회</small>
