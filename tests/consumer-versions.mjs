@@ -5,6 +5,7 @@ import { join, sep } from 'node:path'
 // Keep the pre-update versions in disposable consumers, outside the workspace lockfile.
 const previous = {
   vite: '7.3.5',
+  '@babel/core': '7.28.5',
   tailwindcss: '4.1.12',
   '@tailwindcss/postcss': '4.1.12',
   postcss: '8.5.6',

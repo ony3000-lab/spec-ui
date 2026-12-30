@@ -10,11 +10,14 @@ function read(path) {
 }
 
 const react = read('apps/playground-react/package.json')
+const wind = read('tests/nativewind/package.json').devDependencies
 for (const versions of versionPairs({ vite: react.devDependencies.vite })) {
   checkConsumer('react', versions)
 }
 checkConsumer('react-native', {})
-checkConsumer('nativewind', {})
+for (const versions of versionPairs({ '@babel/core': wind['@babel/core'] })) {
+  checkConsumer('nativewind', versions)
+}
 
 function checkConsumer(scenario, versions) {
   const nativewind = scenario === 'nativewind'
@@ -24,7 +27,6 @@ function checkConsumer(scenario, versions) {
   const other = native ? 'HoverCard' : 'BottomSheet'
   const lib = read(`packages/${target}/package.json`)
   const playground = read('apps/playground-' + (native ? 'native' : 'react') + '/package.json')
-  const wind = read('tests/nativewind/package.json').devDependencies
   const tailwind = read('packages/tailwind/package.json')
   const archive = resolve(`dist/spec-ui-${target}-${lib.version}.tgz`)
   const dir = mkdtempSync(join(tmpdir(), 'spec-ui-consumer-'))
@@ -53,7 +55,6 @@ function checkConsumer(scenario, versions) {
           '@spec-ui/tailwind':
             'file:' + resolve('dist/spec-ui-tailwind-' + tailwind.version + '.tgz'),
           tailwindcss: wind.tailwindcss,
-          '@babel/core': wind['@babel/core'],
           'babel-preset-expo': '58.0.30',
         }),
         typescript: read('package.json').devDependencies.typescript,
@@ -205,8 +206,13 @@ function checkConsumer(scenario, versions) {
       ...versions,
       react: playground.dependencies.react,
       ...(native
-        ? { 'react-native': playground.dependencies['react-native'] }
+        ? {
+            expo: playground.dependencies.expo,
+            'react-native': playground.dependencies['react-native'],
+            'react-native-svg': playground.dependencies['react-native-svg'],
+          }
         : { 'react-dom': playground.dependencies['react-dom'] }),
+      ...(nativewind && { nativewind: '2.0.11', tailwindcss: '3.3.2' }),
     })
     const installed = realpathSync(join(dir, 'node_modules', lib.name))
     assert(installed.startsWith(realpathSync(dir) + '/'))
