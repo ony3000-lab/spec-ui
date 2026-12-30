@@ -3,12 +3,20 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync, realpathSync, rmS
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
+import { checkInstalledVersions, versionPairs } from './consumer-versions.mjs'
 
 function read(path) {
   return JSON.parse(readFileSync(path, 'utf8'))
 }
 
-for (const scenario of ['react', 'react-native', 'nativewind']) {
+const react = read('apps/playground-react/package.json')
+for (const versions of versionPairs({ vite: react.devDependencies.vite })) {
+  checkConsumer('react', versions)
+}
+checkConsumer('react-native', {})
+checkConsumer('nativewind', {})
+
+function checkConsumer(scenario, versions) {
   const nativewind = scenario === 'nativewind'
   const target = nativewind ? 'react-native' : scenario
   const native = target === 'react-native'
@@ -40,6 +48,7 @@ for (const scenario of ['react', 'react-native', 'nativewind']) {
       },
       devDependencies: {
         ...playground.devDependencies,
+        ...versions,
         ...(nativewind && {
           '@spec-ui/tailwind':
             'file:' + resolve('dist/spec-ui-tailwind-' + tailwind.version + '.tgz'),
@@ -192,6 +201,13 @@ for (const scenario of ['react', 'react-native', 'nativewind']) {
       })
     else write('index.html', '<script type="module" src="/index.tsx"></script>')
     run('install', '--prefer-offline', '--reporter=append-only', '--ignore-scripts')
+    checkInstalledVersions(dir, {
+      ...versions,
+      react: playground.dependencies.react,
+      ...(native
+        ? { 'react-native': playground.dependencies['react-native'] }
+        : { 'react-dom': playground.dependencies['react-dom'] }),
+    })
     const installed = realpathSync(join(dir, 'node_modules', lib.name))
     assert(installed.startsWith(realpathSync(dir) + '/'))
     const { dependencies: deps, peerDependencies } = read(join(installed, 'package.json'))
