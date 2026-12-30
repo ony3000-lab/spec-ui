@@ -8,6 +8,8 @@
 >
 > [의존성 보안과 호환성 검증](docs/dependency-security.md) · 저장소의 수정 범위와 소비 앱에서 확인할 Vue·Expo 의존성
 >
+> [보안 정책](SECURITY.md) · 취약점 비공개 제보 방법과 인증 정보 노출 시 대응
+>
 > [컴포넌트 추가 판단 가이드](docs/component-scope.md) · Spec UI와 제품 프로젝트의 책임을 구분하는 기준과 사례
 >
 > [컴포넌트 속성 및 Variant 확장 판단 가이드](docs/props-and-variants.md) · 기존 컴포넌트에 새 선택지를 추가할 때의 판단 기준
