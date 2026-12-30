@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
-import { cpSync, readdirSync, realpathSync, readFileSync } from 'node:fs'
+import { cpSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright'
+import { checkInstalledPackage } from '../installed-package.mjs'
 import { withConsumers } from './matrix.mjs'
 import lib from '../../packages/vue/package.json' with { type: 'json' }
 import themes from '../../generated/themes.json' with { type: 'json' }
@@ -12,17 +13,13 @@ try {
   await withConsumers(
     { [lib.name]: 'file:' + archive },
     async ({ cwd, vue, write, run, resolveFromApp }) => {
-      const installed = realpathSync(join(cwd, 'node_modules', lib.name))
-      assert(installed.startsWith(cwd + '/'))
-      const read = (path) => readFileSync(join(installed, path), 'utf8')
-      const manifest = JSON.parse(read('package.json'))
+      const { installed, manifest } = checkInstalledPackage(cwd, lib.name)
       assert.deepEqual(manifest.peerDependencies, { vue: '>=3.5.0 <4' })
       assert.deepEqual(manifest.dependencies, { 'reka-ui': '2.11.0' })
-      assert.deepEqual(readdirSync(installed).sort(), ['dist', 'package.json'])
       for (const file of readdirSync(join(installed, 'dist'))) {
         assert.match(file, /\.(js|d\.ts|css)$/)
         assert.doesNotMatch(file, /^(BottomSheet|Text|WeightButton|SlotButton)\./)
-        const text = read('dist/' + file)
+        const text = readFileSync(join(installed, 'dist', file), 'utf8')
         assert.doesNotMatch(text, /@spec-ui\/|@base-ui|react-native|from ['"]react/)
         if (file.endsWith('.d.ts')) assert.doesNotMatch(text, /reka-ui|@vueuse/)
       }

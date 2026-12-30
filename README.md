@@ -414,3 +414,7 @@ React와 React Native에서는 `<Send title="보내기" onSubmit={send} />`, Vue
 Chromium을 처음 설치할 때는 `pnpm --filter @spec-ui/contracts exec playwright install chromium`을 실행합니다. 로컬 Chrome을 사용하려면 `CHROME_CHANNEL=chrome pnpm test`로 실행할 수 있습니다.
 
 `pnpm test`는 YAML 예제에서 생성한 사례를 플랫폼별로 선택해 Playwright와 React Native Testing Library에서 실행합니다. 실제 기기의 VoiceOver·TalkBack과 조작감을 확인하려면 `pnpm native`에서 예제별 접근 가능한 이름, 켜짐·꺼짐과 비활성 안내를 점검하세요.
+
+## 라이선스
+
+Spec UI 저장소와 `@spec-ui/react`, `@spec-ui/vue`, `@spec-ui/react-native`, `@spec-ui/tailwind` 패키지에 [MIT 라이선스](LICENSE)를 적용합니다. `pnpm pack:ui`로 만든 각 패키지에는 저장소 루트의 `LICENSE` 파일이 포함됩니다.

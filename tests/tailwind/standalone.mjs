@@ -1,16 +1,10 @@
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-import {
-  mkdtempSync,
-  writeFileSync,
-  readFileSync,
-  realpathSync,
-  readdirSync,
-  rmSync,
-} from 'node:fs'
+import { mkdtempSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { checkInstalledVersions, versionPairs } from '../consumer-versions.mjs'
+import { checkInstalledPackage } from '../installed-package.mjs'
 import lib from '../../packages/tailwind/package.json' with { type: 'json' }
 import tools from './package.json' with { type: 'json' }
 import root from '../../package.json' with { type: 'json' }
@@ -51,12 +45,9 @@ function verify(versions) {
       ...versions,
       'tailwindcss-v3': '3.4.17',
     })
-    const installed = realpathSync(join(cwd, 'node_modules', lib.name))
-    assert(installed.startsWith(realpathSync(cwd) + '/'))
-    const manifest = JSON.parse(readFileSync(join(installed, 'package.json'), 'utf8'))
+    const { installed, manifest } = checkInstalledPackage(cwd, lib.name)
     for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies'])
       assert.deepEqual(manifest[field] ?? {}, {})
-    assert.deepEqual(readdirSync(installed).sort(), ['dist', 'package.json'])
     assert.deepEqual(readdirSync(join(installed, 'dist')).sort(), [
       'v3-web.cjs',
       'v3-web.d.cts',

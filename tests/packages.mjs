@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, readFileSync, existsSync, realpathSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
 import { checkInstalledVersions, versionPairs } from './consumer-versions.mjs'
+import { checkInstalledPackage } from './installed-package.mjs'
 
 function read(path) {
   return JSON.parse(readFileSync(path, 'utf8'))
@@ -214,9 +215,8 @@ function checkConsumer(scenario, versions) {
         : { 'react-dom': playground.dependencies['react-dom'] }),
       ...(nativewind && { nativewind: '2.0.11', tailwindcss: '3.3.2' }),
     })
-    const installed = realpathSync(join(dir, 'node_modules', lib.name))
-    assert(installed.startsWith(realpathSync(dir) + '/'))
-    const { dependencies: deps, peerDependencies } = read(join(installed, 'package.json'))
+    const { installed, manifest } = checkInstalledPackage(dir, lib.name)
+    const { dependencies: deps, peerDependencies } = manifest
     assert.equal(peerDependencies['react-native-safe-area-context'], native ? '^5.0.0' : undefined)
     for (const ext of ['js', 'd.ts']) {
       const entry = readFileSync(join(installed, 'dist', 'index.' + ext), 'utf8')
@@ -229,7 +229,6 @@ function checkConsumer(scenario, versions) {
     if (!native)
       assert(!readFileSync(join(installed, 'dist', 'styles.css'), 'utf8').includes(other))
     assert.deepEqual(Object.keys(deps), native ? ['@limonify/zest-ui'] : ['@base-ui/react'])
-    for (const name of ['src', 'specs', 'generated']) assert(!existsSync(join(installed, name)))
     assert.equal(existsSync(join(dir, 'node_modules/nativewind')), nativewind)
     assert(!('nativewind' in peerDependencies))
     run('exec', 'tsc', '--noEmit')

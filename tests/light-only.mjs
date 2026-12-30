@@ -23,6 +23,7 @@ try {
     '.test-output',
   ])
   for (const path of [
+    'LICENSE',
     'package.json',
     'pnpm-workspace.yaml',
     'pnpm-lock.yaml',
