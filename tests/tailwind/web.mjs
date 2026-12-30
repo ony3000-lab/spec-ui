@@ -1,14 +1,21 @@
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { join } from 'node:path'
 import { chromium } from 'playwright'
-import postcss from 'postcss'
-import v3 from 'tailwindcss-v3'
-import v4 from '@tailwindcss/postcss'
-import web from '@spec-ui/tailwind/v3-web'
-import preset from '@spec-ui/tailwind/v3'
 import { compile } from '../../packages/compiler/src/index.ts'
 import { mapTheme } from '../../packages/generator-tailwind/src/mapping.ts'
 
-const { theme, themes, typography } = compile('../../specs')
+// Run the same checks in the workspace and in each isolated, tarball-based consumer.
+// Only the expected token values and the browser harness come from the repository.
+const requireFromApp = createRequire(join(process.cwd(), 'package.json'))
+const postcss = requireFromApp('postcss')
+const v3 = requireFromApp('tailwindcss-v3')
+const v4 = requireFromApp('@tailwindcss/postcss')
+const web = requireFromApp('@spec-ui/tailwind/v3-web')
+const preset = process.argv.includes('--standalone')
+  ? requireFromApp('./tailwind.config.cjs').presets[0]
+  : requireFromApp('@spec-ui/tailwind/v3')
+const { theme, themes, typography } = compile(join(import.meta.dirname, '../../specs'))
 const utilities = {
   colors: ['bg', 'backgroundColor'],
   spacing: ['p', 'paddingLeft'],
@@ -75,6 +82,9 @@ try {
     ['v3-web', cssWeb],
     ['v4', css4],
   ]) {
+    if (version !== 'v3') {
+      assert(stylesheet.css.includes('data-theme') && stylesheet.css.includes('var(--sui-'))
+    }
     const page = await browser.newPage()
     await page.addStyleTag({ content: stylesheet.css })
     const results = await page.evaluate(
