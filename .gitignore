@@ -7,3 +7,29 @@ generated/
 .DS_Store
 coverage/
 .test-output/
+
+# Local environment files. Use placeholders in shared templates.
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+
+# Private keys and local credentials
+.netrc
+id_rsa
+id_ed25519
+*.key
+*.pem
+*.p8
+*.p12
+*.pfx
+
+# Expo, Android and Apple code signing
+credentials.json
+key.properties
+keystore.properties
+*.jks
+*.keystore
+*.mobileprovision
+*.provisionprofile
